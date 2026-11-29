@@ -1238,3 +1238,11 @@ This program is free software; you can redistribute it and/or modify it under th
 
 Based on **Wiimms SZS Tools** by Dirk Clemens (*Wiimm*), licensed under GPL v2. See [CREDITS.md](CREDITS.md) for attributions.
 
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
