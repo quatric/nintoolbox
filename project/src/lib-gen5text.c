@@ -146,13 +146,15 @@ enumError EncodeGen5Text (const char *text, size_t size, u8 **bin, size_t *bin_s
 			}
 			if (nent == cap)
 			{
-				cap = cap ? 2 * cap : 256;
-				ent = REALLOC (ent, cap * sizeof (*ent));
-				if (!ent)
+				const size_t ncap = cap ? 2 * cap : 256;
+				g5_entry_t *tmp = REALLOC (ent, ncap * sizeof (*ent));
+				if (!tmp)
 				{
 					err = ERR_OUT_OF_MEMORY;
 					break;
 				}
+				ent = tmp;
+				cap = ncap;
 			}
 			g5_entry_t *e = ent + nent++;
 			cur++;
