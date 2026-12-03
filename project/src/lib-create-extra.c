@@ -113,7 +113,11 @@ static enumError pack_xmd (u8 **out, u64 *out_size, const nintendo_sarc_entry_t 
 	uint nm = 0;
 	for (uint i = 0; i < n; i++)
 		if (!strcmp (leaf_name (e[i].name), "xmd-header.bin"))
+		{
+			if (hdr)
+				return ERR_INVALID_DATA;
 			hdr = e + i;
+		}
 		else
 			nm++;
 	if (!hdr || !nm || nm > 4096 || hdr->size < 16 + 4 * (u64)nm)

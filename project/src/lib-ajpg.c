@@ -39,6 +39,10 @@ enumError SaveAJPG (Image_t *img, // valid image
 			return err;
 	}
 
+	if (!img->width || !img->height || img->width > 2047 || img->height > 2047 || (img->width & 1) || (img->height & 1))
+		return ERROR0 (ERR_WRITE_FAILED,
+			"AJPG encode failed (requires even dimensions and max 2047x2047): %s\n", path);
+
 	u8 *rgba_data = 0;
 	bool alloced = false;
 	if (img->xwidth == img->width && img->xheight == img->height)
@@ -47,7 +51,9 @@ enumError SaveAJPG (Image_t *img, // valid image
 	}
 	else
 	{
-		rgba_data = MALLOC (img->width * img->height * 4);
+		rgba_data = MALLOC ((size_t)img->width * img->height * 4);
+		if (!rgba_data)
+			return ERR_OUT_OF_MEMORY;
 		alloced = true;
 		u8 *dest = rgba_data;
 		const u8 *src = img->data;

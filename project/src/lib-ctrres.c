@@ -316,10 +316,10 @@ enumError ExtractCtrResource (ccp arg, ccp basedir, uint depth)
 // (the dump can't tell a 16-character name from a NUL-terminated one) and trailing bytes of
 // the original file, if any, are not kept.
 
-static bool gbin_name (ccp q, u8 *dst)
+static bool gbin_name (ccp q, ccp line_end, u8 *dst)
 {
-	ccp a = strchr (q, '"');
-	ccp b = a ? strchr (a + 1, '"') : 0;
+	ccp a = memchr (q, '"', (size_t)(line_end - q));
+	ccp b = a ? memchr (a + 1, '"', (size_t)(line_end - (a + 1))) : 0;
 	if (!b || b - a - 1 > 16)
 		return false;
 	memcpy (dst, a + 1, b - a - 1);
@@ -341,6 +341,8 @@ enumError EncodeCtrGbinYaml (u8 **dest, uint *dest_size, ccp text)
 	if (!n_guides)
 		return ERR_INVALID_DATA;
 	const size_t total = GBIN_HDR + (size_t)n_guides * GBIN_GUID + (size_t)n_parts * 20;
+	if (total > UINT_MAX)
+		return ERR_FILE_TOO_BIG;
 	u8 *d = CALLOC (1, total);
 	if (!d)
 		return ERR_OUT_OF_MEMORY;
@@ -352,6 +354,7 @@ enumError EncodeCtrGbinYaml (u8 **dest, uint *dest_size, ccp text)
 	bool ok = true;
 	for (ccp p = text; ok && *p; p = strchr (p, '\n') ? strchr (p, '\n') + 1 : p + strlen (p))
 	{
+		ccp line_end = p + strcspn (p, "\r\n");
 		if (!strncmp (p, "  - name:", 9))
 		{
 			if (g)
@@ -359,7 +362,7 @@ enumError EncodeCtrGbinYaml (u8 **dest, uint *dest_size, ccp text)
 			g = d + pos;
 			parts = 0;
 			memcpy (g, "GUID", 4);
-			ok = gbin_name (p + 9, g + 32);
+			ok = gbin_name (p + 9, line_end, g + 32);
 			pos += GBIN_GUID;
 		}
 		else if (g && !strncmp (p, "    flags: [", 12))
@@ -379,7 +382,9 @@ enumError EncodeCtrGbinYaml (u8 **dest, uint *dest_size, ccp text)
 		{
 			u8 *rec = d + pos;
 			ccp v = strstr (p, "value:");
-			ok = gbin_name (p + 15, rec) && v;
+			if (v && v >= line_end)
+				v = 0;
+			ok = gbin_name (p + 15, line_end, rec) && v;
 			const u32 val = v ? strtoul (v + 6, 0, 10) : 0;
 			for (uint b = 0; b < 4; b++)
 				rec[16 + b] = val >> (8 * b);

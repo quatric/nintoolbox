@@ -733,14 +733,14 @@ enumError EncodeDAPGCsv (u8 **dest, uint *dest_size, ccp text)
 			break;
 		}
 		const uint k = (uint)strtoul (f[2], 0, 10);
-		idx[cell] = k;
 		if (k)
 		{
-			if (nf != 35 || k > cells)
+			if (nf != 35 || k > cells || k > 0xffff)
 			{
 				err = ERR_INVALID_DATA;
 				break;
 			}
+			idx[cell] = (u16)k;
 			if (!seen[k])
 			{
 				u8 *r = recs + (size_t)(k - 1) * 0x7c;

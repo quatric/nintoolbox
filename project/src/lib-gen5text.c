@@ -171,7 +171,8 @@ enumError EncodeGen5Text (const char *text, size_t size, u8 **bin, size_t *bin_s
 			{
 				const u8 c = (u8)*q;
 				uint w;
-				if (c == '\\' && q + 6 <= le && q[1] == 'u')
+				if (c == '\\' && q + 6 <= le && q[1] == 'u' && isxdigit ((u8)q[2]) && isxdigit ((u8)q[3])
+					&& isxdigit ((u8)q[4]) && isxdigit ((u8)q[5]))
 				{
 					char hex[5] = { q[2], q[3], q[4], q[5], 0 };
 					w = (uint)strtoul (hex, 0, 16), q += 6;
@@ -185,6 +186,11 @@ enumError EncodeGen5Text (const char *text, size_t size, u8 **bin, size_t *bin_s
 				else
 				{
 					err = ERROR0 (ERR_INVALID_DATA, "Gen5 text: unsupported character\n");
+					break;
+				}
+				if (e->n >= 0xfffe)
+				{
+					err = ERROR0 (ERR_INVALID_DATA, "Gen5 text: entry too long\n");
 					break;
 				}
 				e->w[e->n++] = w;

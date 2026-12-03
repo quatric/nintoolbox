@@ -362,11 +362,15 @@ enumError DecodeRESTBL_Text (FILE *out, const u8 *data, size_t size, const char 
 // [hash] and [name] sections give the sorted {crc, size} pairs and the {name, size} collision entries.
 enumError EncodeRESTBL_Text (u8 **dest, uint *dest_size, const char *text, uint text_len)
 {
-	if (!dest || !dest_size || !text || strncmp (text, "#RESTBL", 7))
+	if (!dest || !dest_size || !text || text_len < 7 || memcmp (text, "#RESTBL", 7))
 		return ERR_INVALID_DATA;
+	char hdr[512];
+	const size_t copy_len = text_len < sizeof (hdr) - 1 ? text_len : sizeof (hdr) - 1;
+	memcpy (hdr, text, copy_len);
+	hdr[copy_len] = 0;
 	u32 version = 0, name_size = 0;
-	const char *v = strstr (text, "version=");
-	const char *ns = strstr (text, "name_size=");
+	const char *v = strstr (hdr, "version=");
+	const char *ns = strstr (hdr, "name_size=");
 	if (!v || !ns)
 		return ERR_INVALID_DATA;
 	version = (u32)strtoul (v + 8, 0, 10);
@@ -374,10 +378,10 @@ enumError EncodeRESTBL_Text (u8 **dest, uint *dest_size, const char *text, uint 
 	if (!name_size || name_size > 0x1000)
 		return ERR_INVALID_DATA;
 
+	u8 *buf = 0;
+	u32 crc_count = 0, name_count = 0;
 	for (uint pass = 0; pass < 2; pass++)
 	{
-		static u8 *buf;
-		static u32 crc_count, name_count;
 		u8 *crc_p = 0, *name_p = 0;
 		if (pass)
 		{

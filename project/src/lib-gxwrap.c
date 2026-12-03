@@ -143,7 +143,10 @@ static bool locate_tim2 (const u8 *raw, size_t sz, ccp path, gxw_t *g)
 	{
 		if (off + 0x30 > sz)
 			return false;
-		off += gxw_le32 (raw + off);
+		const size_t step = gxw_le32 (raw + off);
+		if (step < 0x30 || step > sz - off)
+			return false;
+		off += step;
 	}
 	if (off + 0x30 > sz)
 		return false;
@@ -1148,7 +1151,7 @@ static bool locate_rwpi (const u8 *raw, size_t sz, gxw_t *g)
 			p += 12 + gxw_le32 (raw + p + 4);
 			if (i != want)
 				continue;
-			if (!im || gxw_le32 (raw + im + 12) != 1 || gxw_le32 (raw + im + 16) < 16)
+			if (!im || gxw_le32 (raw + im + 4) < 28 || gxw_le32 (raw + im + 12) != 1 || gxw_le32 (raw + im + 16) < 16)
 				return false;
 			const uint w = gxw_le32 (raw + im + 24), h = gxw_le32 (raw + im + 28), depth = gxw_le32 (raw + im + 32), stride = gxw_le32 (raw + im + 36);
 			const size_t isz = gxw_le32 (raw + im + 4) - 28, npal = depth <= 8 ? (size_t)1 << depth : 0;

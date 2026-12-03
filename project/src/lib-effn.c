@@ -343,7 +343,7 @@ enumError ExtractEFFNArchive (ccp source_file, ccp dest_dir)
 					write_json_str (jf, bname);
 					fprintf (jf, ",\n        \"StartFrame\": %u,\n        \"EmitterSetID\": %u\n",
 						start_frame, eset_id);
-					fprintf (jf, "      }%s\n", (j + 1 < var_count) ? "," : "");
+					fprintf (jf, "      }%s\n", (j + 1 < var_count && sidx + j + 1 < multi_part_effects) ? "," : "");
 				}
 				fprintf (jf, "    ");
 			}
@@ -354,7 +354,7 @@ enumError ExtractEFFNArchive (ccp source_file, ccp dest_dir)
 	}
 
 	// 2. Export embedded particle.ptcl and Base.ptcl
-	if (vfxb_offset < raw_size && !memcmp (raw + vfxb_offset, "VFXB", 4))
+	if (vfxb_offset <= raw_size && raw_size - vfxb_offset >= 4 && !memcmp (raw + vfxb_offset, "VFXB", 4))
 	{
 		const u8 *vfxb_data = raw + vfxb_offset;
 		const size_t vfxb_size = raw_size - vfxb_offset;

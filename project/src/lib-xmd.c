@@ -94,9 +94,10 @@ static enumError extract_xmd_bank (const u8 *d, uint size, ccp arg, ccp dest)
 	for (u32 i = 0; !err && i < n; i++)
 	{
 		const u32 o = rd_be32 (d + 16 + 4 * i), e = i + 1 < n ? rd_be32 (d + 20 + 4 * i) : size;
-		ccp ext = !memcmp (d + o, "RESOURCE:GX", 11) ? "r3d" : !memcmp (d + o, "XTD\0", 4) ? "xtd" : "bin";
+		const u32 msz = e - o;
+		ccp ext = msz >= 11 && !memcmp (d + o, "RESOURCE:GX", 11) ? "r3d" : msz >= 4 && !memcmp (d + o, "XTD\0", 4) ? "xtd" : "bin";
 		snprintf (path, sizeof (path), "%s/%04u.%s", dest, i, ext);
-		err = SaveFile (path, 0, 0, d + o, e - o, 0);
+		err = SaveFile (path, 0, 0, d + o, msz, 0);
 	}
 	return err;
 }
@@ -119,15 +120,7 @@ enumError ExtractXMDArchive (ccp arg, ccp basedir, uint depth)
 		FREE (raw);
 		return err;
 	}
-	FREE (raw);
-	if (!is_ext_match (arg, ".mdl"))
-		return ERR_NOTHING_TO_DO;
-
-	err = LoadFileAlloc (arg, 0, 0, &raw, &raw_size, 0, 0, 0, false);
-	if (err)
-		return ERR_NOTHING_TO_DO;
-
-	if (raw_size > UINT_MAX || !IsXMD (raw, (uint)raw_size))
+	if (!is_ext_match (arg, ".mdl") || raw_size > UINT_MAX || !IsXMD (raw, (uint)raw_size))
 	{
 		FREE (raw);
 		return ERR_NOTHING_TO_DO;

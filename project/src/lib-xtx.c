@@ -393,8 +393,13 @@ void ResetXTX (xtx_t *xtx)
 bool EncodeXTXRGBA (u8 *raw, uint size, const u8 *rgba, uint width, uint height)
 {
 	xtx_t x;
-	if (ScanXTX (&x, raw, size) || !x.n_textures)
+	if (ScanXTX (&x, raw, size))
 		return false;
+	if (!x.n_textures)
+	{
+		ResetXTX (&x);
+		return false;
+	}
 	const xtx_texture_t *t = x.textures;
 	bool ok = (t->format == 0x25 || t->format == 0x38) && !t->is_orin && t->width == width && t->height == height && t->mip_count && t->mip_count <= 17
 		&& t->block_height_log2 <= 5;
@@ -411,7 +416,7 @@ bool EncodeXTXRGBA (u8 *raw, uint size, const u8 *rgba, uint width, uint height)
 	{
 		const uint bhl = t->block_height_log2 > m ? t->block_height_log2 - m : 0, bh = 1u << bhl;
 		const size_t lsz = (size_t)((lw * 4 + 63) / 64) * (((size_t)lh + 8 * bh - 1) / (8 * bh)) * 512 * bh;
-		if (t->mip_offsets[m] + lsz > t->data_size)
+		if (t->mip_offsets[m] > t->data_size || lsz > t->data_size - t->mip_offsets[m])
 		{
 			ok = m > 0; // a truncated chain keeps the levels written so far
 			break;

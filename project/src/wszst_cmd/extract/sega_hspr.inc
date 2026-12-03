@@ -75,7 +75,7 @@ static enumError extract_sega_hspr_file (ccp arg, ccp basedir, uint depth)
 				for (uint j = 0; j < nt; j++)
 				{
 					const u8 *e = c + bo + 0x10 + 16 * j;
-					const u32 ty = rd_le32 (e), k = rd_le32 (e + 4), tp = rd_le32 (e + 8) + 0x10, kp = rd_le32 (e + 12) + 0x10;
+					const u32 ty = rd_le32 (e), k = rd_le32 (e + 4), kp = rd_le32 (e + 12) + 0x10;
 					sumo_printf (&b, "%s{\"type\": %u, \"header\": [", j ? ", " : "", ty);
 					for (uint v = 1; v < 3; v++)
 					{
