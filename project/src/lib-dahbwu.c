@@ -130,9 +130,17 @@ enumError DecompressDahbwuStream (const u8 *data, size_t size, u8 **out_data, si
 				FREE (out);
 				return ERR_INVALID_DATA;
 			}
-			size_t used = cap;
-			cap *= 2;
-			out = REALLOC (out, cap);
+			const size_t used = cap;
+			const size_t ncap = cap * 2;
+			u8 *tmp = REALLOC (out, ncap);
+			if (!tmp)
+			{
+				inflateEnd (&strm);
+				FREE (out);
+				return ERR_OUT_OF_MEMORY;
+			}
+			out = tmp;
+			cap = ncap;
 			strm.next_out = out + used;
 			strm.avail_out = cap - used;
 		}

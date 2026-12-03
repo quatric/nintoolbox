@@ -149,6 +149,11 @@ static int try_inflate (const u8 *data, size_t size, u64 off, size_t *out_dec_si
 
 	size_t cap = 65536, total = 0;
 	u8 *buf = MALLOC (cap);
+	if (!buf)
+	{
+		inflateEnd (&zs);
+		return 0;
+	}
 	int ok = 0, ret;
 	do
 	{
@@ -156,8 +161,12 @@ static int try_inflate (const u8 *data, size_t size, u64 off, size_t *out_dec_si
 		{
 			if (cap >= BAG_INFLATE_CAP)
 				break;
-			cap *= 2;
-			buf = REALLOC (buf, cap);
+			const size_t ncap = cap * 2;
+			u8 *tmp = REALLOC (buf, ncap);
+			if (!tmp)
+				break;
+			buf = tmp;
+			cap = ncap;
 		}
 		zs.next_out = buf + total;
 		zs.avail_out = (uInt)(cap - total);

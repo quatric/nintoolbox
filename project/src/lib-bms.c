@@ -455,7 +455,13 @@ static enumError decode_zlib_comtype (
 			// a bigger buffer mid-stream without more bookkeeping than this
 			// is worth for an extraction tool).
 			cap *= 4;
-			buf = REALLOC (buf, cap);
+			u8 *tmp = REALLOC (buf, cap);
+			if (!tmp)
+			{
+				FREE (buf);
+				return ERR_OUT_OF_MEMORY;
+			}
+			buf = tmp;
 			continue;
 		}
 		FREE (buf);
