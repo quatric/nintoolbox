@@ -28,12 +28,19 @@ static enumError extract_tvser_file (ccp arg, ccp basedir, uint depth)
 	}
 	const size_t cap = sz * 24 + 256;
 	char *t = MALLOC (cap);
-	size_t tl = snprintf (t, cap, "%.4s\n", raw);
 	uint nt = 0, bad = 0;
 	int *iv = MALLOC ((sz + 1) * sizeof (int));	// integer value of every token (INT_MIN for the other kinds), to find text stored as arrays of character codes
+	if (!t || !iv)
+	{
+		FREE (t);
+		FREE (iv);
+		FREE (raw);
+		return ERR_OUT_OF_MEMORY;
+	}
+	size_t tl = snprintf (t, cap, "%.4s\n", raw);
 	size_t i = 4;
 #define SX(v, b) ((int32_t)((u32)(v) << (32 - (b))) >> (32 - (b)))
-	while (i < sz && tl + 64 < cap)
+	while (i < sz && tl + 384 < cap)
 	{
 		const u8 c = raw[i];
 		char tok[320];
@@ -103,7 +110,7 @@ static enumError extract_tvser_file (ccp arg, ccp basedir, uint depth)
 	// 5 graphed values of {16 floats, 2 bytes, bool}}; Marketing 9 {bool, float, int, short, 3 ints, bool, int}; Research 13 ints / bool; then Attractions: count, followed by entries (each
 	// preceded by the number of skipped slots) of 0xf0 byte objects, then Groups, Guests, Staff, Memories, GraphedValues, Demographics, ParkAudio, ... (token 0 = version). Checked on the park saves:
 	// the last graphed value of Money ends exactly at token 146 ("... 15 2 1"), token 169 is the attraction count (80 in Explorerville) and uninitialised ints show as -842150451 (0xCDCDCDCD).
-	if (!memcmp (t, "PARK\n113 ", 9) && nt > 170)
+	if (!memcmp (t, "PARK\n113 ", 9) && nt > 170 && tl + 256 < cap)
 		tl += snprintf (t + tl, cap - tl, "# fields: token 0 version, 1 LevelNumber, 2-4 GameTime (3 floats), 5-146 Money, 147-155 Marketing, 156-168 Research, 169 Attractions count (then the entries)\n");
 	// ATTR (versions 110 and up): the attraction entry writer FUN_8032a874 (the same entry is stored in PARK attraction lists) emits, one token per call: kind (4 bit), 8 small bit fields, a vector of
 	// 4 floats, 3 more bit fields, then by kind: 6 (ride on a track) the TRAK writer FUN_80214c00 {id, 3 floats, 4 bit field, flag, node count N, N node tokens} + 5 tokens (2 floats, int, 2 bytes,
@@ -117,14 +124,14 @@ static enumError extract_tvser_file (ccp arg, ccp basedir, uint depth)
 		uint p = 17;
 		bool ok = true;
 #define SEG(n, txt) do { const uint n_ = (n); if (ok && n_ < 4096 && p + n_ <= nt && fn + 120 < sizeof (fl)) { fn += snprintf (fl + fn, sizeof (fl) - fn, ", %u-%u " txt, p, p + n_ - 1); p += n_; } else ok = false; } while (0)
-#define CNT(txt) do { if (ok && p < nt && iv[p] >= 0 && iv[p] < 256 && p + 1 + (uint)iv[p] <= nt) { const uint c_ = (uint)iv[p]; fn += snprintf (fl + fn, sizeof (fl) - fn, ", %u count + %u " txt, p, c_); p += 1 + c_; } else ok = false; } while (0)
+#define CNT(txt) do { if (ok && p < nt && iv[p] >= 0 && iv[p] < 256 && p + 1 + (uint)iv[p] <= nt && fn + 120 < sizeof (fl)) { const uint c_ = (uint)iv[p]; fn += snprintf (fl + fn, sizeof (fl) - fn, ", %u count + %u " txt, p, c_); p += 1 + c_; } else ok = false; } while (0)
 		const int kind = iv[1];
 		if (kind == 6)
 		{
 			SEG (1, "track id");
 			SEG (3, "track position (3 floats)");
 			SEG (2, "track bit field, flag");
-			if (ok && p < nt && iv[p] >= 0 && iv[p] < 1000 && p + 1 + (uint)iv[p] <= nt)
+			if (ok && p < nt && iv[p] >= 0 && iv[p] < 1000 && p + 1 + (uint)iv[p] <= nt && fn + 120 < sizeof (fl))
 			{
 				fn += snprintf (fl + fn, sizeof (fl) - fn, ", %u node count + %u node tokens", p, (uint)iv[p]);
 				p += 1 + (uint)iv[p];
@@ -154,7 +161,7 @@ static enumError extract_tvser_file (ccp arg, ccp basedir, uint depth)
 			SEG (9, "3 x 3 bytes");
 		SEG (32, "name (32 x u16)");
 		SEG (5, "3 x u16, flag word, flag");
-		if (ok && p + 1 == nt)
+		if (ok && p + 1 == nt && tl + strlen (fl) + 2 < cap)
 			tl += snprintf (t + tl, cap - tl, "%s\n", fl);
 #undef SEG
 #undef CNT

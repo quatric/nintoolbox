@@ -280,7 +280,7 @@ static enumError extract_ninjachunk_file (ccp arg, ccp basedir, uint depth)
 				for (uint i = 0; c.names && i < cnt; i++)
 				{
 					const u32 no = rd_be32 (b + arr + 12 * i);
-					if (no < tsz)
+					if (no < tsz && memchr (b + no, 0, tsz - no))
 					{
 						c.names[i] = STRDUP ((ccp)b + no);
 						c.nnames = i + 1;
@@ -328,11 +328,17 @@ static enumError extract_ninjachunk_file (ccp arg, ccp basedir, uint depth)
 			if (mtl)
 			{
 				for (uint i = 0; i < 256; i++)
-					if (c.tex_seen[i])
+					if (c.tex_seen[i] && mu + 1 < ml)
 					{
-						mu += snprintf (mtl + mu, ml - mu, "newmtl tex%u\nKd 1 1 1\n", i);
-						if (i < c.nnames && c.names[i])
-							mu += snprintf (mtl + mu, ml - mu, "map_Kd %s.png\n", c.names[i]);
+						int nch = snprintf (mtl + mu, ml - mu, "newmtl tex%u\nKd 1 1 1\n", i);
+						if (nch > 0)
+							mu += (size_t)nch < ml - mu ? (size_t)nch : ml - mu - 1;
+						if (i < c.nnames && c.names[i] && mu + 1 < ml)
+						{
+							nch = snprintf (mtl + mu, ml - mu, "map_Kd %s.png\n", c.names[i]);
+							if (nch > 0)
+								mu += (size_t)nch < ml - mu ? (size_t)nch : ml - mu - 1;
+						}
 					}
 				char *full = MALLOC (c.used + 32);
 				if (full)

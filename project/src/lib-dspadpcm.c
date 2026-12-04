@@ -377,7 +377,7 @@ static void thp_filter_records (tvec vecBest[8], int exp, tvec records[], int re
 
 void DspAdpcmCorrelateCoefs (const s16 *source, s64 samples, s16 *coefsOut)
 {
-	int numFrames = (int)((samples + 13) / 14);
+	size_t numFrames = samples > 0 ? (size_t)((samples + 13) / 14) : 0;
 	int frameSamples;
 	s16 pcmHistBuffer[2][14] = { { 0 } };
 	tvec vec1, vec2, mtx[3];
@@ -388,6 +388,13 @@ void DspAdpcmCorrelateCoefs (const s16 *source, s64 samples, s16 *coefsOut)
 
 	s16 *blockBuffer = MALLOC (0x3800 * sizeof (s16));
 	tvec *records = MALLOC ((numFrames * 2 > 1 ? numFrames * 2 : 1) * sizeof (tvec));
+	if (!blockBuffer || !records)
+	{
+		FREE (blockBuffer);
+		FREE (records);
+		memset (coefsOut, 0, 16 * sizeof (s16));
+		return;
+	}
 
 	for (s64 x = samples; x > 0;)
 	{

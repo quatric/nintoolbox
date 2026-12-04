@@ -977,24 +977,47 @@ enumError DisassembleSequence (char **out_text, size_t *out_size, const u8 *data
 	// container round-trips losslessly. Only block names are in the map
 	// at this point: pass 1 appends synthesized ones afterwards.
 	for (uint li = 0; li < n_real_labels && li < n_labels; li++)
+	{
+		if (len + 256 >= out_cap)
+		{
+			size_t ncap = out_cap * 2;
+			char *nb = REALLOC (out, ncap);
+			if (!nb)
+			{
+				FREE (out);
+				FREE (labels);
+				return ERR_OUT_OF_MEMORY;
+			}
+			out = nb;
+			out_cap = ncap;
+		}
 		len += snprintf (
 			out + len, out_cap - len, "label \"%s\" 0x%06X\n", labels[li].name, labels[li].offset);
+	}
 	len += snprintf (out + len, out_cap - len, "\n");
 
 	pos = 0;
 	while (pos < code_size)
 	{
+		if (len + 512 >= out_cap)
+		{
+			size_t ncap = out_cap * 2;
+			char *nb = REALLOC (out, ncap);
+			if (!nb)
+			{
+				FREE (out);
+				FREE (labels);
+				return ERR_OUT_OF_MEMORY;
+			}
+			out = nb;
+			out_cap = ncap;
+		}
+
 		u32 cur_off = (u32)pos;
 		const char *lbl = find_label (labels, n_labels, cur_off);
 		if (lbl)
 		{
 			len += snprintf (out + len, out_cap - len, "\n@%s:\n", lbl);
-		}
-
-		if (len + 256 >= out_cap)
-		{
-			out_cap *= 2;
-			out = REALLOC (out, out_cap);
 		}
 
 		u8 op = 0;

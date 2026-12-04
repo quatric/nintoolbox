@@ -25,37 +25,61 @@ static enumError extract_gvx_file (ccp arg, ccp basedir, uint depth)
 		err = ERR_OK;
 		if (!testmode)
 		{
-			const uint cap = 128 + (uint)sz * 24;
-			char *t = MALLOC (cap), *s = MALLOC (sz * 2 + 16);
-			uint tl = 0, sl = 0;
-			tl += snprintf (t + tl, cap - tl, "GVX0 version 0x%x flag %u nodes %u size %zu\n", rd_le32 (raw + 4), rd_le32 (raw + 8), n, sz);
+			const size_t cap = 128 + sz * 24, scap = sz * 2 + 16;
+			char *t = MALLOC (cap), *s = MALLOC (scap);
+			if (!t || !s)
+			{
+				FREE (t);
+				FREE (s);
+				err = ERR_OUT_OF_MEMORY;
+				goto done;
+			}
+			size_t tl = 0, sl = 0;
+			int nch = snprintf (t + tl, cap - tl, "GVX0 version 0x%x flag %u nodes %u size %zu\n", rd_le32 (raw + 4), rd_le32 (raw + 8), n, sz);
+			if (nch > 0)
+				tl += (size_t)nch < cap - tl ? (size_t)nch : cap - tl - 1;
 			static const struct { ccp name; uint step; } sec[3] = { { "A", 8 }, { "B", 24 }, { "C", 16 } };
 			const uint start[4] = { a, b, c, d };
 			for (uint k = 0; k < 4; k++)
 			{
 				const uint end = k < 3 ? start[k + 1] : (uint)sz, step = k < 3 ? sec[k].step : 4;
-				tl += snprintf (t + tl, cap - tl, "\n[%s] 0x%x..0x%x\n", k < 3 ? sec[k].name : "D", start[k], end);
+				if (tl + 1 < cap)
+				{
+					nch = snprintf (t + tl, cap - tl, "\n[%s] 0x%x..0x%x\n", k < 3 ? sec[k].name : "D", start[k], end);
+					if (nch > 0)
+						tl += (size_t)nch < cap - tl ? (size_t)nch : cap - tl - 1;
+				}
 				for (uint o = start[k]; o < end; o += step)
 				{
-					tl += snprintf (t + tl, cap - tl, "%05x", o);
+					if (tl + 1 < cap)
+					{
+						nch = snprintf (t + tl, cap - tl, "%05x", o);
+						if (nch > 0)
+							tl += (size_t)nch < cap - tl ? (size_t)nch : cap - tl - 1;
+					}
 					for (uint w = 0; w < step && o + w + 4 <= end; w += 4)
 					{
 						const u32 v = rd_le32 (raw + o + w);
 						const uint ex = (v >> 23) & 0xff;
+						if (tl + 1 >= cap)
+							break;
 						if (v == 0xffffffff)
-							tl += snprintf (t + tl, cap - tl, " -1");
+							nch = snprintf (t + tl, cap - tl, " -1");
 						else if (v == 0xfffffffe)
-							tl += snprintf (t + tl, cap - tl, " END");
+							nch = snprintf (t + tl, cap - tl, " END");
 						else if (k == 3 && ex >= 0x70 && ex <= 0x8f && (v & 0x7fffff))
 						{
 							float f;
 							memcpy (&f, &v, 4);
-							tl += snprintf (t + tl, cap - tl, " %g", f);
+							nch = snprintf (t + tl, cap - tl, " %g", f);
 						}
 						else
-							tl += snprintf (t + tl, cap - tl, " %x", v);
+							nch = snprintf (t + tl, cap - tl, " %x", v);
+						if (nch > 0)
+							tl += (size_t)nch < cap - tl ? (size_t)nch : cap - tl - 1;
 					}
-					tl += snprintf (t + tl, cap - tl, "\n");
+					if (tl + 1 < cap)
+						t[tl++] = '\n';
 				}
 			}
 			for (uint o = d; o < sz;)
@@ -63,17 +87,17 @@ static enumError extract_gvx_file (ccp arg, ccp basedir, uint depth)
 				uint e = o;
 				while (e < sz && raw[e] >= 0x20 && raw[e] < 0x7f)
 					e++;
-				if (e - o >= 8 && e < sz && !raw[e])
+				if (e - o >= 8 && e < sz && !raw[e] && sl + 1 < scap)
 				{
-					sl += snprintf (s + sl, sz * 2 + 16 - sl, "0x%x %s\n", o, (ccp)raw + o);
-					o = e + 1;
+					nch = snprintf (s + sl, scap - sl, "0x%x %s\n", o, (ccp)raw + o);
+					if (nch > 0)
+						sl += (size_t)nch < scap - sl ? (size_t)nch : scap - sl - 1;
 				}
-				else
-					o = e + 1;
+				o = e + 1;
 			}
-			err = shade_write (arg, dest, basedir, "gvx.txt", (const u8 *)t, tl);
+			err = shade_write (arg, dest, basedir, "gvx.txt", (const u8 *)t, (uint)tl);
 			if (!err && sl)
-				err = shade_write (arg, dest, basedir, "strings.txt", (const u8 *)s, sl);
+				err = shade_write (arg, dest, basedir, "strings.txt", (const u8 *)s, (uint)sl);
 			FREE (t);
 			FREE (s);
 		}
