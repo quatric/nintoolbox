@@ -1,4 +1,8 @@
-# nintoolbox
+# nintoolbox v2.0
+
+**1,087 formats** across six consoles, extracted, converted and rebuilt by one toolkit. Try it in your browser at **[nintoolbox.quatricsoftware.com](https://nintoolbox.quatricsoftware.com)**, nothing to install, or grab the desktop GUI and command-line tools from [Releases](https://github.com/quatric/nintoolbox/releases/latest).
+
+> **New in v2.0** — 2,332 commits since v1.2 and **4.7× the formats** (230 → 1,087): 325 archive and container types, 137 model formats to GLB, 167 texture formats, 215 audio formats with native sound-archive-to-MIDI + SoundFont conversion and a built-in WAV renderer, 185 text, layout and game-data formats. Plus the web version, new GUI tabs for every kind of conversion, and recursive unpacking that hands discs and ROMs to wit, ndstool, ctrtool and hactool automatically. See [CHANGELOG.md](CHANGELOG.md).
 
 A fast, unified command-line toolkit to extract, modify, convert, and rebuild game archives, textures, 3D models, audio, and layouts across **GameCube, Wii, Nintendo DS, 3DS, Wii U, and Nintendo Switch**.
 

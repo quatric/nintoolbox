@@ -53,6 +53,7 @@ SUPPORTED_FAMILIES = [
 ]
 
 GRID_COLUMNS = 3
+NINTOOLBOX_VERSION = "2.0"
 
 
 def _stem(path):
@@ -301,7 +302,7 @@ class NintoolboxGUI(TkinterDnD.Tk if TkinterDnD else tk.Tk):
         except (RuntimeError, Exception):
             tk.Tk.__init__(self)
             self._dnd_enabled = False
-        self.title("nintoolbox — Nintendo Toolbox")
+        self.title(f"nintoolbox v{NINTOOLBOX_VERSION}")
         self.geometry("820x720")
         self.minsize(660, 520)
         self.configure(padx=15, pady=15)

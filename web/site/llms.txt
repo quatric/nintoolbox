@@ -1,6 +1,6 @@
 # nintoolbox
 
-> Free, open-source (GPL-2.0) toolkit to extract, convert and rebuild game files from GameCube, Wii, Nintendo DS, 3DS, Wii U and Nintendo Switch games. This site runs the real command-line tools, compiled to WebAssembly, entirely in the browser: files are never uploaded.
+> nintoolbox v2.0: free, open-source (GPL-2.0) toolkit supporting 1,087 formats (325 archives and containers, 137 3D model formats, 167 texture formats, 215 audio formats, 185 text, layout and game-data formats, 58 compression formats; up from 230 in v1.2) to extract, convert and rebuild game files from GameCube, Wii, Nintendo DS, 3DS, Wii U and Nintendo Switch games. This site runs the real command-line tools, compiled to WebAssembly, entirely in the browser: files are never uploaded.
 
 ## What you can do here
 
@@ -19,5 +19,6 @@ Companion tools that wszst passes work to, also running in the browser: wit, nds
 
 - [Web app](https://nintoolbox.quatricsoftware.com/)
 - [Source code and format list](https://github.com/quatric/nintoolbox)
+- [v2.0 changelog](https://github.com/quatric/nintoolbox/blob/master/CHANGELOG.md)
 - [Desktop downloads (Windows, macOS, Linux)](https://github.com/quatric/nintoolbox/releases/latest)
 - [mobipeg, the sister project for Nintendo video](https://mobipeg.quatricsoftware.com/)

@@ -1149,8 +1149,11 @@ jobs:
           cp dist/*/*.zip . 2>/dev/null || true
           sha256sum *.tar.gz *.zip 2>/dev/null > SHA256SUMS.txt || sha256sum *.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
+      - name: Release notes from CHANGELOG.md
+        run: awk -v t="## ${GITHUB_REF_NAME}" '$0==t{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: notes.md
           generate_release_notes: true
           files: |
             *.tar.gz

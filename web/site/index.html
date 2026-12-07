@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nintoolbox — unpack, convert and rebuild Nintendo game files in your browser</title>
-<meta name="description" content="Extract and rebuild GameCube, Wii, DS, 3DS, Wii U and Switch games and archives (SZS, U8, SARC, NARC, RARC, NDS, CIA, NSP...), and convert textures to PNG, models to GLB, audio to WAV and MIDI. Runs entirely in your browser; files never leave your computer.">
+<title>nintoolbox v2.0 — unpack, convert and rebuild 1,087 Nintendo game formats in your browser</title>
+<meta name="description" content="nintoolbox v2.0 supports 1,087 formats. Extract and rebuild GameCube, Wii, DS, 3DS, Wii U and Switch games and archives (SZS, U8, SARC, NARC, RARC, NDS, CIA, NSP...), and convert textures to PNG, models to GLB, audio to WAV and MIDI. Runs entirely in your browser; files never leave your computer.">
 <meta name="keywords" content="Nintendo modding, SZS extractor, U8 ARC, SARC, NARC, RARC, BRRES, BFRES to GLB, TPL to PNG, BNTX, BRSTM to WAV, BRSAR, BMG, Wii ISO extract, NDS unpack, 3DS CIA, Switch NSP, wszst, wit, online">
 <link rel="canonical" href="https://nintoolbox.quatricsoftware.com/">
 <meta name="theme-color" content="#c8281c">
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="nintoolbox">
-<meta property="og:title" content="nintoolbox — Nintendo game files, unpacked and converted in your browser">
-<meta property="og:description" content="Unpack whole games recursively, convert textures, models, audio, text and layouts, and pack them back. GameCube to Switch. Nothing is uploaded.">
+<meta property="og:title" content="nintoolbox v2.0 — 1,087 Nintendo game formats, unpacked and converted in your browser">
+<meta property="og:description" content="New in v2.0: 1,087 formats, up from 230. Unpack whole games recursively, convert textures, models, audio, text and layouts, and pack them back. GameCube to Switch. Nothing is uploaded.">
 <meta property="og:url" content="https://nintoolbox.quatricsoftware.com/">
 <meta property="og:image" content="https://nintoolbox.quatricsoftware.com/logo.png">
 <meta name="twitter:card" content="summary">
@@ -30,9 +30,11 @@
       "@type": "WebApplication",
       "@id": "https://nintoolbox.quatricsoftware.com/#app",
       "name": "nintoolbox",
+      "softwareVersion": "2.0",
+      "releaseNotes": "https://github.com/quatric/nintoolbox/blob/master/CHANGELOG.md",
       "url": "https://nintoolbox.quatricsoftware.com/",
       "image": "https://nintoolbox.quatricsoftware.com/logo.png",
-      "description": "A toolkit to extract, convert and rebuild game archives, textures, 3D models, audio and layouts from GameCube, Wii, Nintendo DS, 3DS, Wii U and Nintendo Switch games, compiled to WebAssembly so it runs locally in the browser.",
+      "description": "A toolkit supporting 1,087 formats to extract, convert and rebuild game archives, textures, 3D models, audio and layouts from GameCube, Wii, Nintendo DS, 3DS, Wii U and Nintendo Switch games, compiled to WebAssembly so it runs locally in the browser.",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Game modding tool",
       "operatingSystem": "Any (modern web browser); desktop apps for Windows, macOS and Linux",
@@ -41,6 +43,7 @@
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "license": "https://www.gnu.org/licenses/gpl-2.0.html",
       "featureList": [
+        "1,087 native formats: 325 archives and containers, 137 model formats, 167 texture formats, 215 audio formats, 185 text, layout and game-data formats, 58 compression formats",
         "Recursive unpacking of whole games and nested archives (SZS, U8/ARC, SARC, NARC, RARC, DARC, BEA, CPK and hundreds more)",
         "Rebuild extracted folders back into archives, repacking only what changed",
         "Textures to and from PNG (TPL, BTI, TEX0, BFLIM, BCLIM, BNTX, NCGR...)",
@@ -58,6 +61,11 @@
     {
       "@type": "FAQPage",
       "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How many formats does nintoolbox support?",
+          "acceptedAnswer": { "@type": "Answer", "text": "nintoolbox v2.0 natively reads 1,087 formats from GameCube, Wii, DS, 3DS, Wii U and Switch games: 325 archives and containers, 137 3D model formats, 167 texture formats, 215 audio formats, 185 text, layout and game-data formats and 58 compression formats, up from 230 in v1.2. Disc images, ROMs and console packages are handed to wit, ndstool, ctrtool, hactool and other bundled tools." }
+        },
         {
           "@type": "Question",
           "name": "Are my game files uploaded anywhere?",
@@ -93,7 +101,7 @@
 <header>
   <img src="logo.png" alt="nintoolbox logo, a red Swiss army knife" width="40" height="40">
   <div class="title">
-    <h1>nintoolbox</h1>
+    <h1>nintoolbox <span class="ver">v2.0</span></h1>
     <span class="sub">Unpack, convert and rebuild Nintendo game files, right in your browser. Files never leave your computer.</span>
   </div>
   <div class="spacer"></div>
@@ -322,6 +330,28 @@
   <pre id="console" aria-live="polite"></pre>
 </main>
 
+<section class="about" aria-labelledby="new-h">
+  <details open>
+    <summary id="new-h">New in v2.0: 1,087 formats</summary>
+    <div class="stats">
+      <div><b>1,087</b><span>formats, up from 230</span></div>
+      <div><b>325</b><span>archives &amp; containers</span></div>
+      <div><b>137</b><span>3D model formats</span></div>
+      <div><b>167</b><span>texture formats</span></div>
+      <div><b>215</b><span>audio formats</span></div>
+      <div><b>185</b><span>text, layout &amp; data</span></div>
+    </div>
+    <ul>
+      <li><strong>2,332 changes since v1.2</strong>, the biggest release yet: 4.7× the formats of the last stable version.</li>
+      <li><strong>Sound archives to MIDI + SoundFont</strong>, natively: BRSAR, BFSAR, BCSAR and DS SDAT become one MIDI per song and one SoundFont per bank, rendered to WAV by a built-in synthesizer.</li>
+      <li><strong>Hundreds of new 3D model formats to GLB</strong>, with skeletons, skinning and animations: J3D, Pikmin, Granny 2, Alchemy IGZ, Ninja NJCM, Miitomo, Metroid Prime Hunters, Kirby Air Riders and more.</li>
+      <li><strong>Recursive unpacking</strong> that opens archives inside archives and hands discs, ROMs and console packages to wit, ndstool, ctrtool and hactool, here in the browser too.</li>
+      <li><strong>This web version</strong>, plus new desktop GUI tabs for textures, models, audio, text, discs and the command line.</li>
+    </ul>
+    <p><a href="https://github.com/quatric/nintoolbox/blob/master/CHANGELOG.md">Full changelog</a> · <a href="https://github.com/quatric/nintoolbox/releases/tag/v2.0">Download v2.0 for Windows, macOS and Linux</a></p>
+  </details>
+</section>
+
 <section class="about" aria-labelledby="about-h">
   <details open>
     <summary id="about-h">What is nintoolbox?</summary>
@@ -342,6 +372,8 @@
   </details>
   <details>
     <summary>Frequently asked questions</summary>
+    <h2>How many formats does nintoolbox support?</h2>
+    <p>Version 2.0 natively reads <strong>1,087 formats</strong> from GameCube, Wii, DS, 3DS, Wii U and Switch games: 325 archives and containers, 137 3D model formats, 167 texture formats, 215 audio formats, 185 text, layout and game-data formats and 58 compression formats, up from 230 in v1.2. Disc images, ROMs and console packages are handed to wit, ndstool, ctrtool, hactool and the other bundled tools.</p>
     <h2>Are my game files uploaded anywhere?</h2>
     <p>No. nintoolbox is compiled to WebAssembly and runs in your browser. Files you choose are read locally and results are saved straight from the page.</p>
     <h2>Can it unpack archives inside archives?</h2>
