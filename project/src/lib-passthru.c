@@ -897,7 +897,8 @@ static enumError passthru_nsz (
 		return ERR_OK;
 	}
 
-	if (CreatePath (stage, false))
+	// is_pure_dir=true: nsz -o wants the directory itself to exist
+	if (CreatePath (stage, true))
 		return ERROR0 (ERR_CANT_CREATE_DIR, "Cannot create dest dir: %s", stage);
 
 	char out_arg[PATH_MAX];

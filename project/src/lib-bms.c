@@ -1471,6 +1471,11 @@ enumError RunBmsScript (ccp script_path, ccp infile, ccp outdir)
 	if (!engine)
 		engine = "quickbms";
 
+	// QuickBMS asks on stdin before creating a missing output folder, and a
+	// passthrough has no one to answer: create it first.
+	if (CreatePath (outdir, true))
+		return ERROR0 (ERR_CANT_CREATE_DIR, "Cannot create dest dir: %s\n", outdir);
+
 #ifdef __MINGW32__
 	// No fork()/execlp() on native Windows; _spawnv() (mingw's
 	// CreateProcess-based process.h API) runs the child and blocks for its
