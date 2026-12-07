@@ -13,7 +13,7 @@
 - Disc images: `wit` extracts and converts Wii/GameCube images (ISO, WBFS, CISO, WDF, WIA, RVZ).
 - Command line: any of the bundled tools with your own arguments.
 
-Companion tools that wszst passes work to, also running in the browser: wit, ndstool, ctrtool, makerom, hactool, hacBrewPack, wud2app, vgmtrans, 7-Zip, and mobipeg's FFmpeg. Encrypted Switch/3DS/Wii U content needs the user's own keys; none are included.
+Companion tools that wszst passes work to, also running in the browser: wit, ndstool, ctrtool, makerom, hactool, hacBrewPack, nsz (in Pyodide), wud2app, cdecrypt, vgmtrans, QuickBMS, 7-Zip, and mobipeg's FFmpeg. Encrypted Switch/3DS/Wii U content needs the user's own keys; none are included.
 
 ## Links
 

@@ -107,9 +107,11 @@ static jmp_buf wasm_fork_jb;
 static int wasm_fork_fd[3] = { -1, -1, -1 };
 static char wasm_fork_cwd[PATH_MAX];
 static int wasm_fork_code;
+static int wasm_fork_child; // between fork() and the exec()/exit() that ends the "child"
 
 static pid_t wasm_fork_begin (void)
 {
+	wasm_fork_child = 1;
 	if (!getcwd (wasm_fork_cwd, sizeof (wasm_fork_cwd)))
 		strcpy (wasm_fork_cwd, "/");
 	for (int i = 0; i < 3; i++)
@@ -124,6 +126,7 @@ static pid_t wasm_fork_end (void)
 
 static void wasm_fork_restore (void)
 {
+	wasm_fork_child = 0;
 	fflush (0);
 	for (int i = 0; i < 3; i++)
 		if (wasm_fork_fd[i] >= 0)
@@ -136,8 +139,20 @@ static void wasm_fork_restore (void)
 		; // the directory was removed meanwhile: nothing better to do
 }
 
+// Like exec() of a program that isn't there: fail with ENOENT, so the caller's
+// fallback runs (e.g. wbmsx's built-in BMS interpreter when QuickBMS is absent).
+static int wasm_exec_missing (const char *path)
+{
+	char p[PATH_MAX];
+	if (!strchr (path, '/'))
+		snprintf (p, sizeof (p), "/nt/bin/%s", path), path = p;
+	return access (path, X_OK) != 0;
+}
+
 static int wasm_execv (const char *path, char *const argv[])
 {
+	if (wasm_exec_missing (path))
+		return errno = ENOENT, -1;
 	int n = 0;
 	while (argv[n])
 		n++;
@@ -164,6 +179,16 @@ static int wasm_execlp (const char *file, const char *arg, ...)
 	va_end (ap);
 	av[n] = 0;
 	return wasm_execv (file, av);
+}
+
+// exit() in the "child" ends just the child: back into fork(), like exec does.
+static void wasm_exit (int code)
+{
+	if (!wasm_fork_child)
+		exit (code);
+	wasm_fork_code = code;
+	wasm_fork_restore ();
+	longjmp (wasm_fork_jb, 1);
 }
 
 static pid_t wasm_waitpid (pid_t pid, int *status, int options)
@@ -310,6 +335,9 @@ static int wasm_pclose (FILE *f)
 #define execvp wasm_execv
 #define execlp wasm_execlp
 #define waitpid wasm_waitpid
+#define exit(code) wasm_exit (code)
+#define _exit(code) wasm_exit (code)
+#define _Exit(code) wasm_exit (code)
 #define system wasm_system
 #define popen wasm_popen
 #define pclose wasm_pclose

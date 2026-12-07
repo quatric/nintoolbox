@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nintoolbox v2.0 — unpack, convert and rebuild 1,087 Nintendo game formats in your browser</title>
+<title>nintoolbox v2.0: unpack, convert and rebuild 1,087 Nintendo game formats in your browser</title>
 <meta name="description" content="nintoolbox v2.0 supports 1,087 formats. Extract and rebuild GameCube, Wii, DS, 3DS, Wii U and Switch games and archives (SZS, U8, SARC, NARC, RARC, NDS, CIA, NSP...), and convert textures to PNG, models to GLB, audio to WAV and MIDI. Runs entirely in your browser; files never leave your computer.">
 <meta name="keywords" content="Nintendo modding, SZS extractor, U8 ARC, SARC, NARC, RARC, BRRES, BFRES to GLB, TPL to PNG, BNTX, BRSTM to WAV, BRSAR, BMG, Wii ISO extract, NDS unpack, 3DS CIA, Switch NSP, wszst, wit, online">
 <link rel="canonical" href="https://nintoolbox.quatricsoftware.com/">
@@ -11,7 +11,7 @@
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="nintoolbox">
-<meta property="og:title" content="nintoolbox v2.0 — 1,087 Nintendo game formats, unpacked and converted in your browser">
+<meta property="og:title" content="nintoolbox v2.0: 1,087 Nintendo game formats, unpacked and converted in your browser">
 <meta property="og:description" content="New in v2.0: 1,087 formats, up from 230. Unpack whole games recursively, convert textures, models, audio, text and layouts, and pack them back. GameCube to Switch. Nothing is uploaded.">
 <meta property="og:url" content="https://nintoolbox.quatricsoftware.com/">
 <meta property="og:image" content="https://nintoolbox.quatricsoftware.com/logo.png">
@@ -134,7 +134,7 @@
         <span></span>
         <label class="check"><input type="checkbox" id="un-auto" checked> Auto-decode textures, models and audio found inside (PNG, GLB, WAV)</label>
         <label for="un-keys">Keys (optional):</label>
-        <div class="drop" data-for="un-keys"><input type="file" id="un-keys" multiple><span>prod.keys, title.keys, seeddb.bin — only for encrypted Switch / 3DS / Wii U content</span></div>
+        <div class="drop" data-for="un-keys"><input type="file" id="un-keys" multiple><span>prod.keys, title.keys, seeddb.bin, only for encrypted Switch / 3DS / Wii U content</span></div>
         <label for="un-extra">Extra wszst arguments:</label>
         <input id="un-extra" placeholder="e.g. -v --long">
       </div>
@@ -355,7 +355,7 @@
 <section class="about" aria-labelledby="about-h">
   <details open>
     <summary id="about-h">What is nintoolbox?</summary>
-    <p>nintoolbox is a free, open-source toolkit for Nintendo game modding and research. It extracts, converts and rebuilds the archives, textures, 3D models, audio, text and layouts used by <strong>GameCube, Wii, Nintendo DS, 3DS, Wii U and Switch</strong> games. This page runs the same command-line tools as the desktop version (wszst, wimgt, wmdlt, wbrstm, wbrsar, wbmgt, wlayt and the rest), compiled to WebAssembly from the latest source, together with the companion tools they call: wit for Wii/GameCube discs, ndstool for DS ROMs, ctrtool and makerom for 3DS, hactool and hacBrewPack for Switch, wud2app for Wii U, vgmtrans for sound archives, 7-Zip and mobipeg (FFmpeg with Nintendo video and audio codecs).</p>
+    <p>nintoolbox is a free, open-source toolkit for Nintendo game modding and research. It extracts, converts and rebuilds the archives, textures, 3D models, audio, text and layouts used by <strong>GameCube, Wii, Nintendo DS, 3DS, Wii U and Switch</strong> games. This page runs the same command-line tools as the desktop version (wszst, wimgt, wmdlt, wbrstm, wbrsar, wbmgt, wlayt and the rest), compiled to WebAssembly from the latest source, together with the companion tools they call: wit for Wii/GameCube discs, ndstool for DS ROMs, ctrtool and makerom for 3DS, hactool, hacBrewPack and nsz for Switch, wud2app and cdecrypt for Wii U, vgmtrans for sound archives, QuickBMS for .bms scripts, 7-Zip and mobipeg (FFmpeg with Nintendo video and audio codecs).</p>
     <h2>How it works</h2>
     <p>Everything happens on your device. Files you choose are read locally, the tools run in background workers, and results are saved straight from the page. Nothing is uploaded, and the page keeps working offline once loaded.</p>
     <h2>What it supports</h2>

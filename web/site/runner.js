@@ -42,6 +42,7 @@ const glueURL = (stem) => new URL(`${stem}.js`, base).href;
 async function load(name) {
   const stem = tools[name];
   if (!stem) return null;
+  if (stem.startsWith("py:")) return { stem, py: stem.slice(3) };
   if (!factories[stem]) {
     self.createNintoolbox = self.createMobipeg = undefined;
     importScripts(glueURL(stem));
@@ -131,7 +132,8 @@ async function run(req) {
   };
 
   let M;
-  const code = await new Promise((resolve) => {
+  const code = tool.py ? await runPython(tool.py, req, sink("out", out), sink("err", err), (fs) => { M = { FS: fs }; })
+    : await new Promise((resolve) => {
     const Module = {
       arguments: req.argv.slice(1).map(String),
       thisProgram: `/nt/bin/${name}`,
@@ -140,26 +142,9 @@ async function run(req) {
       stdout: sink("out", out),
       stderr: sink("err", err),
       preRun: [(m) => {
-        const mod = m || Module, FS = mod.FS;
+        const mod = m || Module;
         if (mod.ENV) Object.assign(mod.ENV, { PATH: "/nt/bin", HOME: "/work", TMPDIR: "/tmp", TERM: "dumb" });
-        FS.mkdirTree("/nt/bin");
-        for (const t of Object.keys(tools)) FS.writeFile(`/nt/bin/${t}`, "", { mode: 0o755 });
-        for (const d of [...SHARED_DIRS, ...(req.dirs || [])]) FS.mkdirTree(d);
-        if (req.inputs?.length) {
-          FS.mkdirTree(INPUT_DIR);
-          if (mod.WORKERFS) FS.mount(mod.WORKERFS, { files: req.inputs }, INPUT_DIR);
-          else for (const f of req.inputs) FS.writeFile(`${INPUT_DIR}/${f.name}`, new Uint8Array(new FileReaderSync().readAsArrayBuffer(f)));
-        }
-        for (const c of req.copy || []) { // files the tool may change (Pack's folder): real copies
-          FS.mkdirTree(parentDir(c.path));
-          FS.writeFile(c.path, new Uint8Array(new FileReaderSync().readAsArrayBuffer(c.file)));
-        }
-        for (const [p, data] of store) {
-          FS.mkdirTree(parentDir(p));
-          FS.writeFile(p, data);
-        }
-        FS.mkdirTree(req.cwd);
-        FS.chdir(req.cwd);
+        setupFiles(mod.FS, mod.WORKERFS, req);
       }],
       ntSpawn: null,
       onExit: (c) => resolve(c),
@@ -198,6 +183,103 @@ async function run(req) {
   const removed = [...store.keys()].filter((p) => !seen.has(p));
   for (const p of removed) store.delete(p);
   return { code, out: new Uint8Array(out), err: new Uint8Array(err), files, removed, transfer };
+}
+
+// The files a run sees: the shared dirs as the parent last sent them, the
+// user's inputs (read-only, not copied) and the files it may change.
+function setupFiles(FS, WORKERFS, req) {
+  FS.mkdirTree("/nt/bin");
+  for (const t of Object.keys(tools)) FS.writeFile(`/nt/bin/${t}`, "", { mode: 0o755 });
+  for (const d of [...SHARED_DIRS, ...(req.dirs || [])]) FS.mkdirTree(d);
+  if (req.inputs?.length) {
+    FS.mkdirTree(INPUT_DIR);
+    if (WORKERFS) FS.mount(WORKERFS, { files: req.inputs }, INPUT_DIR);
+    else for (const f of req.inputs) FS.writeFile(`${INPUT_DIR}/${f.name}`, new Uint8Array(new FileReaderSync().readAsArrayBuffer(f)));
+  }
+  for (const c of req.copy || []) { // files the tool may change (Pack's folder): real copies
+    FS.mkdirTree(parentDir(c.path));
+    FS.writeFile(c.path, new Uint8Array(new FileReaderSync().readAsArrayBuffer(c.file)));
+  }
+  for (const [p, data] of store) {
+    FS.mkdirTree(parentDir(p));
+    FS.writeFile(p, data);
+  }
+  FS.mkdirTree(req.cwd);
+  FS.chdir(req.cwd);
+}
+
+// Python tools (nsz) run in Pyodide, loaded once per runner. Its file system
+// outlives a run, so each run starts from empty shared dirs, like a fresh
+// WebAssembly instance does.
+let pyodide = null, pyConf = null;
+const PY_PRELUDE = `
+import multiprocessing, queue, threading, types
+class _Manager:  # nsz shares work between processes; Pyodide has just this one
+    def list(self, *a): return list(*a)
+    def Queue(self): return queue.Queue()
+    def Value(self, t, v): return types.SimpleNamespace(value=v)
+    def Lock(self): return threading.Lock()
+multiprocessing.Manager = _Manager
+multiprocessing.Value = lambda t, v, **k: types.SimpleNamespace(value=v)
+multiprocessing.Lock = multiprocessing.RLock = threading.Lock
+multiprocessing.cpu_count = lambda: 1
+`;
+async function runPython(name, req, out, err, setFS) {
+  const pyBase = new URL("py/", base).href;
+  if (!pyodide) {
+    pyConf = await (await fetch(pyBase + "py.json")).json();
+    importScripts(pyBase + "pyodide.js");
+    pyodide = await loadPyodide({ indexURL: pyBase });
+    await pyodide.loadPackage(pyConf.wheels.map((w) => pyBase + w));
+    pyodide.runPython(PY_PRELUDE);
+  }
+  const conf = pyConf.tools[name], FS = pyodide.FS;
+  const dir = `/nt/py/${name}`;
+  if (!FS.analyzePath(dir).exists) {
+    const zip = await (await fetch(pyBase + conf.zip)).arrayBuffer();
+    pyodide.unpackArchive(zip, "zip", { extractDir: dir });
+  }
+  for (const d of SHARED_DIRS) rmTree(FS, d);
+  setupFiles(FS, FS.filesystems.WORKERFS, req);
+  setFS(FS);
+  const writer = (put) => ({ write: (buf) => { for (const c of buf) put(c); return buf.length; } });
+  pyodide.setStdout(writer(out));
+  pyodide.setStderr(writer(err));
+  pyodide.globals.set("ARGV", pyodide.toPy([`${dir}/${conf.script}`, ...req.argv.slice(1).map(String)]));
+  let code;
+  try {
+    code = pyodide.runPython(`
+import os, sys, runpy
+sys.argv = list(ARGV)
+os.environ.update(HOME="/work", TMPDIR="/tmp", TERM="dumb")
+sys.path.insert(0, os.path.dirname(sys.argv[0]))
+code = 0
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+except SystemExit as e:
+    code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+finally:
+    sys.path.pop(0)
+    sys.stdout.flush(); sys.stderr.flush()
+code`);
+  } catch (e) {
+    for (const c of enc(`${name}: ${e.message || e}\n`)) err(c);
+    code = 1;
+  }
+  try { FS.unmount(INPUT_DIR); } catch {}
+  FS.chdir("/");
+  return code;
+}
+
+function rmTree(FS, dir) {
+  if (!FS.analyzePath(dir).exists) return;
+  for (const n of FS.readdir(dir)) {
+    if (n === "." || n === "..") continue;
+    const p = `${dir}/${n}`;
+    if (p === INPUT_DIR) { try { FS.unmount(p); } catch {} }
+    const st = FS.lstat(p);
+    if (FS.isDir(st.mode)) { rmTree(FS, p); FS.rmdir(p); } else FS.unlink(p);
+  }
 }
 
 function sameBytes(a, b, n) {

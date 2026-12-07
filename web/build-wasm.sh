@@ -26,7 +26,8 @@ JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)
 # Every tool is a module factory named createNintoolbox, run by site/runner.js.
 COMMON="-sMODULARIZE -sEXPORT_NAME=createNintoolbox -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 \
  -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sENVIRONMENT=worker -sFORCE_FILESYSTEM=1 \
- -sEXPORTED_RUNTIME_METHODS=FS,ENV,WORKERFS -lworkerfs.js -sINITIAL_MEMORY=64MB"
+ -sEXPORTED_RUNTIME_METHODS=FS,ENV,WORKERFS -lworkerfs.js -sINITIAL_MEMORY=64MB \
+ -O2 -sASSERTIONS=0" # unoptimized links keep assertions, which reject runner.js's Module settings
 # Tools that pass work on to other tools block in a pthread while it runs.
 SPAWNING="$COMMON -pthread -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SIZE=2 --js-library=$WEB/wasm/spawn.js"
 # Leaf tools (never start another program) run single-threaded.
@@ -164,9 +165,10 @@ build_ctr() { # ctrtool (vendored) and makerom (3DSGuy/Project_CTR)
   for t in ctrtool makerom; do
     local P="PROJECT_PLATFORM=GNU PROJECT_PLATFORM_ARCH=wasm32" # not -arch flags for macOS
     # the deps' makefiles call a bare "ar": make that emar
-    (cd "$S/$t" && export PATH="$BUILD/bin:$PATH" && make -j"$JOBS" $P CC=emcc CXX="em++ -include cstdlib" deps > deps.log 2>&1 \
-       && make -j"$JOBS" $P CC=emcc CXX="em++ -include cstdlib" LDFLAGS="$LEAF" > make.log 2>&1 \
-       && cp "bin/$t" "bin/$t.js") || warn "$t: build failed"
+    (cd "$S/$t" && export PATH="$BUILD/bin:$PATH" && make -j"$JOBS" $P CC=emcc CXX="em++ -include cstdlib -fwasm-exceptions" deps > deps.log 2>&1 \
+       && make -j"$JOBS" $P CC=emcc CXX="em++ -include cstdlib -fwasm-exceptions" > make.log 2>&1 \
+       && make program $P CC=emcc CXX="em++ -include cstdlib -fwasm-exceptions" ARCHFLAGS="$LEAF -fwasm-exceptions" >> make.log 2>&1 \
+       && cp "bin/$t" "bin/$t.js") || warn "$t: build failed" # its link ignores LDFLAGS: relink with ARCHFLAGS
     install_tool "$t" "$S/$t/bin/$t.js" "$S/$t/bin/$t.wasm"
   done
 }
@@ -200,6 +202,68 @@ build_mobipeg() { # mobipeg's own WebAssembly ffmpeg/ffprobe, from its always-cu
   done
 }
 
+build_cdecrypt() { # VitaSmith/cdecrypt: decrypts the Wii U NUS content wud2app writes
+  local S=$SRC/cdecrypt
+  clone https://github.com/VitaSmith/cdecrypt.git "$S" || { warn "cdecrypt: clone failed"; return 1; }
+  (cd "$S" && emcc -O2 -D_LARGEFILE64_SOURCE -D_GNU_SOURCE cdecrypt.c aes.c sha1.c util.c $LEAF -o cdecrypt.js > make.log 2>&1) || warn "cdecrypt: build failed"
+  install_tool cdecrypt "$S/cdecrypt.js"
+}
+
+build_quickbms() { # QuickBMS (aluigi, GitHub mirror): runs .bms scripts for wszst BMS / COMTYPE
+  local S=$SRC/quickbms
+  clone https://github.com/LittleBigBug/QuickBMS.git "$S" || { warn "quickbms: clone failed"; return 1; }
+  mkdir -p "$S/obj"
+  # the sources and flags of its one-line Makefile build, minus the Windows-only .lib blobs
+  (cd "$S/src" && python3 - > ../sources.txt 2> ../flags.txt <<'EOF'
+import glob, shlex, sys
+line = next(l for l in open("Makefile") if "libs/zlib/*.c" in l)
+srcs, flags = ["quickbms.c"], []
+for t in shlex.split(line.replace("\\", "")):
+    if t.startswith("-"): flags.append(t)
+    elif not t.endswith(".lib"): srcs += sorted(glob.glob(t))
+print("\n".join(srcs))
+print(" ".join(flags), file=sys.stderr)
+EOF
+  ) || { warn "quickbms: can't read its Makefile"; return 1; }
+  export QCFLAGS="$(cat "$S/flags.txt") -DDISABLE_SSL -DDISABLE_MCRYPT -DDISABLE_TOMCRYPT -DZSTD_DISABLE_ASM -D_7ZIP_ST -DE_INVALIDARG=-1 -Dunix -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm"
+  (cd "$S/src" && tr '\n' '\0' < ../sources.txt | xargs -0 -n 1 -P "$JOBS" sh "$WEB/wasm/quickbms/cc.sh") > "$S/make.log" 2>&1 \
+    && (cd "$S" && em++ obj/*.o -o quickbms.js ${LEAF/INITIAL_MEMORY=64MB/INITIAL_MEMORY=192MB} -fwasm-exceptions -sSUPPORT_LONGJMP=wasm >> make.log 2>&1) \
+    || { warn "quickbms: build failed ($(grep -m1 FAIL "$S/make.log"))"; return 1; }
+  install_tool quickbms "$S/quickbms.js"
+}
+
+# Python tools run in Pyodide (served from this site: cross-origin isolation
+# blocks CDN scripts). dist/py/py.json lists the wheels to load and each
+# tool's entry script; runner.js reads it.
+PYODIDE_VERSION=0.29.0
+build_python() {
+  local P=$BUILD/pyodide-$PYODIDE_VERSION D=$DIST/py
+  if [ ! -f "$P/pyodide.js" ]; then
+    mkdir -p "$P" && curl -fsSL "https://github.com/pyodide/pyodide/releases/download/$PYODIDE_VERSION/pyodide-core-$PYODIDE_VERSION.tar.bz2" \
+      | tar -xj -C "$P" --strip-components=1 || { warn "pyodide: download failed"; return 1; }
+  fi
+  mkdir -p "$D"
+  cp "$P"/{pyodide.js,pyodide.asm.js,pyodide.asm.wasm,python_stdlib.zip,pyodide-lock.json} "$D/"
+  # Pyodide's own builds of the compiled packages, pure-Python ones from PyPI
+  local wheels=()
+  for pkg in pycryptodome zstandard cffi pycparser; do
+    local f; f=$(python3 -c "import json,sys;print(json.load(open('$P/pyodide-lock.json'))['packages']['$pkg']['file_name'])")
+    [ -f "$D/$f" ] || curl -fsSL -o "$D/$f" "https://cdn.jsdelivr.net/pyodide/v$PYODIDE_VERSION/full/$f" || { warn "pyodide $pkg: download failed"; return 1; }
+    wheels+=("$f")
+  done
+  python3 -m pip download -q --no-deps --only-binary=:all: --platform any --python-version 3.13 --implementation py -d "$D" enlighten blessed prefixed jinxed wcwidth || { warn "nsz deps: download failed"; return 1; }
+  # nsz (nicoboss/nsz): Switch NSZ/XCZ, the same tool the desktop bundles ship
+  clone https://github.com/nicoboss/nsz.git "$SRC/nsz" || { warn "nsz: clone failed"; return 1; }
+  rm -f "$D/nsz.zip" && (cd "$SRC/nsz" && zip -qr "$D/nsz.zip" nsz nsz.py -x '*/gui/*' '*/__pycache__/*')
+  (cd "$D" && python3 - "${wheels[@]}" <<'EOF'
+import glob, json, sys
+wheels = sys.argv[1:] + sorted(glob.glob("enlighten-*.whl") + glob.glob("blessed-*.whl") + glob.glob("prefixed-*.whl") + glob.glob("jinxed-*.whl") + glob.glob("wcwidth-*.whl"))
+json.dump({"wheels": wheels, "tools": {"nsz": {"zip": "nsz.zip", "script": "nsz.py"}}}, open("py.json", "w"), indent=1)
+EOF
+  )
+  echo "built python tools: nsz"
+}
+
 #------------------------------------------------------------------------------
 build_site() {
   cp -R "$WEB/site/." "$DIST/"
@@ -218,6 +282,9 @@ for f in sorted(os.listdir(".")):
 for a, t in alias.items():
     if t in tools:
         tools[a] = t
+if os.path.exists("py/py.json"):  # Python tools run in Pyodide: "py:<name>"
+    for n in json.load(open("py/py.json"))["tools"]:
+        tools[n] = "py:" + n
 json.dump(tools, open("tools.json", "w"), indent=1, sort_keys=True)
 print("tools:", " ".join(sorted(tools)))
 EOF
@@ -235,4 +302,7 @@ want ctr && build_ctr
 want 7z && build_7z
 want vgmtrans && build_vgmtrans
 want mobipeg && build_mobipeg
+want cdecrypt && build_cdecrypt
+want quickbms && build_quickbms
+want nsz && build_python
 build_site
