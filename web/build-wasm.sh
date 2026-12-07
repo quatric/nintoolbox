@@ -131,6 +131,7 @@ DEFINES1 :=
 HAVE_INSTBIN := 0
 EOF2
   no_setup "$P/setup.sh" # as for the nintoolbox tools: keep the wasm Makefile.setup
+  find "$P/src/ui" \( -name 'ui-*.[ch]' -o -name ui.def \) -exec touch {} + # and keep its generated UI sources
   # rijndael.c's static encrypt() clashes with unistd.h's under _GNU_SOURCE
   perl -pi -e 's/\bencrypt\b/wit_rijndael_encrypt/g' "$P/src/libwbfs/rijndael.c"
   # wit passes Switch/3DS/... work on to hactool, ctrtool and co. like wszst does
