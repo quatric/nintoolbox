@@ -10,7 +10,9 @@
 - Models: `wmdlt` converts MDL0/BRRES, BMD/BDL, BFRES, BCRES, NSBMD, HSF to glTF GLB and back.
 - Audio: `wbrstm` (BRSTM/BFSTM/BCSTM <-> WAV), `wseqt` (sequences <-> MIDI), `wbrsar` (sound archives -> raw files, MIDI and SoundFont).
 - Text and layouts: `wbmgt` (BMG <-> text), `wlayt` (BRLYT/BFLYT/BCLYT/BRLAN/BFLAN/BCLAN <-> XML).
-- Preview: GLB results open in a 3D viewer with animation playback; MIDI results of an unpacked sound archive play with their SoundFont, one row per MIDI channel to mute, solo, pause and loop.
+- View & Edit: open any game file in one step. Textures show as images, models and KCL collision in a 3D viewer with animation playback, streams play, archives and ROMs unpack into a browsable list; BMG, KMP, PAT, layouts and RBNK open as editable text that rebuilds the game file; anything else opens in a hex viewer.
+- Results: every output can be opened the same way before saving; MIDI results of an unpacked sound archive play with their SoundFont, one row per MIDI channel to mute, solo, pause and loop.
+- Courses & banks: `wkclt` (KCL <-> OBJ), `wkmpt` (KMP <-> text), `wpatt` (PAT <-> text), `wrbnk` (RBNK <-> XML), `wbfsar` (BFSAR/BCSAR -> XML or files).
 - Disc images: `wit` extracts and converts Wii/GameCube images (ISO, WBFS, CISO, WDF, WIA, RVZ).
 - Command line: any of the bundled tools with your own arguments.
 

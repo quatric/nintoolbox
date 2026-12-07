@@ -116,10 +116,12 @@
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="unpack">Unpack</button>
     <button role="tab" aria-selected="false" data-tab="pack">Pack</button>
+    <button role="tab" aria-selected="false" data-tab="view">View &amp; Edit</button>
     <button role="tab" aria-selected="false" data-tab="textures">Textures</button>
     <button role="tab" aria-selected="false" data-tab="models">Models</button>
     <button role="tab" aria-selected="false" data-tab="audio">Audio</button>
     <button role="tab" aria-selected="false" data-tab="text">Text &amp; Layout</button>
+    <button role="tab" aria-selected="false" data-tab="courses">Courses &amp; Banks</button>
     <button role="tab" aria-selected="false" data-tab="disc">Disc Images</button>
     <button role="tab" aria-selected="false" data-tab="command">Command Line</button>
   </nav>
@@ -163,6 +165,22 @@
     <div class="actions">
       <button class="primary" data-run="pack" disabled>▶ Pack</button>
       <button data-copy="pack">Copy command</button>
+    </div>
+  </section>
+
+  <!-- VIEW & EDIT -->
+  <section class="panel" data-panel="view" hidden>
+    <fieldset>
+      <legend>Look inside a file, or edit it and rebuild it</legend>
+      <p class="note">Textures open as images, models and KCL collision in 3D, streams play, sequences become MIDI, sound archives play song by song, and archives, discs and ROMs unpack into a list where every file can be opened. BMG messages, KMP course data, PAT, layouts and RBNK banks open as text you can edit and rebuild into the game file. Anything else opens in a hex viewer.</p>
+      <div class="grid">
+        <label for="vw-in">File:</label>
+        <div class="drop" data-for="vw-in"><input type="file" id="vw-in"><span>Drop a file here or click to choose</span></div>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="view" disabled>▶ Open</button>
+      <button data-copy="view">Copy command</button>
     </div>
   </section>
 
@@ -266,6 +284,36 @@
     </div>
   </section>
 
+  <!-- COURSES & BANKS -->
+  <section class="panel" data-panel="courses" hidden>
+    <fieldset>
+      <legend>Collision, course data, banks and sound archives (wkclt, wkmpt, wpatt, wrbnk, wbfsar)</legend>
+      <div class="grid">
+        <label for="cr-op">Operation:</label>
+        <select id="cr-op">
+          <option value="kcl-decode">KCL collision → OBJ (wkclt)</option>
+          <option value="kcl-encode">OBJ → KCL collision</option>
+          <option value="kmp-decode">KMP course data → text (wkmpt)</option>
+          <option value="kmp-encode">text → KMP course data</option>
+          <option value="pat-decode">PAT → text (wpatt)</option>
+          <option value="pat-encode">text → PAT</option>
+          <option value="rbnk-dump">RBNK instrument bank → XML (wrbnk)</option>
+          <option value="rbnk-compile">XML → RBNK instrument bank</option>
+          <option value="sar-dump">BFSAR / BCSAR sound archive → XML (wbfsar)</option>
+          <option value="sar-extract">BFSAR / BCSAR sound archive → files</option>
+        </select>
+        <label for="cr-in">Files:</label>
+        <div class="drop" data-for="cr-in"><input type="file" id="cr-in" multiple><span>Drop files here or click to choose</span></div>
+        <label for="cr-extra">Extra arguments:</label>
+        <input id="cr-extra">
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="courses" disabled>▶ Convert</button>
+      <button data-copy="courses">Copy command</button>
+    </div>
+  </section>
+
   <!-- DISC IMAGES -->
   <section class="panel" data-panel="disc" hidden>
     <fieldset>
@@ -321,8 +369,6 @@
   <section id="results" hidden>
     <div class="bar"><h2>Output</h2><button id="zip" hidden>Download all (.zip)</button></div>
     <ul id="outputs"></ul>
-    <img id="img-preview" alt="" hidden>
-    <audio id="audio-preview" controls hidden></audio>
     <section id="viewer" class="gm" hidden></section>
   </section>
 
@@ -359,7 +405,7 @@
     <p>nintoolbox is a free, open-source toolkit for Nintendo game modding and research. It extracts, converts and rebuilds the archives, textures, 3D models, audio, text and layouts used by <strong>GameCube, Wii, Nintendo DS, 3DS, Wii U and Switch</strong> games. This page runs the same command-line tools as the desktop version (wszst, wimgt, wmdlt, wbrstm, wbrsar, wbmgt, wlayt and the rest), compiled to WebAssembly from the latest source, together with the companion tools they call: wit for Wii/GameCube discs, ndstool for DS ROMs, ctrtool and makerom for 3DS, hactool, hacBrewPack and nsz for Switch, wud2app and cdecrypt for Wii U, vgmtrans for sound archives, QuickBMS for .bms scripts, 7-Zip and mobipeg (FFmpeg with Nintendo video and audio codecs).</p>
     <h2>How it works</h2>
     <p>Everything happens on your device. Files you choose are read locally, the tools run in background workers, and results are saved straight from the page. Nothing is uploaded, and the page keeps working offline once loaded.</p>
-    <p>Results can be looked at before saving. GLB models open in a 3D viewer that plays their animations, and the songs of an unpacked sound archive (BRSAR, BFSAR, BCSAR, SDAT) play in the browser with their own SoundFont, with each MIDI channel turned on or off, soloed, paused and looped.</p>
+    <p>Every result can be opened before saving: images with zoom, GLB models and KCL collision in a 3D viewer that plays animations, audio and video, text and XML in an editor, and anything else in a hex viewer. The songs of an unpacked sound archive (BRSAR, BFSAR, BCSAR, SDAT) play with their own SoundFont, each MIDI channel turned on or off, soloed, paused and looped. The <strong>View &amp; Edit</strong> tab opens any game file this way in one step, and BMG messages, KMP course data, PAT, layouts and RBNK banks can be edited as text and rebuilt into the game file.</p>
     <h2>What it supports</h2>
     <table>
       <tr><th>Category</th><th>Examples</th></tr>
@@ -368,6 +414,7 @@
       <tr><td>Textures</td><td>TPL, BTI, TEX0, BREFT, BFLIM, BCLIM, BNTX, NCGR/NCLR, and many more → PNG and back</td></tr>
       <tr><td>3D models</td><td>MDL0/BRRES, BMD/BDL, BFRES, BCRES/BCH, NSBMD, HSF → glTF (GLB) and back; KCL collision</td></tr>
       <tr><td>Audio</td><td>BRSTM, BFSTM, BCSTM ↔ WAV; RSEQ/CSEQ/FSEQ/SSEQ/BMS → MIDI; BRSAR, BFSAR, BCSAR, SDAT → MIDI + SoundFont</td></tr>
+      <tr><td>Courses &amp; banks</td><td>KCL collision ↔ OBJ, KMP course data ↔ text, PAT ↔ text, RBNK ↔ XML, BFSAR/BCSAR → XML and files</td></tr>
       <tr><td>Text &amp; layouts</td><td>BMG messages ↔ text; BRLYT, BFLYT, BCLYT, BRLAN, BFLAN, BCLAN ↔ XML</td></tr>
     </table>
     <p>The full list, with decode and encode support for every format, is in the <a href="https://github.com/quatric/nintoolbox#supported-formats-by-category">README</a>.</p>

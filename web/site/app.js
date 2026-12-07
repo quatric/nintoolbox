@@ -189,11 +189,74 @@ const builders = {
       return { argv, inputs: [f] };
     });
   },
+  view() {
+    const f = files("#vw-in")[0];
+    if (!f) return [];
+    const ext = f.name.split(".").pop().toLowerCase(), s = stem(f.name);
+    for (const [re, argv, out] of VIEW_DECODE) {
+      if (re.test(ext)) {
+        const name = out(f.name, s);
+        return [{ argv: argv(inPath(f), `${OUT}/${name}`, s), inputs: [f], open: name.endsWith("/") ? null : name }];
+      }
+    }
+    return [];
+  },
+  courses() {
+    const op = $("#cr-op").value, extra = split($("#cr-extra").value);
+    return files("#cr-in").map((f) => {
+      const s = `${OUT}/${stem(f.name)}`, i = inPath(f);
+      const argv = {
+        "kcl-decode": ["wkclt", "DECODE", "-o", ...extra, i, "--dest", `${s}.obj`],
+        "kcl-encode": ["wkclt", "ENCODE", "-o", ...extra, i, "--dest", `${s}.kcl`],
+        "kmp-decode": ["wkmpt", "DECODE", "-o", ...extra, i, "--dest", `${s}.txt`],
+        "kmp-encode": ["wkmpt", "ENCODE", "-o", ...extra, i, "--dest", `${s}.kmp`],
+        "pat-decode": ["wpatt", "DECODE", "-o", ...extra, i, "--dest", `${s}.txt`],
+        "pat-encode": ["wpatt", "ENCODE", "-o", ...extra, i, "--dest", `${s}.pat`],
+        "rbnk-dump": ["wrbnk", "dump", i, `${s}.xml`, ...extra],
+        "rbnk-compile": ["wrbnk", "compile", i, `${s}.rbnk`, ...extra],
+        "sar-dump": ["wbfsar", "dump", i, `${s}.xml`, ...extra],
+        "sar-extract": ["wbfsar", "extract", i, `${s}.d`, ...extra],
+      }[op];
+      return { argv, inputs: [f] };
+    });
+  },
   command() {
     const list = files("#cl-in");
     return [{ argv: [$("#cl-tool").value, ...split($("#cl-args").value)], inputs: list }];
   },
 };
+
+// View & Edit: game formats a tool turns into something the page can show.
+// [extension, argv(input, output, stem), output name(file name, stem)]
+const VIEW_DECODE = [
+  [/^(tpl|bti|tex0|breft|bflim|bclim|bntx|ncgr|nclr|txd|gtx)$/, (i, o) => ["wimgt", "DECODE", "-o", i, "--dest", o], (n, s) => `${s}.png`],
+  [/^(mdl0|brres|bmd|bdl|bfres|bcres|bch|nsbmd|hsf)$/, (i, o) => ["wmdlt", "DECODE", "-o", i, "--dest", o], (n, s) => `${s}.glb`],
+  [/^kcl$/, (i, o) => ["wkclt", "DECODE", "-o", i, "--dest", o], (n, s) => `${s}.obj`],
+  [/^kmp$/, (i, o) => ["wkmpt", "DECODE", "-o", i, "--dest", o], (n, s) => `${s}.txt`],
+  [/^bmg$/, (i, o) => ["wbmgt", "DECODE", "-o", i, "--dest", o], (n, s) => `${s}.txt`],
+  [/^pat$/, (i, o) => ["wpatt", "DECODE", "-o", i, "--dest", o], (n, s) => `${s}.txt`],
+  [/^b[rfc]l(yt|an)$/, (i, o) => ["wlayt", "decode", i, o], (n) => `${n}.xml`],
+  [/^rbnk$/, (i, o) => ["wrbnk", "dump", i, o], (n, s) => `${s}.xml`],
+  [/^b[fc]sar$/, (i, o) => ["wbfsar", "dump", i, o], (n, s) => `${s}.xml`],
+  [/^b[rfc]stm$/, (i, o) => ["wbrstm", "to_wav", i, o], (n, s) => `${s}.wav`],
+  [/^(rseq|cseq|fseq|sseq|bms)$/, (i, o) => ["wseqt", "to_midi", i, o], (n, s) => `${s}.mid`],
+  [/^(brsar|sdat)$/, (i, o) => ["wbrsar", i, o.slice(0, -1)], (n, s) => `${s}.d/`],
+  [/^(szs|carc|arc|u8|sarc|narc|darc|rarc|pac|pak|bea|cpk|afs|lzs|yaz0|zs|nds|cia|3ds|nsp|xci|iso|wbfs|ciso|wdf|wia|rvz|wad)$/,
+    (i, o) => ["wszst", "XX", "-o", "-a", "-d", o.slice(0, -1), "--", i], (n, s) => `${s}.d/`],
+];
+// Files the page shows as they are: open them without running anything.
+async function viewDirect() {
+  const f = files("#vw-in")[0];
+  if (!f) return true;
+  const ext = f.name.split(".").pop().toLowerCase();
+  if (VIEW_DECODE.some(([re]) => re.test(ext))) return false;
+  const o = { name: f.name, data: new Uint8Array(await f.arrayBuffer()) };
+  showOutputs([o]);
+  status(`Opened ${f.name}`, "ok");
+  openOutput(o, [o]);
+  return true;
+}
+$("#vw-in").addEventListener("change", () => { if (files("#vw-in").length && worker?.ready && !running) run("view"); });
 
 // Show the extra fields that belong to the chosen mode.
 function syncFields() {
@@ -208,7 +271,7 @@ function syncFields() {
   }
   for (const el of $$(".dc-copy")) el.hidden = $("#dc-op").value !== "copy";
   // run buttons: enabled once the tab has its input
-  const need = { unpack: "#un-in", pack: "#pk-in", textures: "#tx-in", models: "#md-in", audio: "#au-in", text: "#tl-in", disc: "#dc-in" };
+  const need = { unpack: "#un-in", pack: "#pk-in", view: "#vw-in", textures: "#tx-in", models: "#md-in", audio: "#au-in", text: "#tl-in", courses: "#cr-in", disc: "#dc-in" };
   for (const b of $$("[data-run]")) {
     const id = need[b.dataset.run];
     b.disabled = !worker?.ready || running || (id && !$(id).files.length);
@@ -247,13 +310,11 @@ function runJob(job) {
       else if (data.type === "done") resolve(data);
     };
     worker.onerror = (e) => { print(`runner: ${e.message}`, "err"); resolve({ code: 1, files: [] }); };
-    worker.postMessage({ type: "run", argv: job.argv, cwd: OUT, inputs: job.inputs || [], copy: job.copy || [] });
+    worker.postMessage({ type: "run", argv: job.argv, cwd: OUT, inputs: job.inputs || [], copy: job.copy || [], dirs: job.mkdir ? [job.mkdir] : [] });
   });
 }
 
-async function run(tab) {
-  const jobs = builders[tab]();
-  if (!jobs.length) return;
+async function runJobs(jobs, append) {
   running = true;
   syncFields();
   $("#stop").hidden = false;
@@ -271,9 +332,24 @@ async function run(tab) {
   $("#stop").hidden = true;
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   status(failed ? `${failed} of ${jobs.length} failed (${secs} s)` : `Done in ${secs} s, ${outputs.length} file${outputs.length === 1 ? "" : "s"}`, failed ? "fail" : "ok");
-  showOutputs(outputs);
+  if (append) {
+    const names = new Set(outputs.map((o) => o.name));
+    showOutputs([...lastOutputs.filter((o) => !names.has(o.name)), ...outputs]);
+  } else showOutputs(outputs);
   newWorker(); // a clean worker for the next run
   syncFields();
+  return { outputs, failed };
+}
+async function run(tab) {
+  if (tab === "view" && await viewDirect()) return;
+  const jobs = builders[tab]();
+  if (!jobs.length) return;
+  const { outputs } = await runJobs(jobs);
+  // View & Edit: open what the tool made
+  const want = jobs[0].open;
+  const o = want && outputs.find((x) => x.name === want);
+  if (o) openOutput(o, outputs);
+  else if (want && outputs.length) print("The decoded file wasn't where it was expected; pick it from the list below.", "err");
 }
 for (const b of $$("[data-run]")) b.onclick = () => run(b.dataset.run);
 $("#stop").onclick = () => {
@@ -286,7 +362,7 @@ $("#stop").onclick = () => {
 };
 
 // ── results ─────────────────────────────────────────────────────────────────
-const MIME = { png: "image/png", wav: "audio/wav", mid: "audio/midi", glb: "model/gltf-binary", txt: "text/plain", xml: "text/xml", json: "application/json" };
+const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", wav: "audio/wav", flac: "audio/flac", ogg: "audio/ogg", opus: "audio/ogg", mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "video/mp4", webm: "video/webm", mkv: "video/x-matroska", mov: "video/quicktime", mid: "audio/midi", glb: "model/gltf-binary", txt: "text/plain", xml: "text/xml", json: "application/json" };
 // A sound archive's unpacked sequence: midi/sequences.tsv names the bank's
 // SoundFont, which sits in ../soundfonts/. Otherwise take a lone .sf2 beside it.
 function soundFontFor(name, outputs) {
@@ -301,14 +377,59 @@ function soundFontFor(name, outputs) {
   const near = outputs.filter((o) => /\.sf2$/i.test(o.name) && (o.name.startsWith(dir) || o.name.startsWith(`${parent}soundfonts/`)));
   return near.length === 1 ? near[0] : null;
 }
+// What a file opens in: by extension, else text if it reads as text, else hex.
+const KINDS = [
+  ["image", /^(png|jpe?g|gif|webp|bmp|avif)$/],
+  ["audio", /^(wav|flac|ogg|oga|opus|mp3|m4a|aac)$/],
+  ["video", /^(mp4|m4v|webm|mov|mkv|ogv)$/],
+  ["model", /^(glb|obj)$/],
+  ["midi", /^midi?$/],
+  ["text", /^(txt|xml|json|ya?ml|csv|tsv|log|ini|cfg|md|html?|lua|py|bms|mtl|srt)$/],
+];
+function looksText(data) {
+  const head = data.subarray(0, 4096);
+  if (head.includes(0)) return false;
+  try { new TextDecoder("utf-8", { fatal: true }).decode(head, { stream: true }); return true; } catch { return false; }
+}
+function kindOf(name, data) {
+  const ext = name.split(".").pop().toLowerCase();
+  for (const [k, re] of KINDS) if (re.test(ext)) return k;
+  return looksText(data) ? "text" : "hex";
+}
+const VERB = { image: "view", audio: "play", video: "play", model: "view", midi: "play", text: "edit", hex: "hex" };
+async function openOutput(o, outputs) {
+  const viewers = await import("./viewers.js");
+  const kind = kindOf(o.name, o.data);
+  o.url ??= URL.createObjectURL(new Blob([o.data], { type: MIME[o.name.split(".").pop().toLowerCase()] || "application/octet-stream" }));
+  if (kind === "image") viewers.openImage(o.name, o.url);
+  else if (kind === "audio" || kind === "video") viewers.openMedia(o.name, o.url, kind === "video");
+  else if (kind === "model") {
+    const mtl = outputs.find((m) => m.name === o.name.replace(/\.obj$/i, ".mtl"));
+    viewers.openModel(o.name, o.data, mtl?.data);
+  } else if (kind === "midi") {
+    const sf = soundFontFor(o.name, outputs);
+    if (sf) viewers.openSequence(o.name.split("/").pop(), o.data, sf.data, sf.name.split("/").pop());
+    else viewers.openHex(o.name, o.data);
+  } else if (kind === "text") viewers.openText(o.name, o.data, (text, enc) => rebuildText(o.name, text, enc));
+  else viewers.openHex(o.name, o.data);
+}
+// The editor's Rebuild: the edited text goes through its tool like any input.
+async function rebuildText(name, text, enc) {
+  if (running) throw new Error("another job is running; try again when it ends");
+  const file = new File([text], name.split("/").pop());
+  const dir = name.includes("/") ? name.slice(0, name.lastIndexOf("/") + 1) : "";
+  const out = `${OUT}/${dir}${enc.out}`;
+  const { outputs, failed } = await runJobs([{ argv: enc.argv(inPath(file), out), inputs: [file], mkdir: dir ? `${OUT}/${dir}` : "" }], true);
+  if (failed || !outputs.length) throw new Error(`${enc.tool} couldn't rebuild it; its messages are in the console below`);
+  return `rebuilt ${dir}${enc.out} (${fmtSize(outputs.find((o) => o.name === `${dir}${enc.out}`)?.data.length || 0)}): it's in the list below`;
+}
 function showOutputs(outputs) {
-  for (const o of lastOutputs) if (o.url) URL.revokeObjectURL(o.url);
+  for (const o of lastOutputs) if (o.url) { URL.revokeObjectURL(o.url); o.url = null; }
   lastOutputs = outputs;
   const list = $("#outputs");
   list.textContent = "";
   $("#results").hidden = !outputs.length;
   $("#zip").hidden = outputs.length < 2;
-  $("#img-preview").hidden = $("#audio-preview").hidden = true;
   const LIMIT = 300;
   for (const o of outputs.slice(0, LIMIT)) {
     const ext = o.name.split(".").pop().toLowerCase();
@@ -318,30 +439,12 @@ function showOutputs(outputs) {
     a.download = o.name.split("/").pop();
     a.textContent = o.name;
     li.append(a, ` (${fmtSize(o.data.length)})`);
-    if (ext === "png" || ext === "wav") {
-      const p = document.createElement("button");
-      p.className = "link";
-      p.textContent = " preview";
-      p.onclick = () => {
-        const img = $("#img-preview"), au = $("#audio-preview");
-        img.hidden = ext !== "png";
-        au.hidden = ext !== "wav";
-        if (ext === "png") img.src = o.url; else { au.src = o.url; au.play(); }
-      };
-      li.append(p);
-    }
-    if (ext === "glb" || (ext === "mid" && soundFontFor(o.name, outputs))) {
+    const kind = kindOf(o.name, o.data);
+    if (kind !== "midi" || soundFontFor(o.name, outputs)) {
       const v = document.createElement("button");
       v.className = "link";
-      v.textContent = ext === "glb" ? " view" : " play";
-      v.onclick = async () => {
-        const viewers = await import("./viewers.js");
-        if (ext === "glb") viewers.openModel(o.name.split("/").pop(), o.data);
-        else {
-          const sf = soundFontFor(o.name, outputs);
-          viewers.openSequence(o.name.split("/").pop(), o.data, sf.data, sf.name.split("/").pop());
-        }
-      };
+      v.textContent = ` ${VERB[kind]}`;
+      v.onclick = () => openOutput(o, outputs);
       li.append(v);
     }
     list.append(li);
