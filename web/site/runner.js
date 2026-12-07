@@ -297,7 +297,7 @@ self.onmessage = ({ data }) => {
   } else if (data.type === "run") {
     run(data).then(
       (r) => {
-        const { transfer, ...res } = r;
+        const { transfer = [], ...res } = r; // a missing tool's result has nothing to transfer
         post({ type: isTop ? "done" : "result", ...res }, [res.out.buffer, res.err.buffer, ...transfer]);
       },
       (e) => post({ type: isTop ? "done" : "result", code: 1, out: new Uint8Array(0), err: enc(String(e?.stack || e)), files: [], removed: [] })

@@ -38,6 +38,7 @@ want() { [ -z "${ONLY:-}" ] || [[ " $ONLY " == *" $1 "* ]]; }
 clone() { # clone <url> <dir> [branch]
   [ -d "$2/.git" ] || git clone --depth 1 ${3:+-b "$3"} "$1" "$2" >/dev/null 2>&1
 }
+no_setup() { printf '#!/bin/sh\n# replaced by build-wasm.sh: Makefile.setup is written for wasm\nexit 0\n' > "$1"; }
 # install <name> <emscripten js> [wasm]: copy into dist as <name>.js/.wasm.
 # The glue must load its pthread workers from its own URL, not runner.js's.
 install_tool() {
@@ -81,6 +82,10 @@ HAVE_WORK := 0
 HAVE_WORK_SRC := 0
 HAVE_XSRC := 0
 EOF
+  # The Makefile runs setup.sh on every make, which would replace this
+  # Makefile.setup with the build machine's own (Linux with OpenSSL on CI,
+  # macOS with Homebrew locally). This copy of the tree keeps the one above.
+  no_setup "$B/setup.sh"
   (cd "$B" && make -k -j"$JOBS" SYSTEM=wasm NO_SENTRY=1 CC=emcc CXX=em++ STRIP=true \
      WASM_LDFLAGS="$SPAWNING" $SZS_TOOLS > make.log 2>&1) || warn "some nintoolbox tools failed (see $B/make.log)"
   for t in $SZS_TOOLS; do install_tool "$t" "$B/$t" "$B/$t.wasm"; done
@@ -121,6 +126,7 @@ STATIC := 0
 DEFINES1 :=
 HAVE_INSTBIN := 0
 EOF2
+  no_setup "$P/setup.sh" # as for the nintoolbox tools: keep the wasm Makefile.setup
   # rijndael.c's static encrypt() clashes with unistd.h's under _GNU_SOURCE
   perl -pi -e 's/\bencrypt\b/wit_rijndael_encrypt/g' "$P/src/libwbfs/rijndael.c"
   # wit passes Switch/3DS/... work on to hactool, ctrtool and co. like wszst does
