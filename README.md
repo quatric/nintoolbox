@@ -1,16 +1,21 @@
-# nintoolbox v2.0
+# nintoolbox
 
-**1,087 formats** across six consoles, extracted, converted and rebuilt by one toolkit. Try it in your browser at **[nintoolbox.quatricsoftware.com](https://nintoolbox.quatricsoftware.com)**, nothing to install, or grab the desktop GUI and command-line tools from [Releases](https://github.com/quatric/nintoolbox/releases/latest).
+A fast, unified toolkit to extract, modify, convert and rebuild game archives, textures, 3D models, audio and layouts
+across **GameCube, Wii, Nintendo DS, 3DS, Wii U and Nintendo Switch**: **1,087 formats** in all.
 
-> **New in v2.0:** 2,332 commits since v1.2 and **4.7× the formats** (230 → 1,087): 325 archive and container types, 137 model formats to GLB, 167 texture formats, 215 audio formats with native sound-archive-to-MIDI + SoundFont conversion and a built-in WAV renderer, 185 text, layout and game-data formats. Plus the web version, new GUI tabs for every kind of conversion, and recursive unpacking that hands discs and ROMs to wit, ndstool, ctrtool and hactool automatically. See [CHANGELOG.md](CHANGELOG.md).
+* **In your browser:** [nintoolbox.quatricsoftware.com](https://nintoolbox.quatricsoftware.com), nothing to install
+* **On your computer:** the desktop GUI and command-line tools from
+  [Releases](https://github.com/quatric/nintoolbox/releases/latest)
 
-A fast, unified command-line toolkit to extract, modify, convert, and rebuild game archives, textures, 3D models, audio, and layouts across **GameCube, Wii, Nintendo DS, 3DS, Wii U, and Nintendo Switch**.
-
----
+> **New in v2.0:** 2,332 commits since v1.2 and **4.7× the formats** (230 → 1,087): 325 archive and container types,
+> 137 model formats to GLB, 167 texture formats, 215 audio formats with native sound-archive-to-MIDI + SoundFont
+> conversion and a built-in WAV renderer, 185 text, layout and game-data formats. Plus the web version, new GUI tabs
+> for every kind of conversion, and recursive unpacking that hands discs and ROMs to wit, ndstool, ctrtool and hactool
+> automatically. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick Start
 
-### Installation & Building
+### Building from source
 
 ```bash
 git clone https://github.com/quatric/nintoolbox.git
@@ -18,9 +23,9 @@ cd nintoolbox/project
 make all -j8
 ```
 
-Compiled binaries (`wszst`, `wimgt`, `wmdlt`, `wbrsar`, `wbmgt`, `wlayt`, `wctct`, `wkclt`, `wkmpt`) will be placed in `project/bin/`.
-
----
+The tools are built into `project/bin/`: `wszst` (archives and ROMs), `wimgt` (textures), `wmdlt` (models), `wbrsar`,
+`wbrstm`, `wseqt`, `wrbnk` and `wbfsar` (sound), `wbmgt`, `wbmsx` and `wlayt` (text and layouts), and `wctct`, `wkclt`,
+`wkmpt`, `wlect`, `wpatt`, `wstrt` and `wwc24crypt`.
 
 ## Common Commands
 
@@ -60,13 +65,15 @@ wbrsar Sound.sdat --dest Sound.d
 wbrsar pack Sound.d/raw Sound-new.brsar       # rebuild from the raw assets
 ```
 
----
-
 ## Supported Formats by Category
 
-Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported, 🟡 partial, ⚠️ limited, ⛔ blocked, ❌ not supported.
+Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported, 🟡 partial, ⚠️ limited, ⛔ blocked, ❌ not
+supported.
 
 ### Archives & Containers
+
+<details>
+<summary>All 325 formats</summary>
 
 | Format | Extensions | Games | Decode | Encode |
 | --- | --- | --- | --- | --- |
@@ -255,7 +262,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **Nippon Ichi WIIIDARC** | `.dat` | *Phantom Brave: We Meet Again* | ✅ | ❌ |
 | **NLCM index** | `.dat` | *Rune Factory Frontier* | ✅ | ❌ |
 | **NLG DICT** | `.dict`, `.data` | *Federation Force*, *Luigi's Mansion 2/3*, *Strikers* | ✅ | ❌ |
-| **NUP** | `.nup` | Decrypted Switch / Switch 2 dumps (*Kirby and the Forgotten Land – Nintendo Switch 2 Edition*, *Kirby Air Riders*, *The Legend of Zelda: Ocarina of Time* (Switch 2)) | ✅ | ❌ |
+| **NUP** | `.nup` | Decrypted Switch / Switch 2 dumps (*Kirby and the Forgotten Land - Nintendo Switch 2 Edition*, *Kirby Air Riders*, *The Legend of Zelda: Ocarina of Time* (Switch 2)) | ✅ | ❌ |
 | **NSO** (Switch executable) | `.nso`, `main` | Switch / Switch 2 titles, including *The Legend of Zelda: Ocarina of Time* (Switch 2) whose `main` uses ZBIC segments | ✅ | ❌ |
 | **NXARC** | `.nxarc` | Switch titles | ✅ | ✅ |
 | **Okami DAT / T** | `.dat`, `.t` | *Okami* | ✅ | ❌ |
@@ -396,13 +403,16 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **ZTAB** | `.ztab`, `.tab` | *Mario Golf: Toadstool Tour*, *Mario Power Tennis* | ✅ | ✅ |
 | **Manhunt 2 MH2Z** | `.txd`, `.bsp`, `.dff`, `.ifp` (zlib wrapped) | *Manhunt 2* | ✅ | ❌ |
 
+</details>
+
 `Byte-Exact Roundtrip` = build → extract → rebuild reproduces the archive's bytes
 identically, so the writer's canonical layout is a fixed point of its own reader.
 Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 
----
-
 ### 3D Models & Geometry
+
+<details>
+<summary>All 137 formats</summary>
 
 | Format | Extensions | Output | Games | Decode | Encode |
 | --- | --- | --- | --- | --- | --- |
@@ -544,11 +554,15 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **SEGA HSPR** | `.hspr`, `.bfX`, `.arm` | **JSON** | *Sakura Wars: So Long, My Love* | 🟡 | ❌ |
 | **Sumo COG / GOG** | `.cog`, `.gog` | **OBJ** | *Sonic & Sega All-Stars Racing*, *Virtua Tennis 2009* | ✅ | ❌ |
 
-`Byte-Exact Roundtrip` = decode → GLB → re-encode reproduces the original file's bytes identically (canonical fixed-point verified), not just a successful encode.
+</details>
 
----
+`Byte-Exact Roundtrip` = decode → GLB → re-encode reproduces the original file's bytes identically (canonical
+fixed-point verified), not just a successful encode.
 
 ### Textures & 2D Graphics
+
+<details>
+<summary>All 167 formats</summary>
 
 | Format | Extensions | Games | Decode | Encode |
 | --- | --- | --- | --- | --- |
@@ -720,12 +734,15 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **XIMG** | `.xi` | Level-5 3DS / Switch titles (e.g. *Yo-kai Watch*) | ✅ | ❌ |
 | **XTX** | `.xtx` | Tegra block-linear RGBA8 / BCn / ASTC; Switch 2 (Orin GOB) textures, e.g. sead's nvn2_font | ✅ | ⚠️ |
 
+</details>
+
 `Byte-Exact Roundtrip` = encode → decode → re-encode to the same destination name
 reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regress.sh`
 
----
-
 ### Audio, Sound & Music
+
+<details>
+<summary>All 215 formats</summary>
 
 | Format | Extensions | Games | Decode | Encode |
 | --- | --- | --- | --- | --- |
@@ -945,9 +962,12 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Z-Axis ZSND** | `.zss`, `.zsm` | *Marvel: Ultimate Alliance 2* | ✅ | ❌ |
 | **Z-Axis ZSND (GCUB)** | `.zss`, `.zsm` | *Marvel: Ultimate Alliance 2* | ✅ | ❌ |
 
----
+</details>
 
 ### Layouts, Text & Game Data
+
+<details>
+<summary>All 185 formats</summary>
 
 | Format | Extensions | Games | Decode | Encode |
 | --- | --- | --- | --- | --- |
@@ -1039,7 +1059,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **MIO** | `.mio` | *WarioWare: D.I.Y.*, *Made in Ore* | ✅ | ❌ |
 | **Momotarou Dentetsu 16 message.bin** | `message.bin` | *Momotarou Dentetsu 16* | ✅ | ❌ |
 | **MPBOARD** | `.bin`, `.csv`, `.xml` | *Super Mario Party*, *Mario Party 10* | ✅ | ❌ |
-| **MPMESS** | `.dat` | *Mario Party 4–7* | ✅ | ❌ |
+| **MPMESS** | `.dat` | *Mario Party 4 to 7* | ✅ | ❌ |
 | **MSBT / MSBP / MSBF** | `.msbt`, `.msbp`, `.msbf` | 3DS / Wii U / Switch | ✅ | ✅ |
 | **MTMFX** | `.mfx`, `.lfx` | 3DS | ✅ | ❌ |
 | **MTMRL** | `.mrl` | SPICA | ✅ | ❌ |
@@ -1137,9 +1157,11 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Manhunt 2 material table / streamed animation index** | `mat_wii.bin`, `strmanim_wii.bin` | *Manhunt 2* | ✅ | ❌ |
 | **Rockstar Leeds IFP (ANCT / ANPK)** | `.ifp` | *Manhunt 2* | ✅ | ❌ |
 
-`Byte-Exact Roundtrip` = encode → semantic text → re-encode reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regress.sh`. BRLYT/BRLAN canonical fixed point and semantic roundtrips are validated against retail Wii layouts.
+</details>
 
----
+`Byte-Exact Roundtrip` = encode → semantic text → re-encode reproduces the file's bytes. Exercised by
+`t_byte_fixed_points()` in `tests/regress.sh`. BRLYT/BRLAN canonical fixed point and semantic roundtrips are validated
+against retail Wii layouts.
 
 ### Compression & Encoding Formats
 
@@ -1203,11 +1225,11 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Zstandard (Zstd)** | `28 B5 2F FD` | Switch / F-Zero 99 / Switch 2 Zelda (`Pack/ZsDic.pack.zs` dictionaries) | ✅ | ✅ |
 | **zstd dictionaries (`ZsDic.pack.zs`)** | `.zsdic` | *The Legend of Zelda: Ocarina of Time* | ✅ | ❌ |
 
----
-
 ### Passthrough & External Tool Delegation
 
-When extracting or repacking game trees with `wszst xx` / `wszst create`, unsupported container formats, optical disc images, and proprietary media are transparently delegated to external tools (configurable via `--with-<tool>=...` or `--no-passthrough`):
+When extracting or repacking game trees with `wszst xx` / `wszst create`, unsupported container formats, optical disc
+images, and proprietary media are transparently delegated to external tools (configurable via `--with-<tool>=...` or
+`--no-passthrough`):
 
 | Category / Format | Extensions & Types | Delegated Tool | Description & Integration |
 |---|---|---|---|
@@ -1227,28 +1249,24 @@ When extracting or repacking game trees with `wszst xx` / `wszst create`, unsupp
 | **Wii U Optical Discs** | `.wud`, `.wux` | **`wud2app`** + **`cdecrypt`** | Automated compressed WUX disc decompression, partition dump & decryption |
 | **Wii WAD Packages** | `.wad`, `.app` | **`sharpii`** (`--with-sharpii`) | Wii title & IOS WAD archive unpacking and repacking |
 
----
-
 ## Documentation
 
-- [Commands](docs/COMMANDS.md): all tools and wszst subcommands
-- [Workflows](docs/WORKFLOWS.md): recursive extract, edit, repack
-- [Formats](docs/FORMATS.md): technical format reference
-- [Wiimms SZS Tools](https://szs.wiimm.de/): original documentation
-
----
+* [Commands](docs/COMMANDS.md): all tools and wszst subcommands
+* [Workflows](docs/WORKFLOWS.md): recursive extract, edit, repack
+* [Formats](docs/FORMATS.md): technical format reference
+* [Wiimms SZS Tools](https://szs.wiimm.de/): original documentation
 
 ## License & Credits
 
-This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version. See the [LICENSE](LICENSE) file (also `project/gpl-2.0.txt`) or <http://www.gnu.org/licenses/gpl-2.0.txt> for details.
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
+version. See the [LICENSE](LICENSE) file (also `project/gpl-2.0.txt`) or the [GPL v2
+text](https://www.gnu.org/licenses/gpl-2.0.txt) for details.
 
-Based on **Wiimms SZS Tools** by Dirk Clemens (*Wiimm*), licensed under GPL v2. See [CREDITS.md](CREDITS.md) for attributions.
-
-
-
----
+Based on **Wiimms SZS Tools** by Dirk Clemens (*Wiimm*), licensed under GPL v2. See [CREDITS.md](CREDITS.md) for
+attributions.
 
 ## Contact
 
-- Email: quatricsoftware@gmail.com
-- Discord: https://discord.gg/GDsUqK498S
+* Email: [quatricsoftware@gmail.com](mailto:quatricsoftware@gmail.com)
+* Discord: [discord.gg/GDsUqK498S](https://discord.gg/GDsUqK498S)
