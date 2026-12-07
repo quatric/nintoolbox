@@ -157,6 +157,26 @@ class GuiTests(unittest.TestCase):
         self.assertIn("exit code 7", output)
         self.assertNotIn("Execution error:", output)
 
+    def test_several_commands_run_in_order(self):
+        output = self.run_child([[sys.executable, "-c", "print('first')"],
+                                 [sys.executable, "-c", "print('second'); raise SystemExit(3)"]])
+        self.assertLess(output.index("first"), output.index("second"))
+        self.assertIn("exit code 3", output)
+
+    def test_convert_tabs_build_tool_command_lines(self):
+        ops = {label: (tool, build, fmts) for _, _, entries in gui.CONVERT_TABS for label, tool, build, fmts in entries}
+        tool, build, _ = ops["Texture → PNG"]
+        self.assertEqual([tool, *build("/a/b/tex.tpl", "/out", None, ["-v"])],
+                         ["wimgt", "DECODE", "-o", "-v", "/a/b/tex.tpl", "--dest", "/out/tex.png"])
+        tool, build, fmts = ops["WAV → stream"]
+        self.assertEqual(build("/a/song.wav", "/o", "bcstm", []), ["from_wav", "/a/song.wav", "/o/song.bcstm", "--bcstm"])
+        self.assertEqual(build("/a/song.wav", "/o", "brstm", []), ["from_wav", "/a/song.wav", "/o/song.brstm"])
+        tool, build, fmts = ops["Convert to another image format"]
+        self.assertEqual((tool, build("/g/Game.iso", "/o", "wbfs", [])), ("wit", ["COPY", "-o", "/g/Game.iso", "/o/Game.wbfs"]))
+        for tool, build, fmts in ops.values():
+            for fmt in fmts or [None]:
+                self.assertTrue(all(isinstance(a, str) for a in build("/x/in.bin", "/o", fmt, [])))
+
     def test_missing_executable_restores_buttons(self):
         with tempfile.TemporaryDirectory() as root:
             output = self.run_child([str(Path(root) / "missing")])

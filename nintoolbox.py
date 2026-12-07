@@ -28,6 +28,7 @@ def _sentry_before_send(event, hint):
     return event
 
 if sentry_sdk is not None:
+  try:  # older sentry-sdk builds (e.g. macOS 10.15) reject newer options
     sentry_sdk.init(
         dsn="https://04887b3ebaf8072bdf4bf9287d7bebe0@o107347.ingest.us.sentry.io/4512040246509568",
         # Add data like request headers and IP for users,
@@ -35,6 +36,8 @@ if sentry_sdk is not None:
         send_default_pii=True,
         before_send=_sentry_before_send,
     )
+  except Exception:
+    pass
 
 SUPPORTED_FAMILIES = [
     ("Wii / GameCube Games", "*.wbfs *.iso *.ciso *.wdf *.wia *.gcz *.gcm *.wad"),
@@ -50,6 +53,62 @@ SUPPORTED_FAMILIES = [
 ]
 
 GRID_COLUMNS = 3
+
+
+def _stem(path):
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+# The conversion tabs (kept in step with web/site/app.js). Each operation is
+# (label, tool, build(src, outdir, fmt, extra) -> argv after the tool, formats).
+CONVERT_TABS = [
+    ("Textures", "Texture images (wimgt)", [
+        ("Texture → PNG", "wimgt",
+         lambda s, o, f, x: ["DECODE", "-o", *x, s, "--dest", os.path.join(o, _stem(s) + ".png")], None),
+        ("PNG → texture", "wimgt",
+         lambda s, o, f, x: ["ENCODE", "-o", *x, s, "--dest", os.path.join(o, _stem(s) + "." + f)],
+         ["tpl", "bti", "tex0", "bflim", "bclim", "bntx"]),
+    ]),
+    ("Models", "3D models (wmdlt)", [
+        ("Model → GLB", "wmdlt",
+         lambda s, o, f, x: ["DECODE", "-o", *x, s, "--dest", os.path.join(o, _stem(s) + ".glb")], None),
+        ("GLB → model", "wmdlt",
+         lambda s, o, f, x: ["ENCODE", "-o", *x, s, "--dest", os.path.join(o, _stem(s) + "." + f)],
+         ["mdl0", "bmd", "bdl", "hsf"]),
+    ]),
+    ("Audio", "Audio (wbrstm, wseqt, wbrsar)", [
+        ("Stream → WAV (BRSTM, BFSTM, BCSTM)", "wbrstm",
+         lambda s, o, f, x: ["to_wav", s, os.path.join(o, _stem(s) + ".wav"), *x], None),
+        ("WAV → stream", "wbrstm",
+         lambda s, o, f, x: ["from_wav", s, os.path.join(o, _stem(s) + "." + f),
+                             *([] if f == "brstm" else ["--" + f]), *x], ["brstm", "bfstm", "bcstm"]),
+        ("Sequence → MIDI (RSEQ, CSEQ, FSEQ, SSEQ, BMS)", "wseqt",
+         lambda s, o, f, x: ["to_midi", s, os.path.join(o, _stem(s) + ".mid"), *x], None),
+        ("MIDI → sequence", "wseqt",
+         lambda s, o, f, x: ["from_midi", s, os.path.join(o, _stem(s) + "." + f.lower().replace("_le", "")),
+                             "--format", f, *x], ["RSEQ", "CSEQ", "FSEQ", "FSEQ_LE", "SSEQ", "BMS"]),
+        ("Sound archive → raw + MIDI + SoundFont", "wbrsar",
+         lambda s, o, f, x: [*x, s, os.path.join(o, _stem(s) + ".d")], None),
+    ]),
+    ("Text & Layout", "Message text (wbmgt) and layouts (wlayt)", [
+        ("BMG → text", "wbmgt",
+         lambda s, o, f, x: ["DECODE", "-o", *x, s, "--dest", os.path.join(o, _stem(s) + ".txt")], None),
+        ("text → BMG", "wbmgt",
+         lambda s, o, f, x: ["ENCODE", "-o", *x, s, "--dest", os.path.join(o, _stem(s) + ".bmg")], None),
+        ("Layout / animation → XML", "wlayt",
+         lambda s, o, f, x: ["decode", s, os.path.join(o, os.path.basename(s) + ".xml"), *x], None),
+        ("XML → layout / animation", "wlayt",
+         lambda s, o, f, x: ["encode", s, os.path.join(o, _stem(s)), *x], None),
+    ]),
+    ("Disc Images", "Wii and GameCube disc images (wit)", [
+        ("Extract the file system", "wit",
+         lambda s, o, f, x: ["EXTRACT", "-o", *x, s, os.path.join(o, _stem(s) + ".d")], None),
+        ("Convert to another image format", "wit",
+         lambda s, o, f, x: ["COPY", "-o", *x, s, os.path.join(o, _stem(s) + "." + f)],
+         ["wbfs", "iso", "ciso", "wdf", "wia"]),
+        ("Show information", "wit", lambda s, o, f, x: ["DUMP", *x, s], None),
+    ]),
+]
 
 _ALL_EXTS = " ".join(exts for _, exts in SUPPORTED_FAMILIES)
 
@@ -243,7 +302,7 @@ class NintoolboxGUI(TkinterDnD.Tk if TkinterDnD else tk.Tk):
             tk.Tk.__init__(self)
             self._dnd_enabled = False
         self.title("nintoolbox — Nintendo Toolbox")
-        self.geometry("760x680")
+        self.geometry("820x720")
         self.minsize(660, 520)
         self.configure(padx=15, pady=15)
 
@@ -288,13 +347,25 @@ class NintoolboxGUI(TkinterDnD.Tk if TkinterDnD else tk.Tk):
 
         # --- UNPACK TAB (XX) ---
         self.unpack_frame = ttk.Frame(self.notebook, padding=10)
-        self.notebook.add(self.unpack_frame, text="Unpack Game / Archive (XX)")
+        self.notebook.add(self.unpack_frame, text="Unpack")
         self.setup_unpack_tab()
 
         # --- PACK TAB (CREATE) ---
         self.pack_frame = ttk.Frame(self.notebook, padding=10)
-        self.notebook.add(self.pack_frame, text="Pack / Rebuild Game (CREATE)")
+        self.notebook.add(self.pack_frame, text="Pack")
         self.setup_pack_tab()
+
+        # --- CONVERSION TABS (textures, models, audio, text, discs) ---
+        self.run_buttons = [self.unpack_run_btn, self.pack_run_btn]
+        for title, legend, ops in CONVERT_TABS:
+            frame = ttk.Frame(self.notebook, padding=10)
+            self.notebook.add(frame, text=title)
+            self.setup_convert_tab(frame, legend, ops)
+
+        # --- COMMAND LINE ---
+        self.command_frame = ttk.Frame(self.notebook, padding=10)
+        self.notebook.add(self.command_frame, text="Command Line")
+        self.setup_command_tab()
 
         # --- INSTALL CLI TOOLS ---
         install_bar = ttk.Frame(self)
@@ -523,6 +594,127 @@ class NintoolboxGUI(TkinterDnD.Tk if TkinterDnD else tk.Tk):
         self.pack_target_var.set(target)
 
     # -------------------------------------------------------------------------
+    # CONVERSION TABS
+    # -------------------------------------------------------------------------
+    def tool_path(self, name):
+        """A tool from this bundle (next to wszst), else from PATH; the bare name if neither."""
+        if name == "wit" and self.wit_path:
+            return self.wit_path
+        return find_companion_tool(name, self.wszst_path) or name
+
+    def setup_convert_tab(self, frame, legend, ops):
+        frame.columnconfigure(1, weight=1)
+        ttk.Label(frame, text=legend, font=("TkDefaultFont", 0, "bold")).grid(
+            row=0, column=0, columnspan=3, sticky="w", padx=5, pady=(0, 8))
+
+        ttk.Label(frame, text="Operation:").grid(row=1, column=0, sticky="e", padx=5, pady=5)
+        op_var = tk.StringVar(value=ops[0][0])
+        op_box = ttk.Combobox(frame, textvariable=op_var, state="readonly", values=[o[0] for o in ops])
+        op_box.grid(row=1, column=1, sticky="ew", padx=5, pady=5)
+
+        ttk.Label(frame, text="Input file(s):").grid(row=2, column=0, sticky="e", padx=5, pady=5)
+        in_var = tk.StringVar()
+        in_entry = ttk.Entry(frame, textvariable=in_var)
+        in_entry.grid(row=2, column=1, sticky="ew", padx=5, pady=5)
+        self.enable_drop(in_entry, in_var)
+        ttk.Button(frame, text="Browse...", command=lambda: self.browse_files(in_var)).grid(
+            row=2, column=2, padx=5, pady=5)
+        ttk.Label(frame, foreground="grey", text="several files: separate them with ;").grid(
+            row=3, column=1, sticky="w", padx=5)
+
+        ttk.Label(frame, text="Output directory:").grid(row=4, column=0, sticky="e", padx=5, pady=5)
+        out_var = tk.StringVar()
+        ttk.Entry(frame, textvariable=out_var).grid(row=4, column=1, sticky="ew", padx=5, pady=5)
+        ttk.Button(frame, text="Browse...", command=lambda: self.browse_dir(out_var)).grid(
+            row=4, column=2, padx=5, pady=5)
+        ttk.Label(frame, foreground="grey", text="blank: next to each input file").grid(
+            row=5, column=1, sticky="w", padx=5)
+
+        fmt_label = ttk.Label(frame, text="Target format:")
+        fmt_var = tk.StringVar()
+        fmt_box = ttk.Combobox(frame, textvariable=fmt_var, state="readonly")
+
+        ttk.Label(frame, text="Extra arguments:").grid(row=7, column=0, sticky="e", padx=5, pady=5)
+        extra_var = tk.StringVar()
+        ttk.Entry(frame, textvariable=extra_var).grid(row=7, column=1, sticky="ew", padx=5, pady=5)
+
+        def sync(*_):
+            op = next(o for o in ops if o[0] == op_var.get())
+            if op[3]:
+                fmt_box.configure(values=op[3])
+                if fmt_var.get() not in op[3]:
+                    fmt_var.set(op[3][0])
+                fmt_label.grid(row=6, column=0, sticky="e", padx=5, pady=5)
+                fmt_box.grid(row=6, column=1, sticky="w", padx=5, pady=5)
+            else:
+                fmt_label.grid_remove()
+                fmt_box.grid_remove()
+
+        op_var.trace_add("write", sync)
+        sync()
+
+        def run():
+            op = next(o for o in ops if o[0] == op_var.get())
+            sources = [_clean_path(p) for p in in_var.get().split(";") if _clean_path(p)]
+            if not sources:
+                messagebox.showwarning("Warning", "Please choose at least one input file.")
+                return
+            try:
+                extra = _parse_extra_args(extra_var.get().strip())
+            except ValueError as exc:
+                messagebox.showerror("Invalid arguments", str(exc))
+                return
+            outdir = _clean_path(out_var.get())
+            tool = self.tool_path(op[1])
+            cmds = [[tool, *op[2](src, outdir or os.path.dirname(os.path.abspath(src)), fmt_var.get(), extra)]
+                    for src in sources]
+            self.execute_cmd(cmds, button)
+
+        button = ttk.Button(frame, text="▶ Run", command=run)
+        button.grid(row=8, column=1, pady=15)
+        self.run_buttons.append(button)
+
+    def setup_command_tab(self):
+        frame = self.command_frame
+        frame.columnconfigure(1, weight=1)
+        ttk.Label(frame, text="Run any bundled tool", font=("TkDefaultFont", 0, "bold")).grid(
+            row=0, column=0, columnspan=3, sticky="w", padx=5, pady=(0, 8))
+        names = ["wszst", "wimgt", "wmdlt", "wbmgt", "wbrsar", "wbrstm", "wseqt", "wlayt", "wkclt",
+                 "wkmpt", "wctct", "wstrt", "wpatt", "wlect", "wbmsx", "wrbnk", "wbfsar",
+                 "wit", "wwt", "wdf", "ndstool", "ctrtool", "makerom", "hactool", "hacbrewpack",
+                 "wud2app", "vgmtrans", "7zz", "mobipeg", "sharpii", "nsz"]
+        ttk.Label(frame, text="Tool:").grid(row=1, column=0, sticky="e", padx=5, pady=5)
+        self.cmd_tool_var = tk.StringVar(value="wszst")
+        ttk.Combobox(frame, textvariable=self.cmd_tool_var, values=names).grid(
+            row=1, column=1, sticky="w", padx=5, pady=5)
+        ttk.Label(frame, text="Arguments:").grid(row=2, column=0, sticky="e", padx=5, pady=5)
+        self.cmd_args_var = tk.StringVar(value="--help")
+        args_entry = ttk.Entry(frame, textvariable=self.cmd_args_var)
+        args_entry.grid(row=2, column=1, sticky="ew", padx=5, pady=5)
+        self.enable_drop(args_entry, self.cmd_args_var)
+        ttk.Label(frame, foreground="grey",
+                  text="quote paths with spaces; dropping a file here inserts its path").grid(
+            row=3, column=1, sticky="w", padx=5)
+        self.cmd_run_btn = ttk.Button(frame, text="▶ Run", command=self.run_command)
+        self.cmd_run_btn.grid(row=4, column=1, pady=15)
+        self.run_buttons.append(self.cmd_run_btn)
+
+    def run_command(self):
+        try:
+            args = _parse_extra_args(self.cmd_args_var.get().strip())
+        except ValueError as exc:
+            messagebox.showerror("Invalid arguments", str(exc))
+            return
+        tool = self.cmd_tool_var.get().strip() or "wszst"
+        path = self.wszst_path if tool == "wszst" else self.tool_path(tool)
+        self.execute_cmd([path, *args], self.cmd_run_btn)
+
+    def browse_files(self, var):
+        names = filedialog.askopenfilenames(filetypes=[("All files", "*.*")])
+        if names:
+            var.set("; ".join(names))
+
+    # -------------------------------------------------------------------------
     # COMMON ACTIONS & RUNNERS
     # -------------------------------------------------------------------------
     def browse_file(self, var, filetypes=None):
@@ -702,15 +894,18 @@ class NintoolboxGUI(TkinterDnD.Tk if TkinterDnD else tk.Tk):
         self.console.config(state="disabled")
 
     def execute_cmd(self, cmd, btn):
+        """Run CMD (an argv list, or a list of them run one after another)."""
         if self._command_running:
             return
+        cmds = cmd if cmd and isinstance(cmd[0], (list, tuple)) else [cmd]
+        buttons = getattr(self, "run_buttons", None) or (self.unpack_run_btn, self.pack_run_btn)
         self._command_running = True
-        for button in (self.unpack_run_btn, self.pack_run_btn):
+        for button in buttons:
             button.config(state="disabled")
         self.console.config(state="normal")
         self.console.delete(1.0, tk.END)
         self.console.config(state="disabled")
-        self.append_console(f"$ {shlex.join(cmd)}\n\n")
+        self.append_console(f"$ {shlex.join(cmds[0])}\n\n")
 
         env = dict(os.environ)
         path_entries = _tool_search_dirs(self.wszst_path)
@@ -723,22 +918,26 @@ class NintoolboxGUI(TkinterDnD.Tk if TkinterDnD else tk.Tk):
 
         def run_thread():
             try:
-                with subprocess.Popen(
-                    cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                    errors="replace",
-                    bufsize=1,
-                    env=env,
-                    **popen_kwargs,
-                ) as process:
-                    for line in process.stdout:
-                        output.put(line)
-                    process.wait()
-                    output.put(f"\nProcess finished with exit code {process.returncode}\n")
-            except Exception as e:
-                output.put(f"\nExecution error: {e}\n")
+                for i, one in enumerate(cmds):
+                    if i:
+                        output.put(f"\n$ {shlex.join(one)}\n\n")
+                    try:
+                        with subprocess.Popen(
+                            one,
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT,
+                            text=True,
+                            errors="replace",
+                            bufsize=1,
+                            env=env,
+                            **popen_kwargs,
+                        ) as process:
+                            for line in process.stdout:
+                                output.put(line)
+                            process.wait()
+                            output.put(f"\nProcess finished with exit code {process.returncode}\n")
+                    except Exception as e:
+                        output.put(f"\nExecution error: {e}\n")
             finally:
                 output.put(None)
 
@@ -752,7 +951,7 @@ class NintoolboxGUI(TkinterDnD.Tk if TkinterDnD else tk.Tk):
                     break
                 if line is None:
                     self._command_running = False
-                    for button in (self.unpack_run_btn, self.pack_run_btn):
+                    for button in buttons:
                         button.config(state="normal")
                     return
                 self.append_console(line)
