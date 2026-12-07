@@ -29,6 +29,27 @@ jobs:
           version: latest
       - name: Build nintoolbox and its companion tools to WebAssembly and assemble the site
         run: web/build-wasm.sh
+      - name: Show build errors
+        if: always()
+        run: |
+          for f in $(find web/build -name make.log -o -name cfg.log | sort); do
+            n=$(grep -cE 'error[: ]|Error [0-9]' "$f" || true)
+            [ "$n" = 0 ] && continue
+            echo "::group::$f ($n error lines)"
+            grep -nE 'error[: ]|Error [0-9]' "$f" | head -40
+            echo "::endgroup::"
+          done
+      - name: Check the core tools were built
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          tools = json.load(open("web/dist/tools.json"))
+          need = ["wszst", "wimgt", "wmdlt", "wbmgt", "wbrstm", "wseqt", "wlayt", "wbrsar", "wkclt", "wkmpt", "wit"]
+          missing = [t for t in need if t not in tools]
+          if missing:
+              sys.exit(f"::error::missing from this build: {' '.join(missing)}; not deploying it")
+          print("all core tools present")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
