@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nintoolbox — unpack, convert and rebuild Nintendo game files in your browser</title>
+<meta name="description" content="Extract and rebuild GameCube, Wii, DS, 3DS, Wii U and Switch games and archives (SZS, U8, SARC, NARC, RARC, NDS, CIA, NSP...), and convert textures to PNG, models to GLB, audio to WAV and MIDI. Runs entirely in your browser; files never leave your computer.">
+<meta name="keywords" content="Nintendo modding, SZS extractor, U8 ARC, SARC, NARC, RARC, BRRES, BFRES to GLB, TPL to PNG, BNTX, BRSTM to WAV, BRSAR, BMG, Wii ISO extract, NDS unpack, 3DS CIA, Switch NSP, wszst, wit, online">
+<link rel="canonical" href="https://nintoolbox.quatricsoftware.com/">
+<meta name="theme-color" content="#c8281c">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nintoolbox">
+<meta property="og:title" content="nintoolbox — Nintendo game files, unpacked and converted in your browser">
+<meta property="og:description" content="Unpack whole games recursively, convert textures, models, audio, text and layouts, and pack them back. GameCube to Switch. Nothing is uploaded.">
+<meta property="og:url" content="https://nintoolbox.quatricsoftware.com/">
+<meta property="og:image" content="https://nintoolbox.quatricsoftware.com/logo.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<script src="coi.js"></script>
+<script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://nintoolbox.quatricsoftware.com/#app",
+      "name": "nintoolbox",
+      "url": "https://nintoolbox.quatricsoftware.com/",
+      "image": "https://nintoolbox.quatricsoftware.com/logo.png",
+      "description": "A toolkit to extract, convert and rebuild game archives, textures, 3D models, audio and layouts from GameCube, Wii, Nintendo DS, 3DS, Wii U and Nintendo Switch games, compiled to WebAssembly so it runs locally in the browser.",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Game modding tool",
+      "operatingSystem": "Any (modern web browser); desktop apps for Windows, macOS and Linux",
+      "browserRequirements": "Requires WebAssembly, Web Workers and SharedArrayBuffer",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://www.gnu.org/licenses/gpl-2.0.html",
+      "featureList": [
+        "Recursive unpacking of whole games and nested archives (SZS, U8/ARC, SARC, NARC, RARC, DARC, BEA, CPK and hundreds more)",
+        "Rebuild extracted folders back into archives, repacking only what changed",
+        "Textures to and from PNG (TPL, BTI, TEX0, BFLIM, BCLIM, BNTX, NCGR...)",
+        "3D models to and from glTF GLB (MDL0, BMD/BDL, BFRES, BCRES, NSBMD, HSF...)",
+        "Audio streams to and from WAV (BRSTM, BFSTM, BCSTM), sequences to MIDI, sound archives to MIDI and SoundFont",
+        "Message text (BMG) and layouts (BRLYT, BFLYT, BRLAN) to editable text and XML",
+        "Wii and GameCube disc images via wit; DS ROMs via ndstool; 3DS via ctrtool and makerom; Switch via hactool and hacBrewPack",
+        "Runs offline in the browser: files are never uploaded"
+      ],
+      "softwareHelp": "https://github.com/quatric/nintoolbox#readme",
+      "codeRepository": "https://github.com/quatric/nintoolbox",
+      "author": { "@type": "Organization", "name": "quatric", "url": "https://github.com/quatric" },
+      "sameAs": ["https://github.com/quatric/nintoolbox"]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Are my game files uploaded anywhere?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. nintoolbox is compiled to WebAssembly and runs in your browser. Files you choose are read locally and results are saved straight from the page." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it unpack archives inside archives?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Unpack runs wszst XX, which extracts recursively: archives, compressed files and containers found inside are unpacked too, and with auto-decode on, textures, models and audio are converted to PNG, GLB and WAV along the way. Companion tools such as wit, ndstool, ctrtool and hactool are run in the browser the same way the desktop version runs them." }
+        },
+        {
+          "@type": "Question",
+          "name": "Which consoles are supported?",
+          "acceptedAnswer": { "@type": "Answer", "text": "GameCube, Wii, Nintendo DS and DSi, 3DS, Wii U and Nintendo Switch, plus many third-party game formats on those systems. The README lists every format with its decode and encode support." }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need encryption keys?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Only for encrypted Switch, 3DS or Wii U content. Add your own prod.keys / title.keys (or seeddb.bin) under Keys on the Unpack tab; they stay on your device. Keys are never included." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there a desktop version?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. The desktop app and command-line tools for Windows, macOS and Linux are on GitHub. They handle multi-gigabyte disc images faster and without the browser's memory limit." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="nintoolbox logo, a red Swiss army knife" width="40" height="40">
+  <div class="title">
+    <h1>nintoolbox</h1>
+    <span class="sub">Unpack, convert and rebuild Nintendo game files, right in your browser. Files never leave your computer.</span>
+  </div>
+  <div class="spacer"></div>
+  <span id="version" class="muted"></span>
+  <button id="theme" class="icon" title="Theme: auto" aria-label="Switch colour theme">◐</button>
+  <a class="icon" href="https://github.com/quatric/nintoolbox" title="Source on GitHub" aria-label="Source on GitHub">
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+  </a>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="unpack">Unpack</button>
+    <button role="tab" aria-selected="false" data-tab="pack">Pack</button>
+    <button role="tab" aria-selected="false" data-tab="textures">Textures</button>
+    <button role="tab" aria-selected="false" data-tab="models">Models</button>
+    <button role="tab" aria-selected="false" data-tab="audio">Audio</button>
+    <button role="tab" aria-selected="false" data-tab="text">Text &amp; Layout</button>
+    <button role="tab" aria-selected="false" data-tab="disc">Disc Images</button>
+    <button role="tab" aria-selected="false" data-tab="command">Command Line</button>
+  </nav>
+
+  <!-- UNPACK -->
+  <section class="panel" data-panel="unpack">
+    <fieldset>
+      <legend>Unpack a game or archive (recursive)</legend>
+      <div class="grid">
+        <label for="un-in">Game / archive:</label>
+        <div class="drop" data-for="un-in"><input type="file" id="un-in" multiple><span>Drop files here or click to choose (.szs .arc .sarc .narc .nds .cia .nsp .iso .wbfs …)</span></div>
+        <span></span>
+        <label class="check"><input type="checkbox" id="un-auto" checked> Auto-decode textures, models and audio found inside (PNG, GLB, WAV)</label>
+        <label for="un-keys">Keys (optional):</label>
+        <div class="drop" data-for="un-keys"><input type="file" id="un-keys" multiple><span>prod.keys, title.keys, seeddb.bin — only for encrypted Switch / 3DS / Wii U content</span></div>
+        <label for="un-extra">Extra wszst arguments:</label>
+        <input id="un-extra" placeholder="e.g. -v --long">
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="unpack" disabled>▶ Unpack</button>
+      <button data-copy="unpack">Copy command</button>
+    </div>
+  </section>
+
+  <!-- PACK -->
+  <section class="panel" data-panel="pack" hidden>
+    <fieldset>
+      <legend>Pack / rebuild from an extracted folder</legend>
+      <div class="grid">
+        <label for="pk-in">Extracted folder (.d):</label>
+        <div class="drop" data-for="pk-in"><input type="file" id="pk-in" webkitdirectory multiple><span>Click to choose a folder that Unpack produced (after editing it)</span></div>
+        <label for="pk-name">Output file name:</label>
+        <input id="pk-name" placeholder="from the folder name, e.g. Track.szs">
+        <label for="pk-extra">Extra wszst arguments:</label>
+        <input id="pk-extra" placeholder="e.g. -v">
+        <span></span>
+        <small>wszst CREATE rebuilds only the containers that hold changed files; everything else is kept byte for byte.</small>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="pack" disabled>▶ Pack</button>
+      <button data-copy="pack">Copy command</button>
+    </div>
+  </section>
+
+  <!-- TEXTURES -->
+  <section class="panel" data-panel="textures" hidden>
+    <fieldset>
+      <legend>Textures and images (wimgt)</legend>
+      <div class="grid">
+        <label>Direction:</label>
+        <div class="mode"><label><input type="radio" name="tx-mode" value="decode" checked>Texture → PNG</label><label><input type="radio" name="tx-mode" value="encode">PNG → texture</label></div>
+        <label for="tx-in">Files:</label>
+        <div class="drop" data-for="tx-in"><input type="file" id="tx-in" multiple><span>.tpl .bti .tex0 .breft .bflim .bclim .bntx .ncgr … (or .png to encode)</span></div>
+        <label for="tx-fmt" class="encode-only">Encode to:</label>
+        <select id="tx-fmt" class="encode-only">
+          <option value="tpl">TPL (GameCube / Wii)</option><option value="bti">BTI (GameCube / Wii J3D)</option>
+          <option value="tex0">TEX0 (Wii BRRES)</option><option value="bflim">BFLIM (Wii U layouts)</option>
+          <option value="bclim">BCLIM (3DS layouts)</option><option value="bntx">BNTX (Switch)</option>
+        </select>
+        <label for="tx-extra">Extra wimgt arguments:</label>
+        <input id="tx-extra" placeholder="e.g. -x CMPR or --n-mm 0">
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="textures" disabled>▶ Convert</button>
+      <button data-copy="textures">Copy command</button>
+    </div>
+  </section>
+
+  <!-- MODELS -->
+  <section class="panel" data-panel="models" hidden>
+    <fieldset>
+      <legend>3D models (wmdlt)</legend>
+      <div class="grid">
+        <label>Direction:</label>
+        <div class="mode"><label><input type="radio" name="md-mode" value="decode" checked>Model → GLB</label><label><input type="radio" name="md-mode" value="encode">GLB → model</label></div>
+        <label for="md-in">Files:</label>
+        <div class="drop" data-for="md-in"><input type="file" id="md-in" multiple><span>.mdl0 .brres .bmd .bdl .bfres .bcres .bch .nsbmd .hsf … (or .glb to encode)</span></div>
+        <label for="md-fmt" class="encode-only">Encode to:</label>
+        <select id="md-fmt" class="encode-only">
+          <option value="mdl0">MDL0 (Wii BRRES)</option><option value="bmd">BMD (GameCube / Wii J3D)</option>
+          <option value="bdl">BDL (Wii J3D)</option><option value="hsf">HSF (Mario Party)</option>
+        </select>
+        <label for="md-extra">Extra wmdlt arguments:</label>
+        <input id="md-extra">
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="models" disabled>▶ Convert</button>
+      <button data-copy="models">Copy command</button>
+    </div>
+  </section>
+
+  <!-- AUDIO -->
+  <section class="panel" data-panel="audio" hidden>
+    <fieldset>
+      <legend>Audio (wbrstm, wseqt, wbrsar)</legend>
+      <div class="grid">
+        <label for="au-op">Operation:</label>
+        <select id="au-op">
+          <option value="to_wav">Stream → WAV (BRSTM, BFSTM, BCSTM)</option>
+          <option value="from_wav">WAV → stream</option>
+          <option value="to_midi">Sequence → MIDI (RSEQ, CSEQ, FSEQ, SSEQ, BMS)</option>
+          <option value="from_midi">MIDI → sequence</option>
+          <option value="sar">Sound archive → raw files + MIDI + SoundFont (BRSAR, BFSAR, BCSAR, SDAT)</option>
+        </select>
+        <label for="au-in">Files:</label>
+        <div class="drop" data-for="au-in"><input type="file" id="au-in" multiple><span>Drop files here or click to choose</span></div>
+        <label for="au-fmt" class="au-fmt">Target:</label>
+        <select id="au-fmt" class="au-fmt"></select>
+        <label for="au-extra">Extra arguments:</label>
+        <input id="au-extra" placeholder="e.g. --pcm">
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="audio" disabled>▶ Convert</button>
+      <button data-copy="audio">Copy command</button>
+    </div>
+  </section>
+
+  <!-- TEXT & LAYOUT -->
+  <section class="panel" data-panel="text" hidden>
+    <fieldset>
+      <legend>Message text (wbmgt) and layouts (wlayt)</legend>
+      <div class="grid">
+        <label for="tl-op">Operation:</label>
+        <select id="tl-op">
+          <option value="bmg-decode">BMG → text</option>
+          <option value="bmg-encode">text → BMG</option>
+          <option value="lyt-decode">Layout / animation → XML (BRLYT, BFLYT, BCLYT, BRLAN, BFLAN, BCLAN)</option>
+          <option value="lyt-encode">XML → layout / animation</option>
+        </select>
+        <label for="tl-in">Files:</label>
+        <div class="drop" data-for="tl-in"><input type="file" id="tl-in" multiple><span>Drop files here or click to choose</span></div>
+        <label for="tl-extra">Extra arguments:</label>
+        <input id="tl-extra">
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="text" disabled>▶ Convert</button>
+      <button data-copy="text">Copy command</button>
+    </div>
+  </section>
+
+  <!-- DISC IMAGES -->
+  <section class="panel" data-panel="disc" hidden>
+    <fieldset>
+      <legend>Wii and GameCube disc images (wit)</legend>
+      <div class="grid">
+        <label for="dc-op">Operation:</label>
+        <select id="dc-op">
+          <option value="extract">Extract the file system</option>
+          <option value="copy">Convert to another image format</option>
+          <option value="dump">Show information (no output files)</option>
+        </select>
+        <label for="dc-in">Disc image:</label>
+        <div class="drop" data-for="dc-in"><input type="file" id="dc-in"><span>.iso .wbfs .ciso .wdf .wia .rvz .gcm .gcz</span></div>
+        <label for="dc-fmt" class="dc-copy">Convert to:</label>
+        <select id="dc-fmt" class="dc-copy">
+          <option value="wbfs">WBFS</option><option value="iso">ISO</option><option value="ciso">CISO</option>
+          <option value="wdf">WDF</option><option value="wia">WIA</option>
+        </select>
+        <label for="dc-extra">Extra wit arguments:</label>
+        <input id="dc-extra" placeholder="e.g. --psel data">
+        <span></span>
+        <small>Images up to about 2 GB work in the browser; for full dual-layer discs use the desktop app.</small>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="disc" disabled>▶ Run</button>
+      <button data-copy="disc">Copy command</button>
+    </div>
+  </section>
+
+  <!-- COMMAND LINE -->
+  <section class="panel" data-panel="command" hidden>
+    <fieldset>
+      <legend>Run any tool</legend>
+      <div class="grid">
+        <label for="cl-tool">Tool:</label>
+        <select id="cl-tool"></select>
+        <label for="cl-in">Input files:</label>
+        <div class="drop" data-for="cl-in"><input type="file" id="cl-in" multiple><span>Available to the command as in/&lt;name&gt; (read-only)</span></div>
+        <label for="cl-args">Arguments:</label>
+        <input id="cl-args" placeholder="e.g. XX in/Track.szs -d Track.d">
+        <span></span>
+        <small>Runs in the output folder; whatever it writes there can be downloaded. Try <code>--help</code>.</small>
+        <span></span>
+        <div class="tools-state" id="tools-state"></div>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="primary" data-run="command" disabled>▶ Run</button>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="bar"><h2>Output</h2><button id="zip" hidden>Download all (.zip)</button></div>
+    <ul id="outputs"></ul>
+    <img id="img-preview" alt="" hidden>
+    <audio id="audio-preview" controls hidden></audio>
+  </section>
+
+  <div class="status"><span id="status-dot"></span><span id="status">Starting…</span><progress id="busy" hidden></progress><button id="stop" class="stop" hidden>■ Stop</button></div>
+  <div class="console-head"><span>Console Output:</span><button id="clear" class="link">Clear</button></div>
+  <pre id="console" aria-live="polite"></pre>
+</main>
+
+<section class="about" aria-labelledby="about-h">
+  <details open>
+    <summary id="about-h">What is nintoolbox?</summary>
+    <p>nintoolbox is a free, open-source toolkit for Nintendo game modding and research. It extracts, converts and rebuilds the archives, textures, 3D models, audio, text and layouts used by <strong>GameCube, Wii, Nintendo DS, 3DS, Wii U and Switch</strong> games. This page runs the same command-line tools as the desktop version (wszst, wimgt, wmdlt, wbrstm, wbrsar, wbmgt, wlayt and the rest), compiled to WebAssembly from the latest source, together with the companion tools they call: wit for Wii/GameCube discs, ndstool for DS ROMs, ctrtool and makerom for 3DS, hactool and hacBrewPack for Switch, wud2app for Wii U, vgmtrans for sound archives, 7-Zip and mobipeg (FFmpeg with Nintendo video and audio codecs).</p>
+    <h2>How it works</h2>
+    <p>Everything happens on your device. Files you choose are read locally, the tools run in background workers, and results are saved straight from the page. Nothing is uploaded, and the page keeps working offline once loaded.</p>
+    <h2>What it supports</h2>
+    <table>
+      <tr><th>Category</th><th>Examples</th></tr>
+      <tr><td>Archives &amp; containers</td><td>SZS / Yaz0, U8 ARC, SARC, NARC, RARC, DARC, BEA, CPK, AFS, PAK and hundreds of game-specific formats, unpacked recursively</td></tr>
+      <tr><td>Games &amp; ROMs</td><td>Wii/GameCube ISO, WBFS, CISO, WIA, RVZ; NDS/DSi; 3DS CIA, CCI, CXI; Wii U WUD/WUX, RPX; Switch NSP, XCI, NCA</td></tr>
+      <tr><td>Textures</td><td>TPL, BTI, TEX0, BREFT, BFLIM, BCLIM, BNTX, NCGR/NCLR, and many more → PNG and back</td></tr>
+      <tr><td>3D models</td><td>MDL0/BRRES, BMD/BDL, BFRES, BCRES/BCH, NSBMD, HSF → glTF (GLB) and back; KCL collision</td></tr>
+      <tr><td>Audio</td><td>BRSTM, BFSTM, BCSTM ↔ WAV; RSEQ/CSEQ/FSEQ/SSEQ/BMS → MIDI; BRSAR, BFSAR, BCSAR, SDAT → MIDI + SoundFont</td></tr>
+      <tr><td>Text &amp; layouts</td><td>BMG messages ↔ text; BRLYT, BFLYT, BCLYT, BRLAN, BFLAN, BCLAN ↔ XML</td></tr>
+    </table>
+    <p>The full list, with decode and encode support for every format, is in the <a href="https://github.com/quatric/nintoolbox#supported-formats-by-category">README</a>.</p>
+  </details>
+  <details>
+    <summary>Frequently asked questions</summary>
+    <h2>Are my game files uploaded anywhere?</h2>
+    <p>No. nintoolbox is compiled to WebAssembly and runs in your browser. Files you choose are read locally and results are saved straight from the page.</p>
+    <h2>Can it unpack archives inside archives?</h2>
+    <p>Yes. Unpack runs <code>wszst XX</code>, which extracts recursively: archives, compressed files and containers found inside are unpacked too, and with auto-decode on, textures, models and audio are converted to PNG, GLB and WAV along the way. Companion tools such as wit, ndstool, ctrtool and hactool run in the browser exactly where the desktop version would run them.</p>
+    <h2>Do I need encryption keys?</h2>
+    <p>Only for encrypted Switch, 3DS or Wii U content. Add your own prod.keys / title.keys (or seeddb.bin) under Keys on the Unpack tab; they stay on your device. Keys are never included.</p>
+    <h2>Is there a desktop version?</h2>
+    <p>Yes. The <a href="https://github.com/quatric/nintoolbox/releases/latest">desktop app and command-line tools</a> for Windows, macOS and Linux handle multi-gigabyte disc images faster and without the browser's memory limit.</p>
+  </details>
+</section>
+
+<footer class="muted">
+  nintoolbox is free software (GPL-2.0), built from the latest commit of <a href="https://github.com/quatric/nintoolbox">quatric/nintoolbox</a>.
+  Sister project: <a href="https://mobipeg.quatricsoftware.com/">mobipeg</a> for Mobiclip and other Nintendo video.
+  Not affiliated with Nintendo.
+</footer>
+<noscript><p style="text-align:center">nintoolbox needs JavaScript and WebAssembly to run its tools in your browser.</p></noscript>
+<script src="zip.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

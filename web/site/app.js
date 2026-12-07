@@ -1,0 +1,330 @@
+// nintoolbox web UI: builds the same command lines as the desktop GUI and runs
+// them with runner.js (one worker per run; passthroughs nest inside it).
+"use strict";
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const OUT = "/work/out";
+let tools = {}; // tool name -> file stem (tools.json)
+let worker = null;
+let lastOutputs = [];
+
+// ── theme, tabs, drop zones ─────────────────────────────────────────────────
+const THEMES = ["auto", "light", "dark"];
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("theme", t);
+  $("#theme").title = `Theme: ${t}`;
+  $("#theme").textContent = { auto: "◐", light: "☀", dark: "☾" }[t];
+}
+$("#theme").onclick = () => setTheme(THEMES[(THEMES.indexOf(document.documentElement.dataset.theme) + 1) % 3]);
+setTheme(document.documentElement.dataset.theme);
+
+function showTab(name) {
+  for (const b of $$(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  for (const p of $$(".panel")) p.hidden = p.dataset.panel !== name;
+  history.replaceState(null, "", `#${name}`);
+}
+for (const b of $$(".tabs button")) b.onclick = () => showTab(b.dataset.tab);
+if (location.hash && $(`.tabs [data-tab="${location.hash.slice(1)}"]`)) showTab(location.hash.slice(1));
+
+for (const zone of $$(".drop")) {
+  const input = zone.querySelector("input"), label = zone.querySelector("span"), hint = label.textContent;
+  const show = () => {
+    const n = input.files.length;
+    zone.classList.toggle("has", n > 0);
+    label.textContent = !n ? hint
+      : input.webkitdirectory ? `${input.files[0].webkitRelativePath.split("/")[0]}/ (${n} files)`
+      : n === 1 ? `${input.files[0].name} (${fmtSize(input.files[0].size)})` : `${n} files`;
+    input.dispatchEvent(new Event("picked"));
+  };
+  input.addEventListener("change", show);
+  zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+  zone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    zone.classList.remove("over");
+    if (input.webkitdirectory) return; // folders: use the picker, which keeps the paths
+    input.files = e.dataTransfer.files;
+    show();
+  });
+}
+
+// ── console ──────────────────────────────────────────────────────────────────
+const con = $("#console");
+function print(text, cls) {
+  const span = document.createElement("span");
+  if (cls) span.className = cls;
+  span.textContent = text.endsWith("\n") ? text : text + "\n";
+  con.append(span);
+  while (con.childNodes.length > 4000) con.firstChild.remove();
+  con.scrollTop = con.scrollHeight;
+}
+$("#clear").onclick = () => { con.textContent = ""; };
+function status(text, state = "") {
+  $("#status").textContent = text;
+  $(".status").className = `status ${state}`;
+  $("#busy").hidden = state !== "busy";
+}
+const fmtSize = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : n < 1 << 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
+
+// ── command lines (kept in step with nintoolbox.py) ─────────────────────────
+const stem = (name) => name.replace(/\.[^./]+$/, "");
+const inPath = (f) => `/work/in/${f.name}`;
+const radio = (name) => $(`input[name="${name}"]:checked`).value;
+function split(s) { // shell-like word splitting with quotes
+  const out = [];
+  s.replace(/"([^"]*)"|'([^']*)'|(\S+)/g, (_, a, b, c) => out.push(a ?? b ?? c));
+  return out;
+}
+const files = (id) => [...$(id).files];
+const KEY_PLACES = { "prod.keys": ".switch", "title.keys": ".switch", "seeddb.bin": ".3ds", "keys.txt": ".wiiu" };
+
+// Each builder returns the jobs to run: { argv, inputs, copy }.
+const builders = {
+  unpack() {
+    const keys = files("#un-keys").map((f) => ({ path: `/work/${KEY_PLACES[f.name] || ".switch"}/${f.name}`, file: f }));
+    return files("#un-in").map((f) => ({
+      argv: ["wszst", "XX", "-o", ...($("#un-auto").checked ? ["-a"] : []), "-d", `${OUT}/${stem(f.name)}.d`,
+        ...split($("#un-extra").value), "--", inPath(f)],
+      inputs: [f], copy: keys,
+    }));
+  },
+  pack() {
+    const list = files("#pk-in");
+    if (!list.length) return [];
+    const top = list[0].webkitRelativePath.split("/")[0];
+    const name = $("#pk-name").value.trim() || top.replace(/\.d$/, "") || "packed";
+    return [{
+      argv: ["wszst", "CREATE", "-o", "-d", `${OUT}/${name}`, ...split($("#pk-extra").value), "--", `/work/pack/${top}`],
+      inputs: [], copy: list.map((f) => ({ path: `/work/pack/${f.webkitRelativePath}`, file: f })),
+    }];
+  },
+  textures() {
+    const enc = radio("tx-mode") === "encode", fmt = $("#tx-fmt").value;
+    return files("#tx-in").map((f) => ({
+      argv: ["wimgt", enc ? "ENCODE" : "DECODE", "-o", ...split($("#tx-extra").value), inPath(f),
+        "--dest", `${OUT}/${stem(f.name)}.${enc ? fmt : "png"}`],
+      inputs: [f],
+    }));
+  },
+  models() {
+    const enc = radio("md-mode") === "encode", fmt = $("#md-fmt").value;
+    return files("#md-in").map((f) => ({
+      argv: ["wmdlt", enc ? "ENCODE" : "DECODE", "-o", ...split($("#md-extra").value), inPath(f),
+        "--dest", `${OUT}/${stem(f.name)}.${enc ? fmt : "glb"}`],
+      inputs: [f],
+    }));
+  },
+  audio() {
+    const op = $("#au-op").value, fmt = $("#au-fmt").value, extra = split($("#au-extra").value);
+    return files("#au-in").map((f) => {
+      const s = `${OUT}/${stem(f.name)}`;
+      const argv = {
+        to_wav: ["wbrstm", "to_wav", inPath(f), `${s}.wav`, ...extra],
+        from_wav: ["wbrstm", "from_wav", inPath(f), `${s}.${fmt}`, ...(fmt === "brstm" ? [] : [`--${fmt}`]), ...extra],
+        to_midi: ["wseqt", "to_midi", inPath(f), `${s}.mid`, ...extra],
+        from_midi: ["wseqt", "from_midi", inPath(f), `${s}.${fmt.toLowerCase().replace("_le", "")}`, "--format", fmt, ...extra],
+        sar: ["wbrsar", ...extra, inPath(f), `${s}.d`],
+      }[op];
+      return { argv, inputs: [f] };
+    });
+  },
+  text() {
+    const op = $("#tl-op").value, extra = split($("#tl-extra").value);
+    return files("#tl-in").map((f) => {
+      const s = `${OUT}/${stem(f.name)}`;
+      const lytOut = /\.xml$/i.test(f.name) ? s : `${OUT}/${f.name}.xml`; // Foo.bflyt.xml -> Foo.bflyt
+      const argv = {
+        "bmg-decode": ["wbmgt", "DECODE", "-o", ...extra, inPath(f), "--dest", `${s}.txt`],
+        "bmg-encode": ["wbmgt", "ENCODE", "-o", ...extra, inPath(f), "--dest", `${s}.bmg`],
+        "lyt-decode": ["wlayt", "decode", inPath(f), lytOut, ...extra],
+        "lyt-encode": ["wlayt", "encode", inPath(f), lytOut, ...extra],
+      }[op];
+      return { argv, inputs: [f] };
+    });
+  },
+  disc() {
+    const op = $("#dc-op").value, extra = split($("#dc-extra").value);
+    return files("#dc-in").map((f) => {
+      const argv = {
+        extract: ["wit", "EXTRACT", "-o", ...extra, inPath(f), `${OUT}/${stem(f.name)}.d`],
+        copy: ["wit", "COPY", "-o", ...extra, inPath(f), `${OUT}/${stem(f.name)}.${$("#dc-fmt").value}`],
+        dump: ["wit", "DUMP", ...extra, inPath(f)],
+      }[op];
+      return { argv, inputs: [f] };
+    });
+  },
+  command() {
+    const list = files("#cl-in");
+    return [{ argv: [$("#cl-tool").value, ...split($("#cl-args").value)], inputs: list }];
+  },
+};
+
+// Show the extra fields that belong to the chosen mode.
+function syncFields() {
+  for (const el of $$('[data-panel="textures"] .encode-only')) el.hidden = radio("tx-mode") !== "encode";
+  for (const el of $$('[data-panel="models"] .encode-only')) el.hidden = radio("md-mode") !== "encode";
+  const op = $("#au-op").value, fmt = $("#au-fmt");
+  const choices = { from_wav: ["brstm", "bfstm", "bcstm"], from_midi: ["RSEQ", "CSEQ", "FSEQ", "FSEQ_LE", "SSEQ", "BMS"] }[op];
+  for (const el of $$(".au-fmt")) el.hidden = !choices;
+  if (choices && fmt.dataset.op !== op) {
+    fmt.innerHTML = choices.map((c) => `<option>${c}</option>`).join("");
+    fmt.dataset.op = op;
+  }
+  for (const el of $$(".dc-copy")) el.hidden = $("#dc-op").value !== "copy";
+  // run buttons: enabled once the tab has its input
+  const need = { unpack: "#un-in", pack: "#pk-in", textures: "#tx-in", models: "#md-in", audio: "#au-in", text: "#tl-in", disc: "#dc-in" };
+  for (const b of $$("[data-run]")) {
+    const id = need[b.dataset.run];
+    b.disabled = !worker?.ready || running || (id && !$(id).files.length);
+  }
+  const fromDir = files("#pk-in")[0];
+  if (fromDir && !$("#pk-name").value) $("#pk-name").placeholder = fromDir.webkitRelativePath.split("/")[0].replace(/\.d$/, "");
+}
+document.addEventListener("change", syncFields);
+document.addEventListener("picked", syncFields, true);
+
+const quote = (a) => /^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, "'\\''")}'`;
+// as it would be typed on a desktop: in/ and out/ for the browser's folders
+const shown = (argv) => argv.map((a) => quote(a.replace(/^\/work\/in\//, "").replace(/^\/work\/out\//, "").replace(/^\/work\/pack\//, ""))).join(" ");
+for (const b of $$("[data-copy]")) {
+  b.onclick = () => {
+    const jobs = builders[b.dataset.copy]();
+    const text = jobs.length ? jobs.map((j) => shown(j.argv)).join("\n") : "(choose a file first)";
+    navigator.clipboard?.writeText(text);
+    print(text, "cmd");
+  };
+}
+
+// ── running ─────────────────────────────────────────────────────────────────
+let running = false;
+function newWorker() {
+  worker?.terminate();
+  worker = new Worker("runner.js");
+  worker.ready = true;
+  worker.postMessage({ type: "init", tools, base: location.href, top: true });
+}
+
+function runJob(job) {
+  return new Promise((resolve) => {
+    worker.onmessage = ({ data }) => {
+      if (data.type === "log") print(data.text, data.stream === "err" ? "err" : "");
+      else if (data.type === "done") resolve(data);
+    };
+    worker.onerror = (e) => { print(`runner: ${e.message}`, "err"); resolve({ code: 1, files: [] }); };
+    worker.postMessage({ type: "run", argv: job.argv, cwd: OUT, inputs: job.inputs || [], copy: job.copy || [] });
+  });
+}
+
+async function run(tab) {
+  const jobs = builders[tab]();
+  if (!jobs.length) return;
+  running = true;
+  syncFields();
+  $("#stop").hidden = false;
+  const outputs = [];
+  let failed = 0;
+  const t0 = performance.now();
+  for (const [i, job] of jobs.entries()) {
+    status(jobs.length > 1 ? `Running ${i + 1} of ${jobs.length}…` : "Running…", "busy");
+    print(`$ ${shown(job.argv)}`, "cmd");
+    const res = await runJob(job);
+    if (res.code) { failed++; print(`exit code ${res.code}`, "err"); }
+    for (const f of res.files) if (f.path.startsWith(`${OUT}/`)) outputs.push({ name: f.path.slice(OUT.length + 1), data: f.data });
+  }
+  running = false;
+  $("#stop").hidden = true;
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  status(failed ? `${failed} of ${jobs.length} failed (${secs} s)` : `Done in ${secs} s — ${outputs.length} file${outputs.length === 1 ? "" : "s"}`, failed ? "fail" : "ok");
+  showOutputs(outputs);
+  newWorker(); // a clean worker for the next run
+  syncFields();
+}
+for (const b of $$("[data-run]")) b.onclick = () => run(b.dataset.run);
+$("#stop").onclick = () => {
+  newWorker();
+  running = false;
+  $("#stop").hidden = true;
+  status("Stopped", "fail");
+  print("stopped", "err");
+  syncFields();
+};
+
+// ── results ─────────────────────────────────────────────────────────────────
+const MIME = { png: "image/png", wav: "audio/wav", mid: "audio/midi", glb: "model/gltf-binary", txt: "text/plain", xml: "text/xml", json: "application/json" };
+function showOutputs(outputs) {
+  for (const o of lastOutputs) if (o.url) URL.revokeObjectURL(o.url);
+  lastOutputs = outputs;
+  const list = $("#outputs");
+  list.textContent = "";
+  $("#results").hidden = !outputs.length;
+  $("#zip").hidden = outputs.length < 2;
+  $("#img-preview").hidden = $("#audio-preview").hidden = true;
+  const LIMIT = 300;
+  for (const o of outputs.slice(0, LIMIT)) {
+    const ext = o.name.split(".").pop().toLowerCase();
+    o.url = URL.createObjectURL(new Blob([o.data], { type: MIME[ext] || "application/octet-stream" }));
+    const li = document.createElement("li"), a = document.createElement("a");
+    a.href = o.url;
+    a.download = o.name.split("/").pop();
+    a.textContent = o.name;
+    li.append(a, ` (${fmtSize(o.data.length)})`);
+    if (ext === "png" || ext === "wav") {
+      const p = document.createElement("button");
+      p.className = "link";
+      p.textContent = " preview";
+      p.onclick = () => {
+        const img = $("#img-preview"), au = $("#audio-preview");
+        img.hidden = ext !== "png";
+        au.hidden = ext !== "wav";
+        if (ext === "png") img.src = o.url; else { au.src = o.url; au.play(); }
+      };
+      li.append(p);
+    }
+    list.append(li);
+  }
+  if (outputs.length > LIMIT) {
+    const li = document.createElement("li");
+    li.className = "more";
+    li.textContent = `… and ${outputs.length - LIMIT} more in the zip`;
+    list.append(li);
+  }
+  // one file: offer it right away
+  if (outputs.length === 1) list.querySelector("a").focus();
+}
+$("#zip").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(makeZip(lastOutputs));
+  const top = lastOutputs[0].name.split("/")[0];
+  a.download = `${lastOutputs.every((o) => o.name.startsWith(`${top}/`)) ? top : "nintoolbox-output"}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+
+// ── start ───────────────────────────────────────────────────────────────────
+async function start() {
+  if (!crossOriginIsolated) {
+    status("Preparing…", "busy");
+    await new Promise((r) => setTimeout(r, 5000)); // coi.js reloads the page once
+    status("This browser could not enable the isolation WebAssembly threads need. Try a current Chrome, Edge, Firefox or Safari.", "fail");
+    return;
+  }
+  try {
+    tools = await (await fetch("tools.json")).json();
+  } catch (e) {
+    status(`Could not load the tool list: ${e}`, "fail");
+    return;
+  }
+  const ver = await fetch("version.txt").then((r) => (r.ok ? r.text() : "")).catch(() => "");
+  if (ver.trim()) $("#version").textContent = `build ${ver.trim()}`;
+  const names = Object.keys(tools).filter((t) => !t.endsWith("_g")).sort();
+  $("#cl-tool").innerHTML = names.map((t) => `<option${t === "wszst" ? " selected" : ""}>${t}</option>`).join("");
+  const companions = ["wit", "ndstool", "ctrtool", "makerom", "hactool", "hacbrewpack", "wud2app", "7zz", "gba-mus-ripper", "mobipeg", "vgmtrans", "sharpii", "nsz", "ffdec"];
+  $("#tools-state").innerHTML = "Passthrough tools in this build: " + companions
+    .map((t) => tools[t] ? t : `<span class="no" title="not available in the browser">${t}</span>`).join(", ");
+  newWorker();
+  status("Ready", "ok");
+  print(`nintoolbox web — ${names.length} tools loaded on demand`, "progress");
+  syncFields();
+}
+start();

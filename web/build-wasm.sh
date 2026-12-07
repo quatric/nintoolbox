@@ -17,7 +17,10 @@ BUILD=$WEB/build
 DIST=$WEB/dist
 SRC=$BUILD/src
 export TMPDIR=$BUILD/tmp
-mkdir -p "$BUILD" "$DIST" "$SRC" "$TMPDIR"
+mkdir -p "$BUILD/bin" "$DIST" "$SRC" "$TMPDIR"
+# "ar" for makefiles that hardcode it (Project_CTR); drops GNU ar's "cr -o" -o
+printf '#!/bin/bash\na=(); for x; do [ "$x" = -o ] || a+=("$x"); done; exec emar "${a[@]}"\n' > "$BUILD/bin/ar" && printf '#!/bin/sh\nexec emranlib "$@"\n' > "$BUILD/bin/ranlib"
+chmod +x "$BUILD/bin/ar" "$BUILD/bin/ranlib"
 JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)
 
 # Every tool is a module factory named createNintoolbox, run by site/runner.js.
@@ -86,12 +89,44 @@ EOF
 # companion tools
 
 build_wit() { # quatric/wiimms-iso-tools-plus: wit, wwt, wdf
-  local S=$SRC/wit
+  local S=$SRC/wit P Z=$SRC/zstd
   clone https://github.com/quatric/wiimms-iso-tools-plus.git "$S" || { warn "wit: clone failed"; return 1; }
-  (cd "$S/iso-tools/project" && make -k -j"$JOBS" CC=emcc STRIP=true SYSTEM=wasm \
-     XFLAGS="-sUSE_ZLIB=1 -sUSE_BZIP2=1 -Wno-error -include $ROOT/project/src/wasm-spawn.h" \
-     LDFLAGS="$LEAF -sUSE_ZLIB=1 -sUSE_BZIP2=1" wit wwt wdf > make.log 2>&1) || warn "wit: build failed"
-  for t in wit wwt wdf; do install_tool "$t" "$S/iso-tools/project/$t" "$S/iso-tools/project/$t.wasm"; done
+  P=$S/iso-tools/project
+  # zstd (for WIA/RVZ), which Emscripten has no port of
+  if [ ! -f "$Z/lib/libzstd.a" ]; then
+    mkdir -p "$Z" && curl -fsSL https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz \
+      | tar xz -C "$Z" --strip-components=1 \
+      && make -C "$Z/lib" -j"$JOBS" CC=emcc AR=emar libzstd.a CFLAGS="-O2" ZSTD_NO_ASM=1 > "$Z/make.log" 2>&1 \
+      || { warn "wit: zstd build failed"; return 1; }
+  fi
+  cat > "$P/Makefile.setup" <<EOF2
+SYSTEM := wasm
+SYSTEM2 := wasm
+SYSTEM_LINUX := 0
+REVISION := 0
+REVISION_NUM := 0
+REVISION_NEXT := 0
+BINTIME := $(date +%s)
+DATE := $(date +%F)
+TIME := $(date +%T)
+GCC_VERSION := clang
+FORCE_M32 := 0
+HAVE_FUSE := 0
+HAVE_ZLIB := 1
+HAVE_ZSTD := 1
+HAVE_MD5 := 0
+HAVE_SHA := 0
+STATIC := 0
+DEFINES1 :=
+HAVE_INSTBIN := 0
+EOF2
+  # rijndael.c's static encrypt() clashes with unistd.h's under _GNU_SOURCE
+  perl -pi -e 's/\bencrypt\b/wit_rijndael_encrypt/g' "$P/src/libwbfs/rijndael.c"
+  # wit passes Switch/3DS/... work on to hactool, ctrtool and co. like wszst does
+  (cd "$P" && find . -name '*.o' -delete && make -k -j"$JOBS" CC=emcc STRIP=true \
+     XFLAGS="-D_GNU_SOURCE -pthread -sUSE_ZLIB=1 -I$Z/lib -Wno-int-conversion -Wno-gnu-variable-sized-type-not-at-end -include $WEB/wasm/wit-compat.h -include $ROOT/project/src/wasm-spawn.h" \
+     LDFLAGS="$SPAWNING -sUSE_ZLIB=1" LIBS="-L$Z/lib -lzstd -lm" wit wwt wdf > make.log 2>&1) || warn "wit: build failed"
+  for t in wit wwt wdf; do install_tool "$t" "$P/$t" "$P/$t.wasm"; done
 }
 
 build_ndstool() { # devkitPro/ndstool
@@ -127,25 +162,13 @@ build_ctr() { # ctrtool (vendored) and makerom (3DSGuy/Project_CTR)
   local S=$SRC/project_ctr
   clone https://github.com/3DSGuy/Project_CTR.git "$S" || { warn "ctrtool/makerom: clone failed"; return 1; }
   for t in ctrtool makerom; do
-    (cd "$S/$t" && make -j"$JOBS" CC=emcc CXX=em++ AR=emar deps > deps.log 2>&1 \
-       && make -j"$JOBS" CC=emcc CXX=em++ AR=emar LDFLAGS="$LEAF" > make.log 2>&1 \
+    local P="PROJECT_PLATFORM=GNU PROJECT_PLATFORM_ARCH=wasm32" # not -arch flags for macOS
+    # the deps' makefiles call a bare "ar": make that emar
+    (cd "$S/$t" && export PATH="$BUILD/bin:$PATH" && make -j"$JOBS" $P CC=emcc CXX="em++ -include cstdlib" deps > deps.log 2>&1 \
+       && make -j"$JOBS" $P CC=emcc CXX="em++ -include cstdlib" LDFLAGS="$LEAF" > make.log 2>&1 \
        && cp "bin/$t" "bin/$t.js") || warn "$t: build failed"
     install_tool "$t" "$S/$t/bin/$t.js" "$S/$t/bin/$t.wasm"
   done
-}
-
-build_gbamus() { # berg8793/gba-mus-ripper
-  local S=$SRC/gba-mus-ripper
-  clone https://github.com/berg8793/gba-mus-ripper.git "$S" || { warn "gba-mus-ripper: clone failed"; return 1; }
-  (cd "$S" && sed -i.bak 's/SF2::SF2(unsigned int sample_rate = 22050) :/SF2::SF2(unsigned int sample_rate) :/' sf2.cpp \
-     && make CPPC="em++ -std=gnu++11 -Wno-c++11-narrowing" CC=emcc WHOLE="$LEAF" -j"$JOBS" > make.log 2>&1) \
-     || warn "gba-mus-ripper: build failed"
-  # gba_mus_ripper runs song_ripper and sappy_detector itself
-  for t in gba_mus_ripper song_ripper sappy_detector; do
-    [ -f "$S/out/$t" ] && cp "$S/out/$t" "$S/out/$t.js"
-    install_tool "$(echo $t | tr _ -)" "$S/out/$t.js" "$S/out/$t.wasm"
-  done
-  [ -f "$DIST/gba-mus-ripper.js" ] && cp "$DIST/gba-mus-ripper.js" "$DIST/gba_mus_ripper.js" && cp "$DIST/gba-mus-ripper.wasm" "$DIST/gba_mus_ripper.wasm"
 }
 
 build_7z() { # ip7z/7zip, the 7zz console build
@@ -154,10 +177,19 @@ build_7z() { # ip7z/7zip, the 7zz console build
     mkdir -p "$S" && curl -fsSL "https://github.com/ip7z/7zip/archive/refs/tags/$V.tar.gz" | tar xz -C "$S" --strip-components=1 \
       || { warn "7z: download failed"; return 1; }
   fi
-  (cd "$S/CPP/7zip/Bundles/Alone2" && make -j"$JOBS" -f ../../cmpl_gcc.mak CC=emcc CXX=em++ \
-     LDFLAGS_STATIC_2="$LEAF" IS_X64= IS_ARM64= USE_ASM= MY_ARCH= CFLAGS_WARN_WALL="-Wall -Wno-error" \
+  (cd "$S/CPP/7zip/Bundles/Alone2" && mkdir -p _o && make -j"$JOBS" -f ../../cmpl_gcc.mak CC=emcc CXX=em++ \
+     LDFLAGS_STATIC_2="$LEAF $WEB/wasm/sysinfo-stub.c" IS_X64= IS_ARM64= USE_ASM= MY_ARCH= CFLAGS_WARN_WALL="-Wall -Wno-error" \
      PROGPATH=_o/7zz.js > make.log 2>&1) || warn "7z: build failed"
   install_tool 7zz "$S/CPP/7zip/Bundles/Alone2/_o/7zz.js" && cp "$DIST/7zz.js" "$DIST/7z.js" && cp "$DIST/7zz.wasm" "$DIST/7z.wasm"
+}
+
+build_vgmtrans() { # vendored in project/third_party (wbrsar hands BFSAR/BCSAR/SDAT to it)
+  local S=$SRC/vgmtrans
+  rsync -a --exclude bin --exclude build "$ROOT/project/third_party/vgmtrans/" "$S/"
+  (cd "$S" && make -j"$JOBS" CC=emcc CXX=em++ AR=emar STRIP=true XFLAGS="-O2 -fwasm-exceptions -sUSE_ZLIB=1" \
+     LDFLAGS="$LEAF -fwasm-exceptions -sUSE_ZLIB=1" LIBS= > make.log 2>&1 && cp bin/vgmtrans bin/vgmtrans.js) \
+     || warn "vgmtrans: build failed"
+  install_tool vgmtrans "$S/bin/vgmtrans.js" "$S/bin/vgmtrans.wasm"
 }
 
 build_mobipeg() { # mobipeg's own WebAssembly ffmpeg/ffprobe, from its always-current web build
@@ -200,7 +232,7 @@ want hactool && build_hactool hactool https://github.com/SciresM/hactool.git hac
 want hacbrewpack && build_hactool hacbrewpack https://github.com/pplatoon/hacBrewPack.git hacbrewpack
 want wud2app && build_wud2app
 want ctr && build_ctr
-want gbamus && build_gbamus
 want 7z && build_7z
+want vgmtrans && build_vgmtrans
 want mobipeg && build_mobipeg
 build_site

@@ -1,0 +1,23 @@
+# nintoolbox
+
+> Free, open-source (GPL-2.0) toolkit to extract, convert and rebuild game files from GameCube, Wii, Nintendo DS, 3DS, Wii U and Nintendo Switch games. This site runs the real command-line tools, compiled to WebAssembly, entirely in the browser: files are never uploaded.
+
+## What you can do here
+
+- Unpack: `wszst XX` recursively extracts games and nested archives (SZS/Yaz0, U8 ARC, SARC, NARC, RARC, DARC, BEA, CPK, AFS and hundreds of game-specific formats; NDS, 3DS CIA/CCI, Switch NSP/XCI, Wii/GameCube disc images), optionally decoding textures to PNG, models to GLB and audio to WAV.
+- Pack: `wszst CREATE` rebuilds an extracted folder into an archive, repacking only containers with changed files.
+- Textures: `wimgt` converts TPL, BTI, TEX0, BREFT, BFLIM, BCLIM, BNTX and more to and from PNG.
+- Models: `wmdlt` converts MDL0/BRRES, BMD/BDL, BFRES, BCRES, NSBMD, HSF to glTF GLB and back.
+- Audio: `wbrstm` (BRSTM/BFSTM/BCSTM <-> WAV), `wseqt` (sequences <-> MIDI), `wbrsar` (sound archives -> raw files, MIDI and SoundFont).
+- Text and layouts: `wbmgt` (BMG <-> text), `wlayt` (BRLYT/BFLYT/BCLYT/BRLAN/BFLAN/BCLAN <-> XML).
+- Disc images: `wit` extracts and converts Wii/GameCube images (ISO, WBFS, CISO, WDF, WIA, RVZ).
+- Command line: any of the bundled tools with your own arguments.
+
+Companion tools that wszst passes work to, also running in the browser: wit, ndstool, ctrtool, makerom, hactool, hacBrewPack, wud2app, vgmtrans, 7-Zip, and mobipeg's FFmpeg. Encrypted Switch/3DS/Wii U content needs the user's own keys; none are included.
+
+## Links
+
+- [Web app](https://nintoolbox.quatricsoftware.com/)
+- [Source code and format list](https://github.com/quatric/nintoolbox)
+- [Desktop downloads (Windows, macOS, Linux)](https://github.com/quatric/nintoolbox/releases/latest)
+- [mobipeg, the sister project for Nintendo video](https://mobipeg.quatricsoftware.com/)
