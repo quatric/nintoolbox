@@ -64,7 +64,42 @@ function status(text, state = "") {
   $("#status").textContent = text;
   $(".status").className = `status ${state}`;
   $("#busy").hidden = state !== "busy";
+  titleStatus(text, state);
 }
+
+// ── page title: shows a run's progress, so it can be followed from another tab ──
+const title = { base: document.title, app: "nintoolbox", state: "", text: "", pct: null, dur: 0, t0: 0, timer: 0, done: false };
+function showTitle() {
+  const t = title;
+  if (t.state === "busy") {
+    const s = Math.floor((performance.now() - t.t0) / 1000);
+    const lead = t.pct != null ? `${t.pct}%` : `⏳ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    document.title = `${lead} ${t.text} — ${t.app}`;
+  } else if (t.done && document.hidden) document.title = `${t.state === "ok" ? "✓" : "✗"} ${t.text} — ${t.app}`;
+  else document.title = t.base;
+}
+function titleStatus(text, state) {
+  const t = title;
+  if (state === "busy" && t.state !== "busy") { t.t0 = performance.now(); clearInterval(t.timer); t.timer = setInterval(showTitle, 1000); }
+  if (state === "busy" && text !== t.text) { t.pct = null; t.dur = 0; }
+  if (state !== "busy") { clearInterval(t.timer); t.done = t.state === "busy"; }
+  t.state = state;
+  t.text = text;
+  showTitle();
+}
+// ffmpeg's "Duration:" then "time=" lines, or a line starting with a percentage (wit).
+function titleLog(line) {
+  const t = title;
+  if (t.state !== "busy") return;
+  const hms = (m) => +m[1] * 3600 + +m[2] * 60 + +m[3];
+  let m = line.match(/Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)/);
+  if (m) t.dur = hms(m);
+  else if ((m = line.match(/time=(\d+):(\d\d):(\d\d(?:\.\d+)?)/)) && t.dur) t.pct = Math.min(99, Math.floor((hms(m) / t.dur) * 100));
+  else if ((m = line.match(/^\s*(\d{1,3})(?:\.\d+)?%/))) t.pct = Math.min(99, +m[1]);
+  else return;
+  showTitle();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { title.done = false; showTitle(); } });
 const fmtSize = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : n < 1 << 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
 
 // ── command lines (kept in step with nintoolbox.py) ─────────────────────────
@@ -208,7 +243,7 @@ function newWorker() {
 function runJob(job) {
   return new Promise((resolve) => {
     worker.onmessage = ({ data }) => {
-      if (data.type === "log") print(data.text, data.stream === "err" ? "err" : "");
+      if (data.type === "log") { titleLog(data.text); print(data.text, data.stream === "err" ? "err" : ""); }
       else if (data.type === "done") resolve(data);
     };
     worker.onerror = (e) => { print(`runner: ${e.message}`, "err"); resolve({ code: 1, files: [] }); };
