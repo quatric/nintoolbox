@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Viewers on the web version**: GLB results open in a 3D viewer (orbit, wireframe, every animation clip), and the songs of an unpacked BRSAR, BFSAR, BCSAR or SDAT play in the browser with their own SoundFont, each MIDI channel on its own row to mute, solo, pause and loop, laid out like GodModeWii.
+
 ## v2.0
 
 The biggest nintoolbox release yet: **2,332 commits** since v1.2, and native support for **1,087 formats**, up from 230. Every count below is a row in the README's format tables.

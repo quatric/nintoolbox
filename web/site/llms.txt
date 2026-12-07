@@ -10,6 +10,7 @@
 - Models: `wmdlt` converts MDL0/BRRES, BMD/BDL, BFRES, BCRES, NSBMD, HSF to glTF GLB and back.
 - Audio: `wbrstm` (BRSTM/BFSTM/BCSTM <-> WAV), `wseqt` (sequences <-> MIDI), `wbrsar` (sound archives -> raw files, MIDI and SoundFont).
 - Text and layouts: `wbmgt` (BMG <-> text), `wlayt` (BRLYT/BFLYT/BCLYT/BRLAN/BFLAN/BCLAN <-> XML).
+- Preview: GLB results open in a 3D viewer with animation playback; MIDI results of an unpacked sound archive play with their SoundFont, one row per MIDI channel to mute, solo, pause and loop.
 - Disc images: `wit` extracts and converts Wii/GameCube images (ISO, WBFS, CISO, WDF, WIA, RVZ).
 - Command line: any of the bundled tools with your own arguments.
 

@@ -287,6 +287,20 @@ $("#stop").onclick = () => {
 
 // ── results ─────────────────────────────────────────────────────────────────
 const MIME = { png: "image/png", wav: "audio/wav", mid: "audio/midi", glb: "model/gltf-binary", txt: "text/plain", xml: "text/xml", json: "application/json" };
+// A sound archive's unpacked sequence: midi/sequences.tsv names the bank's
+// SoundFont, which sits in ../soundfonts/. Otherwise take a lone .sf2 beside it.
+function soundFontFor(name, outputs) {
+  const dir = name.slice(0, name.lastIndexOf("/") + 1), base = name.slice(dir.length);
+  const parent = dir.replace(/[^/]+\/$/, "");
+  const tsv = outputs.find((o) => o.name === `${dir}sequences.tsv`);
+  if (tsv) {
+    const row = new TextDecoder().decode(tsv.data).split("\n").map((l) => l.split("\t")).find((r) => r[0] === base);
+    const sf = row?.[1] && outputs.find((o) => o.name === `${parent}soundfonts/${row[1]}` || o.name === `${dir}${row[1]}`);
+    if (sf) return sf;
+  }
+  const near = outputs.filter((o) => /\.sf2$/i.test(o.name) && (o.name.startsWith(dir) || o.name.startsWith(`${parent}soundfonts/`)));
+  return near.length === 1 ? near[0] : null;
+}
 function showOutputs(outputs) {
   for (const o of lastOutputs) if (o.url) URL.revokeObjectURL(o.url);
   lastOutputs = outputs;
@@ -315,6 +329,20 @@ function showOutputs(outputs) {
         if (ext === "png") img.src = o.url; else { au.src = o.url; au.play(); }
       };
       li.append(p);
+    }
+    if (ext === "glb" || (ext === "mid" && soundFontFor(o.name, outputs))) {
+      const v = document.createElement("button");
+      v.className = "link";
+      v.textContent = ext === "glb" ? " view" : " play";
+      v.onclick = async () => {
+        const viewers = await import("./viewers.js");
+        if (ext === "glb") viewers.openModel(o.name.split("/").pop(), o.data);
+        else {
+          const sf = soundFontFor(o.name, outputs);
+          viewers.openSequence(o.name.split("/").pop(), o.data, sf.data, sf.name.split("/").pop());
+        }
+      };
+      li.append(v);
     }
     list.append(li);
   }

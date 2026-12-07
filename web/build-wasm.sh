@@ -265,6 +265,22 @@ EOF
 }
 
 #------------------------------------------------------------------------------
+# The model viewer and sequence player: three.js (MIT) and spessasynth
+# (Apache-2.0), bundled with esbuild into two files the page loads only when
+# one is opened. The synthesizer's AudioWorklet processor ships as it comes.
+build_vendor() {
+  local N=$BUILD/npm
+  mkdir -p "$N"
+  echo '{"private":true}' > "$N/package.json"
+  (cd "$N" && npm_config_cache="$BUILD/npm-cache" npm install -s --no-audit --no-fund --save-exact three@0.187.0 spessasynth_lib@4.4.12 esbuild@0.25.10) || { warn "vendor: npm install failed"; return 1; }
+  for v in 3d audio; do
+    cp "$WEB/wasm/vendor-$v.js" "$N/"
+    (cd "$N" && ./node_modules/.bin/esbuild "vendor-$v.js" --bundle --format=esm --minify --legal-comments=eof --log-level=warning --outfile="$DIST/vendor-$v.js") || { warn "vendor-$v: bundle failed"; return 1; }
+  done
+  cp "$N/node_modules/spessasynth_lib/dist/spessasynth_processor.min.js" "$DIST/"
+  echo "built viewers: vendor-3d.js vendor-audio.js"
+}
+
 build_site() {
   cp -R "$WEB/site/." "$DIST/"
   cp "$ROOT/logo.png" "$DIST/logo.png"
@@ -305,4 +321,5 @@ want mobipeg && build_mobipeg
 want cdecrypt && build_cdecrypt
 want quickbms && build_quickbms
 want nsz && build_python
+want vendor && build_vendor
 build_site

@@ -323,6 +323,7 @@
     <ul id="outputs"></ul>
     <img id="img-preview" alt="" hidden>
     <audio id="audio-preview" controls hidden></audio>
+    <section id="viewer" class="gm" hidden></section>
   </section>
 
   <div class="status"><span id="status-dot"></span><span id="status">Starting…</span><progress id="busy" hidden></progress><button id="stop" class="stop" hidden>■ Stop</button></div>
@@ -358,6 +359,7 @@
     <p>nintoolbox is a free, open-source toolkit for Nintendo game modding and research. It extracts, converts and rebuilds the archives, textures, 3D models, audio, text and layouts used by <strong>GameCube, Wii, Nintendo DS, 3DS, Wii U and Switch</strong> games. This page runs the same command-line tools as the desktop version (wszst, wimgt, wmdlt, wbrstm, wbrsar, wbmgt, wlayt and the rest), compiled to WebAssembly from the latest source, together with the companion tools they call: wit for Wii/GameCube discs, ndstool for DS ROMs, ctrtool and makerom for 3DS, hactool, hacBrewPack and nsz for Switch, wud2app and cdecrypt for Wii U, vgmtrans for sound archives, QuickBMS for .bms scripts, 7-Zip and mobipeg (FFmpeg with Nintendo video and audio codecs).</p>
     <h2>How it works</h2>
     <p>Everything happens on your device. Files you choose are read locally, the tools run in background workers, and results are saved straight from the page. Nothing is uploaded, and the page keeps working offline once loaded.</p>
+    <p>Results can be looked at before saving. GLB models open in a 3D viewer that plays their animations, and the songs of an unpacked sound archive (BRSAR, BFSAR, BCSAR, SDAT) play in the browser with their own SoundFont, with each MIDI channel turned on or off, soloed, paused and looped.</p>
     <h2>What it supports</h2>
     <table>
       <tr><th>Category</th><th>Examples</th></tr>
