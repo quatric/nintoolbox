@@ -74,8 +74,8 @@ function showTitle() {
   if (t.state === "busy") {
     const s = Math.floor((performance.now() - t.t0) / 1000);
     const lead = t.pct != null ? `${t.pct}%` : `⏳ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    document.title = `${lead} ${t.text} — ${t.app}`;
-  } else if (t.done && document.hidden) document.title = `${t.state === "ok" ? "✓" : "✗"} ${t.text} — ${t.app}`;
+    document.title = `${lead} ${t.text} | ${t.app}`;
+  } else if (t.done && document.hidden) document.title = `${t.state === "ok" ? "✓" : "✗"} ${t.text} | ${t.app}`;
   else document.title = t.base;
 }
 function titleStatus(text, state) {
@@ -270,7 +270,7 @@ async function run(tab) {
   running = false;
   $("#stop").hidden = true;
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  status(failed ? `${failed} of ${jobs.length} failed (${secs} s)` : `Done in ${secs} s — ${outputs.length} file${outputs.length === 1 ? "" : "s"}`, failed ? "fail" : "ok");
+  status(failed ? `${failed} of ${jobs.length} failed (${secs} s)` : `Done in ${secs} s, ${outputs.length} file${outputs.length === 1 ? "" : "s"}`, failed ? "fail" : "ok");
   showOutputs(outputs);
   newWorker(); // a clean worker for the next run
   syncFields();
@@ -359,7 +359,7 @@ async function start() {
     .map((t) => tools[t] ? t : `<span class="no" title="not available in the browser">${t}</span>`).join(", ");
   newWorker();
   status("Ready", "ok");
-  print(`nintoolbox web — ${names.length} tools loaded on demand`, "progress");
+  print(`nintoolbox web: ${names.length} tools loaded on demand`, "progress");
   syncFields();
 }
 start();

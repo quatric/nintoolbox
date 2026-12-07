@@ -2,7 +2,7 @@
 
 **1,087 formats** across six consoles, extracted, converted and rebuilt by one toolkit. Try it in your browser at **[nintoolbox.quatricsoftware.com](https://nintoolbox.quatricsoftware.com)**, nothing to install, or grab the desktop GUI and command-line tools from [Releases](https://github.com/quatric/nintoolbox/releases/latest).
 
-> **New in v2.0** — 2,332 commits since v1.2 and **4.7× the formats** (230 → 1,087): 325 archive and container types, 137 model formats to GLB, 167 texture formats, 215 audio formats with native sound-archive-to-MIDI + SoundFont conversion and a built-in WAV renderer, 185 text, layout and game-data formats. Plus the web version, new GUI tabs for every kind of conversion, and recursive unpacking that hands discs and ROMs to wit, ndstool, ctrtool and hactool automatically. See [CHANGELOG.md](CHANGELOG.md).
+> **New in v2.0:** 2,332 commits since v1.2 and **4.7× the formats** (230 → 1,087): 325 archive and container types, 137 model formats to GLB, 167 texture formats, 215 audio formats with native sound-archive-to-MIDI + SoundFont conversion and a built-in WAV renderer, 185 text, layout and game-data formats. Plus the web version, new GUI tabs for every kind of conversion, and recursive unpacking that hands discs and ROMs to wit, ndstool, ctrtool and hactool automatically. See [CHANGELOG.md](CHANGELOG.md).
 
 A fast, unified command-line toolkit to extract, modify, convert, and rebuild game archives, textures, 3D models, audio, and layouts across **GameCube, Wii, Nintendo DS, 3DS, Wii U, and Nintendo Switch**.
 
@@ -70,7 +70,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 
 | Format | Extensions | Games | Decode | Encode |
 | --- | --- | --- | --- | --- |
-| **2XL LPAK** | — | *SCORE International Baja 1000* | ✅ | ❌ |
+| **2XL LPAK** | - | *SCORE International Baja 1000* | ✅ | ❌ |
 | **3DS Camera PACK** | `.pack` | 3DS | ✅ | ✅ |
 | **49Games PAK** | `.pak` | *Summer Athletics - The Ultimate Challenge*, *Winter Sports* (49Games / Deep Silver) | ⚠️ | ❌ |
 | **`gamedata.fat` + `gamedata`** | `.bink` | *Battle of Giants: Dinosaurs Strike* | ◐ | ❌ |
@@ -85,7 +85,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **ARC / U8** | `.arc`, `.szs` | Wii / GameCube NintendoWare & EAD | ✅ | ✅ |
 | **ARC0** | `.fa` | *Yo-Kai Watch* | ✅ | ❌ |
 | **ARCV** | `.arc` | Namco / Tose Wii titles | ✅ | ✅ |
-| **Arika (INFO.DAT/GAME.DAT)** | — | DS | ✅ | ✅ |
+| **Arika (INFO.DAT/GAME.DAT)** | - | DS | ✅ | ✅ |
 | **Arika Archive** | `INFO.DAT`, `GAME.DAT`, `.arika` | Arika DS / DSi / Wii titles | ✅ | ✅ |
 | **Artefacts MAP** | `.map`, `.gam` | *Diabolik: The Original Sin*, *Boot Camp Academy*, *Jillian Michaels Fitness Ultimatum*, *Dodge Racing* | 🟡 | ❌ |
 | **Asobo BigFile** | `.drv` | *Ratatouille* | ✅ | ❌ |
@@ -102,7 +102,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **BCGRP** | `.bcgrp` | 3DS NintendoWare titles | ✅ | ✅ |
 | **BCPAK** | `.bcpak` | *Top Shot Arcade*, *Our House - Party!* | ✅ | ❌ |
 | **BEA** | `.bea`, `.nx.bea` | *WarioWare*, *Mario Party* | ✅ | ✅ |
-| **BEA (Switch 2 "SCNE")** | — | *Switch 2 Welcome Tour* | ✅ | ✅ |
+| **BEA (Switch 2 "SCNE")** | - | *Switch 2 Welcome Tour* | ✅ | ✅ |
 | **BFGRP** | `.bfgrp` | Wii U / Switch NintendoWare titles | ✅ | ✅ |
 | **BFMA** | `.bfma` | Wii U titles with a built-in manual | ✅ | ✅ |
 | **BFSHA / BNSH** | `.bfsha`, `.bnsh` | Wii U / Switch | ✅ | ❌ |
@@ -148,7 +148,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **CyberConnect2 fpack** | `.fpk` | *Naruto Shippuden: Clash of Ninja Revolution 3*, *Tatsunoko vs. Capcom* | ✅ | ❌ |
 | **DARC / BCMA** | `.darc`, `.bcma`, `.arc` | 3DS | ✅ | ✅ |
 | **DC2 DCX / DCT** | `.dcx`, `.dct` | *Jakers! Kart Racing* | ✅ | ✅ |
-| **Deadly Creatures `.wii.database`** | — | Wii | ✅ | ❌ |
+| **Deadly Creatures `.wii.database`** | - | Wii | ✅ | ❌ |
 | **DIG** | `.dig` | *Bomberman Land* | ✅ | ❌ |
 | **DKZF** | `.tpl.dkz` | *Donkey Konga*, *Donkey Konga 2*, *3* | ✅ | ❌ |
 | **Dog Island `.mpc` table pack** | `.mpc` | *Artlist Collection: The Dog Island* | ✅ | ❌ |
@@ -159,9 +159,9 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **DTLS** | `dt00`, `ls00`, `.ls` | *Super Smash Bros. 4* | ✅ | ✅ |
 | **EA DBPF package** | `.package`, `.mstex` | *MySims*, *MySims Kingdom*, *MySims Agents* | ✅ | ❌ |
 | **EFFN** | `.eff`, `.effn` | *Super Smash Bros. for 3DS / Wii U*, *Super Smash Bros. Ultimate* | ✅ | ✅ |
-| **ENV0 collision archive** | — | *Paws & Claws - Pet Resort* | ✅ | ❌ |
+| **ENV0 collision archive** | - | *Paws & Claws - Pet Resort* | ✅ | ❌ |
 | **Epic Mickey 2 `.chf` pack** | `.chf` | *Disney Epic Mickey 2* | ✅ | ❌ |
-| **Eurocom `Filelist` pack** | — | *GoldenEye 007* | ✅ | ❌ |
+| **Eurocom `Filelist` pack** | - | *GoldenEye 007* | ✅ | ❌ |
 | **F9RES** | `.res` | GameCube titles | ✅ | ✅ |
 | **Family GameShow `.piz` archive** | `.piz` | Wii | ✅ | ❌ |
 | **FAST (.fst)** | `.fst` | *Crazy Machines* | ✅ | ❌ |
@@ -183,7 +183,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **GFMPACK** | `.gfpack` | *Pokémon X/Y/ORAS* | ✅ | ❌ |
 | **GFPAK** | `.gfpak` | *Pokémon Sword / Shield*, *Legends: Arceus* | ✅ | ❌ |
 | **GFPKG** | `.gfpkg`, `.bin`, `.pak` | *Pokémon X / Y*, *Omega Ruby / Alpha Sapphire*, *Sun / Moon* | ✅ | ❌ |
-| **GGXArchiver** | — | *Radirgy Noa* | ✅ | ❌ |
+| **GGXArchiver** | - | *Radirgy Noa* | ✅ | ❌ |
 | **GGXArchiver (`GGXArchiver1.00`)** | `.ini`, `.PVR`, `.png` | *Radirgy Noa* | ✅ | ❌ |
 | **GLOB resource pack (`.glob` + `.name.glob`)** | `.glob`, `.gaftx`, `.gab`, `.gcb` | *Green Lantern: Rise of the Manhunters* | ✅ | ❌ |
 | **Goliath GS Package** | `.pkz` | *Skylanders: SuperChargers Racing*, *The Amazing Spider-Man* | ✅ | ❌ |
@@ -191,7 +191,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **h.a.n.d. FBC** | `.fbc` | *Oyako de Asobo: Miffy no Omochabako* | ✅ | ❌ |
 | **h.a.n.d. FBC bundle** | `.fbc`, `.brres`, `.tpl`, `.brasd`, `.ssb` | *Miffy no Omochabako* | ✅ | ❌ |
 | **Harmonix Ark** | `.hdr` + `_N.ark` | *AC/DC Live: Rock Band Track Pack*, *The Beatles: Rock Band* | ✅ | ❌ |
-| **Hash `PAK\0` (`!ZLS`)** | — | *Kid Adventures: Sky Captain* | ✅ | ❌ |
+| **Hash `PAK\0` (`!ZLS`)** | - | *Kid Adventures: Sky Captain* | ✅ | ❌ |
 | **Hash PAK (`!ZLS`)** | `PAK\0` magic | *Kid Adventures: Sky Captain* | ✅ | ❌ |
 | **Havok HKX (classic packfile)** | `.hkx`, `.HKX` | *Tenchu: Shadow Assassins* | ✅ | ❌ |
 | **HBDF** | `.hbdf`, `.hsdf` | *Mario Party DS* | ✅ | ❌ |
@@ -204,7 +204,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **HVP** | `.hvp` | *Aladdin Magic Racer*, *X Factor*, *Knockout Party*, *Obscure: The Aftermath* | ✅ | ❌ |
 | **Hyrule Warriors** | `.idx`, `.bin` | 3DS | ✅ | ✅ |
 | **IARC (`.iaa`)** | `.iaa`, `.wax`, `.ogg` | *Benjamin Blumchen: Törööö im Zoo* | ✅ | ❌ |
-| **IEAR** | — | DS | ✅ | ❌ |
+| **IEAR** | - | DS | ✅ | ❌ |
 | **iPck index pack** | `.bin` | Wii | ✅ | ❌ |
 | **IPK** | `.ipk` | *Just Dance*, *Rayman Origins/Legends* | ✅ | ❌ |
 | **IQIPACK** | `.pak` | NVIDIA Shield iQiyi titles | ✅ | ❌ |
@@ -226,16 +226,16 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **Luxor PPK (`.ppk`)** | `.ppk`, `.B1T` | *Luxor: Pharaoh's Challenge* | ✅ | ❌ |
 | **LZBIN** | `.bin`, `.lzbin` | *Mario Party DS* | ✅ | ✅ |
 | **Mama `.pkb` resource packs** | `.pkb` | *Cooking Mama / Babysitting Mama* | ✅ | ❌ |
-| **Mario Sports Mix `stage/*.bin`** | — | *Mario Sports Mix* | ✅ | ❌ |
+| **Mario Sports Mix `stage/*.bin`** | - | *Mario Sports Mix* | ✅ | ❌ |
 | **Marvelous `pBin` pack (`.dpt` …)** | `.dpt` | *Harvest Moon: Animal Parade* | ✅ | ❌ |
-| **Marvelous pBin / FIPAFTEX** | — | *Harvest Moon: Animal Parade* | ✅ | ❌ |
+| **Marvelous pBin / FIPAFTEX** | - | *Harvest Moon: Animal Parade* | ✅ | ❌ |
 | **MDR** | `.mdr` | *Dance Dance Revolution Mario Mix* | ✅ | ✅ |
 | **Mercury Meltdown PAQ (`.paq`)** | `.paq`, `.arc` | *Mercury Meltdown Revolution* | ✅ | ❌ |
 | **Midway `SEC ` containers** | `.bin` | *Mortal Kombat: Armageddon* | ◐ | ❌ |
 | **Midway WAD** | `.WAD` | Wii | ✅ | ❌ |
 | **MKGPDX PAC** | `.pac`, `.mkgpdx` | *Mario Kart Arcade GP DX* | ✅ | ✅ |
 | **Moki Moki `add` pack** | `.pacz`, `.tgz`, `.tpl` | Wii | ✅ | ❌ |
-| **Momotarou Dentetsu `cmps` archive** | — | *Momotarou Dentetsu 16* | ✅ | ❌ |
+| **Momotarou Dentetsu `cmps` archive** | - | *Momotarou Dentetsu 16* | ✅ | ❌ |
 | **Monster Jam BigFile (`MJ.bft`/`.bff`/`.bfd`)** | `.bff`, `.bfd`, `.mti`, `.bin` | *Monster Jam: Path of Destruction* | ✅ | ❌ |
 | **MPBIN** | `.bin` | GameCube / Wii | ✅ | ✅ |
 | **MPH SNDFILE archive** | `.arc` | *Metroid Prime Hunters* (DS) | ✅ | ❌ |
@@ -259,7 +259,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **NSO** (Switch executable) | `.nso`, `main` | Switch / Switch 2 titles, including *The Legend of Zelda: Ocarina of Time* (Switch 2) whose `main` uses ZBIC segments | ✅ | ❌ |
 | **NXARC** | `.nxarc` | Switch titles | ✅ | ✅ |
 | **Okami DAT / T** | `.dat`, `.t` | *Okami* | ✅ | ❌ |
-| **OMOM quest archive** | — | *Monster Hunter 3 tri-* | ✅ | ❌ |
+| **OMOM quest archive** | - | *Monster Hunter 3 tri-* | ✅ | ❌ |
 | **Opoona SL01 / OPKG** | `.btl`, `.bin`, `.dat` | *Opoona* | ✅ | ❌ |
 | **PACK v2** | `.pak` | *Ski and Shoot* | ✅ | ❌ |
 | **PAC (Nd Cube)** | `.bin` | *Mario Party 10*, *Animal Crossing: amiibo Festival* | ✅ | ✅ |
@@ -282,13 +282,13 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **PKI** | `.PKI` | *Bermuda Triangle: Saving the Coral*, *Ocean Commander* | ✅ | ❌ |
 | **PKZ** | `.pkz` | *Bayonetta*, *Astral Chain* | ✅ | ✅ |
 | **PlatinumGames DAT** | `.dat` | *Star Fox Zero*, *MadWorld* | ✅ | ✅ |
-| **Pokémon Battle Revolution big-endian `CRAN` NARC** | — | Wii | ✅ | ❌ |
+| **Pokémon Battle Revolution big-endian `CRAN` NARC** | - | Wii | ✅ | ❌ |
 | **PRC** | `.prc`, `.param` | *Super Smash Bros. for 3DS / Wii U*, *Super Smash Bros. Ultimate* | ✅ | ❌ |
 | **PTD** | `.ptd`, `.pdt` | *Mario Party 4-8* | ✅ | ❌ |
 | **Purr Pals RSC0 (`.rsc`)** | `.rsc` | *Purr Pals* | ✅ | ❌ |
 | **Puzzler Collection `.txz` / `.lpz`** | `.txz`, `.lpz` | Wii | ✅ | ❌ |
 | **PVOL** | `.pvol`, `.vol` | *Godzilla: Unleashed*, *Godzilla: Save the Earth* | ✅ | ✅ |
-| **Race-O-Rama `.gcn.res` resources** | — | *Cars: Race-O-Rama* | ✅ | ❌ |
+| **Race-O-Rama `.gcn.res` resources** | - | *Cars: Race-O-Rama* | ✅ | ❌ |
 | **Radical RCF** | `.rcf` | *Crash of the Titans*, *Simpsons Hit & Run* | ✅ | ❌ |
 | **Radical RCF (ATG)** | `.p3d`, `.blua`, `.rsd`, `.bik` | *file-offset* | ✅ | ❌ |
 | **RARC** | `.rarc`, `.arc` | GameCube / Wii | ✅ | ✅ |
@@ -321,7 +321,7 @@ Decode / Encode columns follow [docs/FORMATS.md](docs/FORMATS.md): ✅ supported
 | **Sega ARCB / AVLZ** | `.arc` | *Super Monkey Ball: Banana Blitz* | ✅ | ❌ |
 | **Sega URES/AMPP/GDEN/SASN** | `.urs`, `.amf`, `.gdr`, `.gdn`, `.arm` | Wii | ✅ | ❌ |
 | **SFZDAT** | `.dat` | *Star Fox Zero* | ✅ | ✅ |
-| **Shade BIN / BLN** | — | *Inazuma Eleven Strikers* | ✅ | ❌ |
+| **Shade BIN / BLN** | - | *Inazuma Eleven Strikers* | ✅ | ❌ |
 | **SHARC / SHARCFB** | `.sharc`, `.sharcfb`, `.sharcb` | Wii U / Switch / Switch 2 | ✅ | ✅ |
 | **Shark 3D `.s3d_pack` packs** | `.s3d_pack`, `.stk` | Wii | ✅ | ❌ |
 | **Shark 3D `.stk` stacks** | `.stk` | Wii | ✅ | ❌ |
@@ -406,13 +406,13 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 
 | Format | Extensions | Output | Games | Decode | Encode |
 | --- | --- | --- | --- | --- | --- |
-| **`MOEG` geometry** | — | — | DS | ✅ | ❌ |
+| **`MOEG` geometry** | - | - | DS | ✅ | ❌ |
 | **ADJB** | `.adjb` | **TXT manifest** | *Super Smash Bros. Ultimate* | ✅ | ❌ |
 | **Alchemy IGZ** | `.igz` | **GLB** | *Madagascar: Escape 2 Africa* | ✅ | ❌ |
-| **Alchemy IGZ (Madagascar 2)** | — | — | *Madagascar: Escape 2 Africa* | ✅ | ❌ |
+| **Alchemy IGZ (Madagascar 2)** | - | - | *Madagascar: Escape 2 Africa* | ✅ | ❌ |
 | **Athletics-engine ANM** | `.ANM` | *(text dump)* | *International Athletics* | ✅ | ❌ |
-| **Batman B&B `.fmsb` level objects** | `.fmsb` | — | *Batman: The Brave and the Bold* | ✅ | ❌ |
-| **BCAB collision chunk list** | — | — | *Paws & Claws - Pet Resort* | ✅ | ❌ |
+| **Batman B&B `.fmsb` level objects** | `.fmsb` | - | *Batman: The Brave and the Bold* | ✅ | ❌ |
+| **BCAB collision chunk list** | - | - | *Paws & Claws - Pet Resort* | ✅ | ❌ |
 | **BCH** | `.bch` | **GLB** | 3DS | ✅ | ✅ |
 | **BCMDL / CGFX** | `.bcmdl`, `.cgfx` | **GLB** | 3DS | ✅ | ✅ |
 | **BCRES** | `.bcres` | **GLB** | 3DS | ✅ | ✅ |
@@ -420,7 +420,7 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **BFSKA (standalone FSKA)** | `.bfska` | **GLB** (clip bound to the first `.bfres` / `.bfres.zs` in the same folder) | Wii U / Switch (*BOTW*, *TOTK*); bare-file layout unverified | ✅ | ❌ |
 | **BMD** | `.bmd`, `.bdhc` | **GLB** | DS | ✅ | ✅ |
 | **BNFM** | `.bnfm` | **GLB** | *Mario Party 10*, *Animal Crossing: amiibo Festival* | ✅ | ✅ |
-| **Call of Duty WaW `.xgm` / `.sgm` geometry stream** | `.xgm`, `.sgm`, `.ff` | — | *Call of Duty: World at War* | ✅ | ❌ |
+| **Call of Duty WaW `.xgm` / `.sgm` geometry stream** | `.xgm`, `.sgm`, `.ff` | - | *Call of Duty: World at War* | ✅ | ❌ |
 | **CAMELOT-MDLR** | `.mdlr`, `.col` | *(text dump)* | *Golden Sun: Dark Dawn* | ✅ | ❌ |
 | **CAPCOM-MODS** | `.mods` | *(text dump)* | *Ghost Trick: Phantom Detective* | ✅ | ❌ |
 | **Capcom MT Framework Wii animation SRT table** | `.astl` | *(text dump)* | Capcom MT Framework Wii titles | ✅ | ❌ |
@@ -428,8 +428,8 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **Capcom MT Framework Wii effect sprite animation** | `.ean` | *(text dump)* | Capcom MT Framework Wii titles | ✅ | ❌ |
 | **Capcom MT Framework Wii model** | `.rmd` | **GLB** | Capcom MT Framework Wii titles | ✅ | ❌ |
 | **Capcom MT Framework Wii motion bank** | `.lmt` | *(text dump)* | Capcom MT Framework Wii titles | ✅ | ❌ |
-| **Cars GCT / GCG** | `.arc`, `.gct`, `.gcg`, `.gcm` | — | *Disney-Pixar Cars* | ✅ | ◐ |
-| **CLMP model** | `.gpl`, `.tpl`, `.obj`, `.txd` | — | *Manhunt 2*, *Manhunt 2 world and model geometry* | ✅ | ❌ |
+| **Cars GCT / GCG** | `.arc`, `.gct`, `.gcg`, `.gcm` | - | *Disney-Pixar Cars* | ✅ | ◐ |
+| **CLMP model** | `.gpl`, `.tpl`, `.obj`, `.txd` | - | *Manhunt 2*, *Manhunt 2 world and model geometry* | ✅ | ❌ |
 | **CSB** | `.csb` | **GLB** | *Paper Mario: The Thousand-Year Door*, *The Origami King*, *Color Splash* | ✅ | ✅ |
 | **CTB** | `.ctb` | *(text dump)* | *Paper Mario: The Thousand-Year Door*, *The Origami King*, *Color Splash* | ✅ | ❌ |
 | **DC2 model** | `.dcm` | **GLB** | *Speed 2* | ✅ | ❌ |
@@ -438,8 +438,8 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **FEDSKEL** | `.fedskel` | **GLB** | *Metroid Prime: Federation Force*, *Luigi's Mansion: Dark Moon*, *Luigi's Mansion 3* | ✅ | ❌ |
 | **FLCG collision** | `.GCL` | *(text dump)* | *No More Heroes* | ✅ | ❌ |
 | **G1M** | `.g1m` | **GLB** | *Hyrule Warriors Legends*, *Fire Emblem Warriors* | ✅ | ❌ |
-| **G4PKM** | `.g4pkm` | — | Unidentified | ✅ | ❌ |
-| **Gamebryo 20.3.0.9 `.nif` (classic geometry)** | `.nif`, `.tga`, `.kf`, `.kfm` | — | *Monster Mayhem: Build and Battle*, *Dance on Broadway* | ✅ | ❌ |
+| **G4PKM** | `.g4pkm` | - | Unidentified | ✅ | ❌ |
+| **Gamebryo 20.3.0.9 `.nif` (classic geometry)** | `.nif`, `.tga`, `.kf`, `.kfm` | - | *Monster Mayhem: Build and Battle*, *Dance on Broadway* | ✅ | ❌ |
 | **GAN2 animation** | `.GA2` | *(text dump)* | *No More Heroes* | ✅ | ❌ |
 | **GF1MOT** | `.gf1mot` | *(text dump)* | *Pokémon X / Y*, *Omega Ruby / Alpha Sapphire* | ✅ | ❌ |
 | **GFBANM** | `.gfbanm` | *(identification only)* | *Pokémon Sword / Shield*, *Legends: Arceus* | ✅ | ❌ |
@@ -448,14 +448,14 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **GFMOT** | `.gfmot` | *(text dump)* | *Pokémon X / Y*, *Sun / Moon* | ✅ | ❌ |
 | **GLG / RLG** | `.glg`, `.rlg` | **GLB** | *Super Mario Strikers*, *Mario Strikers Charged* | ✅ | ✅ |
 | **GMF2 model** | `.gm2`, `.gmf2` | *(text dump)* | *No More Heroes* | ✅ | ❌ |
-| **Granny 2 `.gr2` (big-endian)** | `.gr2`, `.glb` | — | *Paws & Claws: Pet Vet* | ✅ | ❌ |
+| **Granny 2 `.gr2` (big-endian)** | `.gr2`, `.glb` | - | *Paws & Claws: Pet Vet* | ✅ | ❌ |
 | **HSD** | `.dat` | **GLB** | GameCube | ✅ | ✅ |
 | **HSF** | `.hsf` | **GLB** | GameCube / Wii | ✅ | ✅ |
-| **HXCB** | `.Hvc` | — | *Rune Factory: Frontier* | ✅ | ❌ |
-| **HXHB** | `.Hvh` | — | *Rune Factory: Frontier* | ✅ | ❌ |
-| **HXTP** | `.Hmt` | — | *Rune Factory: Frontier* | ✅ | ❌ |
-| **Igor `.ggm` model** | `.ggm`, `.xga` | — | Wii | ✅ | ❌ |
-| **Igor `.nav` navigation mesh** | `.nav`, `.nad` | — | Wii | ✅ | ❌ |
+| **HXCB** | `.Hvc` | - | *Rune Factory: Frontier* | ✅ | ❌ |
+| **HXHB** | `.Hvh` | - | *Rune Factory: Frontier* | ✅ | ❌ |
+| **HXTP** | `.Hmt` | - | *Rune Factory: Frontier* | ✅ | ❌ |
+| **Igor `.ggm` model** | `.ggm`, `.xga` | - | Wii | ✅ | ❌ |
+| **Igor `.nav` navigation mesh** | `.nav`, `.nad` | - | Wii | ✅ | ❌ |
 | **Imagine camera path** | `.cam` | *(text dump)* | *Party Babyz* | ✅ | ❌ |
 | **Imagine WA2 skeletal animation** | `.wa2` | *(text dump)* | *Beastly* | ✅ | ❌ |
 | **Imagine WSN scene mesh** | `.wsn` | *(text dump)* | *Beastly*, *Party Babyz* | ✅ | ❌ |
@@ -464,16 +464,16 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **J3D BMD** | `.bmd` | **GLB** | *The Legend of Zelda: The Wind Waker*, *Twilight Princess*, *Super Mario Sunshine* | ✅ | ✅ |
 | **J3D BPK / BTP** | `.bpk`, `.btp` | *(text dump)* | GameCube / Wii | ✅ | ❌ |
 | **Konami ZMB** | `.zmb` | **OBJ** | *Dance Dance Revolution: Winx Club* | ✅ | ⛔ |
-| **Krome `.mdl` / `.mdg`** | `.mdl`, `.mdg`, `.tex` | — | *Star Wars: The Force Unleashed* | ✅ | ❌ |
-| **LMD** | `.lmd` | — | Unidentified | ✅ | ❌ |
+| **Krome `.mdl` / `.mdg`** | `.mdl`, `.mdg`, `.tex` | - | *Star Wars: The Force Unleashed* | ✅ | ❌ |
+| **LMD** | `.lmd` | - | Unidentified | ✅ | ❌ |
 | **MBN** | `.mbn` | **GLB** | 3DS titles with `.bch` scenes | ✅ | ❌ |
-| **MCPK (mesh codec package), container only** | `.baatarc` | — | *The Legend of Zelda: Ocarina of Time*, *The payload is not decoded:* | ✅ | ❌ |
+| **MCPK (mesh codec package), container only** | `.baatarc` | - | *The Legend of Zelda: Ocarina of Time*, *The payload is not decoded:* | ✅ | ❌ |
 | **MDL0 / BRRES** | `.mdl0`, `.brres` | **GLB** | Wii | ✅ | ✅ |
 | **Midway PHA** | `.pha`, `.anm` | *(text dump)* | Wii | ✅ | ❌ |
-| **Midway PHM** | `.phm` | — | Wii | ✅ | ❌ |
-| **Mini Ninjas `.gms` scene geometry** | `.gms` | — | Wii | ✅ | ❌ |
-| **Mini Ninjas `.MAT` material library** | `.MAT`, `.TEX` | — | Wii | ✅ | ❌ |
-| **Mini Ninjas `.prp` property stream** | `.prp` | — | Wii | ✅ | ❌ |
+| **Midway PHM** | `.phm` | - | Wii | ✅ | ❌ |
+| **Mini Ninjas `.gms` scene geometry** | `.gms` | - | Wii | ✅ | ❌ |
+| **Mini Ninjas `.MAT` material library** | `.MAT`, `.TEX` | - | Wii | ✅ | ❌ |
+| **Mini Ninjas `.prp` property stream** | `.prp` | - | Wii | ✅ | ❌ |
 | **MOD** | `.mod` | **GLB** | Wii | ✅ | ✅ |
 | **MPH Model** | `_Model.bin` (+ `_Tex.bin`) | **GLB** | *Metroid Prime Hunters* (DS; textures written as PNG) | ✅ | ❌ |
 | **MPR CMDL / SMDL / WMDL** | `.cmdl`, `.smdl`, `.wmdl` | **GLB** | *Metroid Prime Remastered*, *DKCTF* | ✅ | ❌ |
@@ -481,7 +481,7 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **MSH (PMsh)** | `.msh` | **GLB** | Wii | ✅ | ✅ |
 | **MTMOD** | `.mod` | **GLB** | *Resident Evil / Monster Hunter* | ✅ | ❌ |
 | **Ninja motion** | `.njm` | *(text dump)* | *Radirgy Noa*, *Illvelo* | ✅ | ❌ |
-| **Ninja NJCM** | — | **GLB** | *Chaos Field*, *Karous* | ✅ | ❌ |
+| **Ninja NJCM** | - | **GLB** | *Chaos Field*, *Karous* | ✅ | ❌ |
 | **NSBMD** | `.nsbmd`, `.bmd` | **GLB** | DS | ✅ | ✅ |
 | **NUANMB** | `.nuanmb` | *(text dump)* | *Super Smash Bros. Ultimate* | ✅ | ❌ |
 | **NUD** | `.nud` | **GLB** | *Super Smash Bros. 4*, *Pokkén Tournament* | ✅ | ✅ |
@@ -496,39 +496,39 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **NUSKTB** | `.nusktb` | *(text dump)* | *Super Smash Bros. Ultimate* | ✅ | ❌ |
 | **OCN** | `.dat` | **GLB** | Wii | ✅ | ❌ |
 | **Opoona ATB** | `.atb` | **OBJ** | *Opoona* | ✅ | ❌ |
-| **Opoona collision mesh (.atb)** | — | — | Wii | ✅ | ❌ |
+| **Opoona collision mesh (.atb)** | - | - | Wii | ✅ | ❌ |
 | **Opoona MAP** | `.map` | **GLB** | *Opoona* | ✅ | ❌ |
 | **Opoona MDL** | `.mdl` | **GLB** | *Opoona* | ✅ | ❌ |
-| **Opoona model (.mdl)** | — | — | Wii | ✅ | ❌ |
+| **Opoona model (.mdl)** | - | - | Wii | ✅ | ❌ |
 | **Opoona MOT** | `.mot` | *(text dump)* | *Opoona* | ✅ | ❌ |
 | **Pangya PET / MPET** | `.pet`, `.mpet` | *(text dump)* | *Super Swing Golf* | ✅ | ❌ |
-| **PCS** | — | *(text dump)* | *Soma Bringer* | ✅ | ❌ |
+| **PCS** | - | *(text dump)* | *Soma Bringer* | ✅ | ❌ |
 | **PERS** | `.pers` | *(raw payload)* | N64 | ✅ | ❌ |
-| **Petz DPGZ track** | — | *(text dump)* | *Petz Sports* | ✅ | ❌ |
-| **Petz MACT table** | — | *(text dump)* | *Petz Sports* | ✅ | ❌ |
-| **Phive static compound (.bphsc)** | `.bphsh` | — | *Mario Kart World* | ✅ | ❌ |
-| **Pikmin 1 `.mod`** | `.mod`, `.glb` | — | *Pikmin* | ✅ | ❌ |
+| **Petz DPGZ track** | - | *(text dump)* | *Petz Sports* | ✅ | ❌ |
+| **Petz MACT table** | - | *(text dump)* | *Petz Sports* | ✅ | ❌ |
+| **Phive static compound (.bphsc)** | `.bphsh` | - | *Mario Kart World* | ✅ | ❌ |
+| **Pikmin 1 `.mod`** | `.mod`, `.glb` | - | *Pikmin* | ✅ | ❌ |
 | **PMSH (phx)** | `.pmsh` + `.pmsh.gbuf` (from PARC) | **GLB** | *Kirby Air Riders* | ✅ | ❌ |
 | **PANM (phx)** | `.panm` (from PARC) | **GLB** (skeleton + animation), property channels JSON | *Kirby Air Riders* | ✅ | ❌ |
 | **engine_bin (phx)** | `startup.dat`, `Bin/config.bin` | **JSON** / Prism data | *Kirby Air Riders* | ✅ | ❌ |
 | **Phive collision** | `.bphsh`, `.bphsc` | **OBJ** (+ material JSON; water grids as 16-bit PNG) | *Splatoon 3*, *Mario Kart World* | ✅ | ❌ |
 | **RenderWare clump (DFF/RWS)** | `.dff`, `.rws` | **OBJ** | Wii titles | ✅ | ❌ |
-| **Rockstar Leeds COL** | `.obj` | — | *Manhunt 2* | ✅ | ❌ |
-| **Rockstar Leeds INST** | `.inst` | — | *Manhunt 2* | ✅ | ❌ |
+| **Rockstar Leeds COL** | `.obj` | - | *Manhunt 2* | ✅ | ❌ |
+| **Rockstar Leeds INST** | `.inst` | - | *Manhunt 2* | ✅ | ❌ |
 | **SANIM** | `.sanim` | *(text dump)* | *Super Mario Strikers* | ✅ | ❌ |
-| **Scribblenauts vector mesh** | — | *(text dump)* | *Scribblenauts Unlimited* | ✅ | ❌ |
+| **Scribblenauts vector mesh** | - | *(text dump)* | *Scribblenauts Unlimited* | ✅ | ❌ |
 | **Sega Ninja chunk model** | `.nj`, `.njm` | **OBJ** | *Radirgy Noa*, *Illvelo* | ✅ | ❌ |
-| **Sega Ninja chunk model (`MCJN`)** | `.nj`, `.png`, `.pvr`, `.njm` | — | *Radirgy Noa*, *Illvelo* | ✅ | ❌ |
-| **Sega Ninja-GC model `.gno`** | `.gno` | — | *Super Monkey Ball: Banana Blitz*, *Ghost Squad* | ✅ | ❌ |
-| **Spectrobes `.HIT` collision** | `.HIT` | — | *Spectrobes: Origins* | ✅ | ❌ |
-| **TARB (tera terrain)** | `.hght`, `.mate`, `.norm` | — | *Mario Kart World*, *The Legend of Zelda: Ocarina of Time*, *Tears of the Kingdom* | ✅ | ❌ |
-| **Toshi terrain** | — | — | *Nickelodeon Barnyard* | ✅ | ❌ |
-| **TSCB (MKW)** | — | — | Switch 2 | ✅ | ❌ |
+| **Sega Ninja chunk model (`MCJN`)** | `.nj`, `.png`, `.pvr`, `.njm` | - | *Radirgy Noa*, *Illvelo* | ✅ | ❌ |
+| **Sega Ninja-GC model `.gno`** | `.gno` | - | *Super Monkey Ball: Banana Blitz*, *Ghost Squad* | ✅ | ❌ |
+| **Spectrobes `.HIT` collision** | `.HIT` | - | *Spectrobes: Origins* | ✅ | ❌ |
+| **TARB (tera terrain)** | `.hght`, `.mate`, `.norm` | - | *Mario Kart World*, *The Legend of Zelda: Ocarina of Time*, *Tears of the Kingdom* | ✅ | ❌ |
+| **Toshi terrain** | - | - | *Nickelodeon Barnyard* | ✅ | ❌ |
+| **TSCB (MKW)** | - | - | Switch 2 | ✅ | ❌ |
 | **TTMODEL** | `.model` | **GLB** | *LEGO Star Wars: The Skywalker Saga* | ✅ | ❌ |
 | **Ubisoft BAN** | `.BAN` | *(text dump)* | Wii | ✅ | ❌ |
 | **Ubisoft Imagine WIZ model** | `.wiz` | **OBJ** | *Beastly*, *Babyz* | ✅ | ❌ |
 | **Ubisoft SERZ geometry** | `.GeoWii` | **OBJ** | Wii | ✅ | ❌ |
-| **Voxler `.mesh.bin`** | — | — | *Let's Sing*, *The Voice*, "UV00", u32 count, count * | ✅ | ❌ |
+| **Voxler `.mesh.bin`** | - | - | *Let's Sing*, *The Voice*, "UV00", u32 count, count * | ✅ | ❌ |
 | **WMB** | `.wmb` | **GLB** | *Star Fox Zero* | ✅ | ❌ |
 | **SEGA GRO3** | `.gro3` | **OBJ** | *Sakura Wars: So Long, My Love* | ✅ | ❌ |
 | **SEGA HMOT** | `.hmot` | **JSON** | *Sakura Wars: So Long, My Love* | 🟡 | ❌ |
@@ -570,19 +570,19 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **Avalanche DBL** | `.dbl`, `.mdb` | *Disney's Bolt* | ✅ | ✅ |
 | **BCFNT / BFFNT / BRFNT** | `.bcfnt`, `.bffnt`, `.brfnt` | 3DS / Wii U / Wii / Switch / Switch 2 | ✅ | 🟡 |
 | **Bee Movie `.Wiitex` texture** | `.Wiitex` | Wii | ✅ | ◐ |
-| **BFFNT (Switch 2)** | — | *Mario Kart World* | ✅ | ❌ |
+| **BFFNT (Switch 2)** | - | *Mario Kart World* | ✅ | ❌ |
 | **BFTTF / BFOTF** | `.bfttf`, `.bfotf` | Wii U / Switch / Switch 2 | ✅ | ✅ |
 | **BGC image table** | `.bgc` | *Happy Neuron Academy* | ✅ | ❌ |
-| **BGP** | — | *Soma Bringer* | ✅ | ❌ |
+| **BGP** | - | *Soma Bringer* | ✅ | ❌ |
 | **BGST3** | `.bgst3` | *Kirby's Epic Yarn* | ✅ | ◐ |
 | **Bionicle Heroes `.CTX` texture** | `.CTX`, `.ctx` | Wii | ✅ | ✅ |
 | **Budokai Tenkaichi 2 `.dbt` texture bundle** | `.dbt` | Wii | ✅ | ◐ |
 | **Capcom `.apx` images** | `.apx` | *Zack & Wiki* | ◐ | ◐ |
-| **Capcom `MTHP` still backgrounds** | — | *Resident Evil Archives: Resident Evil Zero* | ◐ | ❌ |
+| **Capcom `MTHP` still backgrounds** | - | *Resident Evil Archives: Resident Evil Zero* | ◐ | ❌ |
 | **DC2 font cache** | `.dcf` | *Speed 2* | ✅ | ❌ |
 | **EA FntG** | `.gfn` | Wii | ✅ | ❌ |
 | **EA SHPG** | `.gsh` | Wii | ✅ | ✅ |
-| **EA TXG** | — | *Tiger Woods PGA Tour* | ✅ | ◐ |
+| **EA TXG** | - | *Tiger Woods PGA Tour* | ✅ | ◐ |
 | **Earth Seeker `.pix` texture wrapper** | `.pix`, `.rsam`, `.fon`, `.divc` | Wii | ✅ | ✅ |
 | **Exient TWI** | `.twi` | *Need for Speed: Hot Pursuit* | ❌ | ✅ |
 | **Famicom Wars VS `.btf` texture bundle** | `.btf` | Wii | ✅ | ◐ |
@@ -616,8 +616,8 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **Midway FNT** | `.fnt`, `.tim` | Wii | ✅ | ❌ |
 | **Midway SPR** | `.spr` | Wii | ✅ | ❌ |
 | **Midway TIM** | `.tim` | Wii | ✅ | ◐ |
-| **Momotarou Dentetsu 2010 font sheet** | — | *Momotarou Dentetsu 2010*, *Momotarou Dentetsu 16* | ✅ | ❌ |
-| **Momotarou Dentetsu 2010 font sheet (`font.bin`, `font2.bin`, `kantei.bin`)** | — | *Momotarou Dentetsu 2010*, *Momotarou Dentetsu 16* | ✅ | ❌ |
+| **Momotarou Dentetsu 2010 font sheet** | - | *Momotarou Dentetsu 2010*, *Momotarou Dentetsu 16* | ✅ | ❌ |
+| **Momotarou Dentetsu 2010 font sheet (`font.bin`, `font2.bin`, `kantei.bin`)** | - | *Momotarou Dentetsu 2010*, *Momotarou Dentetsu 16* | ✅ | ❌ |
 | **Muramasa FTX / NMS** | `.ftx`, `.nms` | *Muramasa: The Demon Blade* | ✅ | ❌ |
 | **Game Freak NTBG** | `.5bg` | *Looksley's Line Up* | ✅ | ❌ |
 | **Namco Tales texture set (`.txm` + `.txv`)** | `.txm`, `.txv` | *Tales of Graces* | ✅ | ◐ |
@@ -627,14 +627,14 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **Nicktoons MLB BCT (`.bct`)** | `.bct` | *Nickelodeon Nicktoons MLB* | ✅ | ✅ |
 | **Nippon Ichi IMY** | `.imy` | *Phantom Brave: We Meet Again* | ✅ | ◐ |
 | **NW4R intermediate texture** | `.rtex` | *Der Gesundheitscoach* | ✅ | ✅ |
-| **OBP** | — | *Soma Bringer* | ✅ | ❌ |
-| **OIBB object pack** | — | *Doctor Fizzwizzle's Animal Rescue* | ✅ | ✅ |
-| **Opoona textures (.tpl)** | — | Wii | ✅ | ✅ |
+| **OBP** | - | *Soma Bringer* | ✅ | ❌ |
+| **OIBB object pack** | - | *Doctor Fizzwizzle's Animal Rescue* | ✅ | ✅ |
+| **Opoona textures (.tpl)** | - | Wii | ✅ | ✅ |
 | **Opoona TPL** | `.tpl` | *Opoona* | ✅ | ❌ |
 | **Pangya GSR** | `.gsr` | *Super Swing Golf* | ✅ | ❌ |
 | **Paon .d4** | `.d4` | *Donkey Kong: Barrel Blast* | ✅ | ✅ |
 | **Pet Vet `.wii` textures** | `.wii`, `.wii1`, `.png`, `.gr2` | *Paws & Claws: Pet Vet* | ✅ | ◐ |
-| **Petz TEXL** | — | *Cranium Kabookii* | ✅ | ◐ |
+| **Petz TEXL** | - | *Cranium Kabookii* | ✅ | ◐ |
 | **Petz TTPL** | `.ozzy`, `...txl` | *Petz Sports*, *Petz Dogz/Horsez/Catz* | ✅ | ◐ |
 | **Pikmin 1 `.txe`** | `.txe`, `.bti` | *Pikmin* | ✅ | ✅ |
 | **Pixel Ent. texture (`.pte`/`.pfi`)** | `.pte`, `.pfi`, `.pso`, `.pmt` | *Barbie Horse Adventures* | ✅ | ✅ |
@@ -651,11 +651,11 @@ Exercised by `t_container_roundtrip()` in `tests/regress.sh`.
 | **Rubik's Puzzle World `.etx` texture** | `.etx` | *Rubik's Puzzle World* | ✅ | ✅ |
 | **Sakura Wars HTX** | `.htx` | *Sakura Wars: So Long, My Love* | ✅ | ❌ |
 | **Scaleform GFx / Flash CWS** | `.gfx` | *Epic Mickey* | ✅ | ❌ |
-| **SCB / IMB / PLB** | — | DS | ✅ | ❌ |
-| **Sega GTS texture set** | — | *Ghost Squad* | ✅ | ◐ |
+| **SCB / IMB / PLB** | - | DS | ✅ | ❌ |
+| **Sega GTS texture set** | - | *Ghost Squad* | ✅ | ◐ |
 | **Sega GVR** | `.gvr`, `.gvp` | *Sonic and the Secret Rings*, 259 files, * | ✅ | ◐ |
 | **Sega-style PVR (`XIBG`/`TRVP`) texture** | `.pvr` | *Radirgy Noa*, *Illvelo* | ✅ | ◐ |
-| **Sega-style PVR texture** | — | *Radirgy Noa*, *Illvelo* | ✅ | ◐ |
+| **Sega-style PVR texture** | - | *Radirgy Noa*, *Illvelo* | ✅ | ◐ |
 | **SERZ texture groups** | `.TgWii` | Wii | ✅ | ❌ |
 | **Sonic TXAG TXD** | `.txd` | *Sonic and the Black Knight* | ✅ | ❌ |
 | **Starbreeze MOS texture set (`.xtc`)** | `.xtc` | *Enclave: Shadows of Twilight* | ✅ | ✅ |
@@ -729,7 +729,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 
 | Format | Extensions | Games | Decode | Encode |
 | --- | --- | --- | --- | --- |
-| **49Games WSBL** | — | *Summer Athletics* | ✅ | ❌ |
+| **49Games WSBL** | - | *Summer Athletics* | ✅ | ❌ |
 | **`.mus` DSP-ADPCM chunks (Build-A-Bear / Alien Syndrome / Despicable Me engine)** | `.mus` | Wii | ✅ | ❌ |
 | **`sedl` / `smdl` (Procyon DSE sequences)** | `.sed`, `.smd` | DS | ✅ | ❌ |
 | **`swdl` (Procyon DSE sound bank)** | `.swd`, `.sed` | DS | ✅ | ❌ |
@@ -742,20 +742,20 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **AIFF / AIFF-C PCM (`.aif`)** | `.aif` | *All Star Cheerleader 2*, *Blob* | ✅ | ❌ |
 | **Aladin Magic Racer `.wsi`** | `.wsi` | Wii | ✅ | ❌ |
 | **Alfa System STS** | `.sts` | *Castle of Shikigami III* | ✅ | ❌ |
-| **AMTA 5.0** | — | *Mario Kart World* | ✅ | ❌ |
+| **AMTA 5.0** | - | *Mario Kart World* | ✅ | ❌ |
 | **Aqua Panic! `common/*.eng`/`.fre` (RKET) DSP sound bank** | `.fre` | Wii | ✅ | ❌ |
 | **Are You Smarter than a 5th Grader `.bob`** | `.bob` | Wii | ✅ | ❌ |
 | **Asobo VAI** | `.vai` | GameCube | ✅ | ❌ |
 | **Asura SFX / RedSpark** | `.sfx`, `.rsd` | *Sniper Elite*, *MadWorld* | ✅ | ❌ |
 | **Baroque `.snt` + `.snd`** | `.snt`, `.snd` | Wii | ✅ | ❌ |
 | **BARS** | `.bars` | Wii U / Switch / Switch 2 | ✅ | ❌ |
-| **BARS (Switch 2)** | — | Switch 2 | ✅ | ❌ |
+| **BARS (Switch 2)** | - | Switch 2 | ✅ | ❌ |
 | **Bass Fishing `.u8c` text / Backyard Sports `.bank` sound bank** | `.u8c`, `.bank`, `.wav` | Wii | ✅ | ❌ |
-| **BCBNK** | — | 3DS | ✅ | ❌ |
+| **BCBNK** | - | 3DS | ✅ | ❌ |
 | **BCSAR / BCWAR / BCWAV** | `.bcsar`, `.bcwar`, `.bcwav` | 3DS | ✅ | ✅ |
-| **BCWSD** | — | 3DS | ✅ | ❌ |
+| **BCWSD** | - | 3DS | ✅ | ❌ |
 | **BFSAR / BFWAR / BFWAV** | `.bfsar`, `.bfwar`, `.bfwav` | Wii U / Switch | ✅ | ✅ |
-| **Blazing Angels `_*.bnk` stereo DSP** | — | *Blazing Angels: Squadrons of WWII* | ✅ | ❌ |
+| **Blazing Angels `_*.bnk` stereo DSP** | - | *Blazing Angels: Squadrons of WWII* | ✅ | ❌ |
 | **BRSAR / RBNK / RWAV** | `.brsar`, `.rbnk`, `.rwav` | Wii | ✅ | ✅ |
 | **BRSTM / BCSTM / BFSTM** | `.brstm`, `.bcstm`, `.bfstm` | Wii / 3DS / Wii U / Switch | ✅ | ✅ |
 | **Bully: Scholarship Edition `.SEA` sound bank** | `.SEA` | Wii | ✅ | ❌ |
@@ -767,7 +767,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Capcom SRT + SSD** | `.srt`, `.ssd` | *Monster Hunter Tri* | ✅ | ❌ |
 | **Cauldron STR** | `.str` | GameCube | ✅ | ❌ |
 | **Codemasters `iSWS` stream (`.was`)** | `.was` | *Dirt 2* | ✅ | ❌ |
-| **Compiled asset `ASSETS/<id>` (SND, BMP)** | — | *We Wish You a Merry Christmas* | ✅ | ❌ |
+| **Compiled asset `ASSETS/<id>` (SND, BMP)** | - | *We Wish You a Merry Christmas* | ✅ | ❌ |
 | **Cosmic Family `.snh` + `streams.sns`** | `.snh`, `.mrq`, `.ana`, `.anf` | *Cosmic Family*, */voices/<lang>/* | ✅ | ❌ |
 | **CRI `.ahx` / ADX audio** | `.ahx`, `.wav` | DS | ✅ | ❌ |
 | **CRI AAX** | `.aax` | *Mario & Sonic at the London 2012 Olympic Games* | ✅ | ❌ |
@@ -775,37 +775,37 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **CRI AIX** | `.aix` | *Sonic Unleashed*, *Metroid: Other M* | ✅ | ❌ |
 | **CRI Atom cue-sheet bank `.csb`** | `.csb` | *Pandora's Tower*, *Ghost Squad* | ✅ | ❌ |
 | **CRI HCA audio `.hca`** | `.hca`, `.awb`, `.cpk` | *Power Rangers Samurai* | ✅ | ❌ |
-| **CS12 sound container** | — | *Emergency Heroes* | ✅ | ❌ |
+| **CS12 sound container** | - | *Emergency Heroes* | ✅ | ❌ |
 | **Dance Sensation `.lcm`** | `.lcm`, `.AMF` | *inferred* | ✅ | ❌ |
 | **Data East `.jpi` + `.jps`** | `.jpi`, `.jps` | *Data East Arcade Classics*, *assumed* | ✅ | ❌ |
-| **Despicable Me `Sounds/*.str` stereo DSP** | — | *Despicable Me: The Game*, *the sample rate is not stored and 32 kHz is assumed* | ✅ | ❌ |
+| **Despicable Me `Sounds/*.str` stereo DSP** | - | *Despicable Me: The Game*, *the sample rate is not stored and 32 kHz is assumed* | ✅ | ❌ |
 | **Destroy All Humans! `.vbk` + `.vbi` sound bank** | `.vbk`, `.vbi` | Wii | ✅ | ❌ |
 | **Disney Think Fast `.MIB` music** | `.MIB` | Wii | ✅ | ❌ |
 | **Disney Think Fast speech pack (`.spb`)** | `.spb`, `.wav` | Wii | ✅ | ❌ |
 | **DLS** | `.dls` | *Ninjabread Man*, *Monster Trux Arenas*, *Kidz Sports*, *Rig Racer 2* | ✅ | ❌ |
 | **DSP `.asf` container** | `.asf` | *Brunswick Pro Bowling*, *Celebrity Sports Showdown* | ✅ | ❌ |
 | **DSP container ASF** | `.asf` | *Brunswick Pro Bowling*, *Celebrity Sports Showdown* | ✅ | ❌ |
-| **EA AEMS (`S10S`) EA-XAS stream** | — | *FaceBreaker K.O. Party* | ✅ | ❌ |
+| **EA AEMS (`S10S`) EA-XAS stream** | - | *FaceBreaker K.O. Party* | ✅ | ❌ |
 | **EA BNKb** | `.abk`, `.bnk` | *Tiger Woods PGA Tour*, *Madden NFL 10* | ✅ | ❌ |
 | **EA multi-track `.mus` (EA-XAS)** | `.mus`, `.aems` | *FaceBreaker K.O. Party* | ✅ | ❌ |
 | **EA pathfinder `.mus` (Spore Hero, EA-XAS)** | `.mus` | *Spore Hero* | ✅ | ❌ |
 | **EA PathFinder MUS** | `.mus` | *The Godfather: Blackhand Edition*, *EA Sports Active* | ✅ | ❌ |
 | **EA pathfinder overlay `.mus` (Spore Hero EALayer3)** | `.mus` | *Spore Hero*, */ovl_* | ✅ | ❌ |
-| **EA SBR/SBS sound banks (EAAC XAS)** | — | *Grand Slam Tennis* | ✅ | ❌ |
+| **EA SBR/SBS sound banks (EAAC XAS)** | - | *Grand Slam Tennis* | ✅ | ❌ |
 | **EA SCHl** | `.ngc`, `.str` | *Tiger Woods PGA Tour 12* | ✅ | ❌ |
 | **EA SCHl EALayer3** | `.ast` | *Celebrity Sports Showdown* | ✅ | ❌ |
 | **EA SCHl EA-XA** | `.exa` | *The Godfather: Blackhand Edition* | ✅ | ❌ |
 | **EA SCHl NGC** | `.ngc`, `.fcd`, `.ast` | *Tiger Woods PGA Tour*, *NBA Live 08*, *Madden NFL 10* | ✅ | ❌ |
 | **EA SNR EALayer3 stream (`.snr`)** | `.snr`, `.mp3`, `.mus` | *FaceBreaker K.O. Party* | ✅ | ❌ |
 | **EID** | `.eid` | *I Spy Spooky Mansion* | ✅ | ❌ |
-| **Eurocom MUSX** | — | *Dead Space: Extraction*, *The Mummy: Tomb of the Dragon Emperor* | ✅ | ❌ |
-| **Eurocom MUSX (SBNK)** | — | *Dead Space: Extraction*, *The Mummy: Tomb of the Dragon Emperor* | ✅ | ❌ |
+| **Eurocom MUSX** | - | *Dead Space: Extraction*, *The Mummy: Tomb of the Dragon Emperor* | ✅ | ❌ |
+| **Eurocom MUSX (SBNK)** | - | *Dead Space: Extraction*, *The Mummy: Tomb of the Dragon Emperor* | ✅ | ❌ |
 | **Exient BNK** | `.bnk` | *Need for Speed: Hot Pursuit* | ✅ | ❌ |
 | **Exient WIIADPCM** | `.adpcm` | *Need for Speed: Hot Pursuit* | ✅ | ❌ |
 | **Fishing Master `.mbd` sound banks** | `.mbd` | *Fishing Master* | ✅ | ❌ |
 | **FMOD Designer `.fmod` name table** | `.fmod`, `.txtc` | *10 Minute Solution* | ✅ | ❌ |
 | **FMOD FEV** | `.fev` | *WALL-E*, *Kung Fu Panda 2*, *Marvel Super Hero Squad* | ✅ | ❌ |
-| **FRHD frame bounds** | — | *Let's Dance with Mel B* | ✅ | ❌ |
+| **FRHD frame bounds** | - | *Let's Dance with Mel B* | ✅ | ❌ |
 | **FSAR 6.2 sound archive** | `.fsst` | *Switch 2 Welcome Tour* | ✅ | ❌ |
 | **GBA MP2k (Sappy)** | `.gba` | Game Boy Advance | ✅ | ❌ |
 | **GC LPS / KCEJE DSP / YMF** | `.lps`, `.ymf` | GameCube | ✅ | ❌ |
@@ -817,7 +817,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Hasbro Family Game Night `.xpac`** | `.xpac`, `.xml`, `.dsp`, `.wav` | Wii | ✅ | ❌ |
 | **Heatseeker `.ffs` archive** | `.ffs`, `.DAT` | Wii | ✅ | ❌ |
 | **Hudson PDT** | `.pdt` | GameCube | ✅ | ❌ |
-| **Humongous Entertainment `.(a)` game resources** | — | Wii | ✅ | ❌ |
+| **Humongous Entertainment `.(a)` game resources** | - | Wii | ✅ | ❌ |
 | **Humongous Entertainment `.he2` speech bank** | `.he2`, `.HE0`, `.HE4` | Wii | ✅ | ❌ |
 | **Humongous Entertainment `.HE4` music** | `.HE4` | Wii | ✅ | ❌ |
 | **HVSIAFB `.AFB` audio bank wrapper** | `.AFB`, `.AOS`, `.aob`, `.aod` | *The Grim Adventures of Billy & Mandy* | ✅ | ❌ |
@@ -860,7 +860,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Monster Games SFX** | `.sfx` | *Excite Truck*, *ExciteBots* | ✅ | ❌ |
 | **Monster Games SNG** | `.sng`, `.sn0` + `.sf0` | *ExciteBots* | ✅ | ❌ |
 | **MusyX bank (`.arc` + `.sam`)** | `.arc`, `.sam`, `.pool`, `.proj` | *Biohazard 0*, *Biohazard* | ✅ | ❌ |
-| **Namco IDSP** | — | Wii / Wii U / 3DS / Switch | ✅ | ❌ |
+| **Namco IDSP** | - | Wii / Wii U / 3DS / Switch | ✅ | ❌ |
 | **Namco NUB** | `.nub` | *Family Ski*, *Family Jockey* | ✅ | ❌ |
 | **NDS HWAS** | `.hwas` | DS | ✅ | ❌ |
 | **NDS RRDS** | `.rrds` | DS | ✅ | ❌ |
@@ -893,7 +893,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Red Ball music** | `.mus` | *The Ultimate Red Ball Challenge* | ✅ | ❌ |
 | **Reflections 04SW** | `.XA` | *Driver: Parallel Lines*, *Emergency Heroes* | ✅ | ❌ |
 | **RenderWare ADPCM stream** | `.rws` | *The Legend of Spyro: Dawn of the Dragon*, *How to Train Your Dragon* | ✅ | ❌ |
-| **Rhythm Heaven Groove CWV** | — | *Rhythm Heaven Groove* | ✅ | ❌ |
+| **Rhythm Heaven Groove CWV** | - | *Rhythm Heaven Groove* | ✅ | ❌ |
 | **Rhythm Heaven Groove sound / tempo map (CWV / WMB)** | `.cwv`, `.wmb` | *Rhythm Heaven Groove* | ✅ | ❌ |
 | **RIFX WAVE** | `.wax`, `.rifx` | *2 in 1 Meine Tierpension* | ✅ | ❌ |
 | **Rig Racer 2 `.dspl` / `.dspr`** | `.dspl`, `.dspr` | Wii | ✅ | ❌ |
@@ -912,7 +912,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Sony VAGp (`.vag`)** | `.vag` | *Skate City Heroes* | ✅ | ❌ |
 | **SPD / SPT audio bank** | `.snd`, `.spd`, `.spt` | *Worms: Battle Islands*, *Beastly*, *Babysitting Party*, *Burger Bot* | ✅ | ❌ |
 | **Squeeballs Party `.ast` (PCM16)** | `.ast` | *Squeeballs Party* | ✅ | ❌ |
-| **Staff of Kings `MONSTER.SOU` (Creative Voice)** | — | *Indiana Jones and the Staff of Kings*, *Fate of Atlantis* | ✅ | ❌ |
+| **Staff of Kings `MONSTER.SOU` (Creative Voice)** | - | *Indiana Jones and the Staff of Kings*, *Fate of Atlantis* | ✅ | ❌ |
 | **Standalone `.pcm` DSP-ADPCM sounds** | `.pcm`, `.wav`, `.wt` | *Alan Hansen's Sports Challenge* | ✅ | ❌ |
 | **Star Trek: Conquest `.WSB` + `.WSS` sound banks** | `.WSB`, `.WSS` | Wii | ✅ | ❌ |
 | **Stormfront SEG** | `.seg` | *The Spiderwick Chronicles* | ✅ | ❌ |
@@ -952,28 +952,28 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | Format | Extensions | Games | Decode | Encode |
 | --- | --- | --- | --- | --- |
 | **10 Minute Solution / Zhu Zhu Pets `.txtc` text catalog** | `.txtc`, `.fmod` | Wii | ✅ | ❌ |
-| **ADEV adventure events** | — | *Soul Eater: Monotone Princess*, * groups, 8 * | ✅ | ❌ |
-| **ai00 / aicd AI tables** | — | *One Piece Unlimited Adventure / Cruise* | ✅ | ❌ |
+| **ADEV adventure events** | - | *Soul Eater: Monotone Princess*, * groups, 8 * | ✅ | ❌ |
+| **ai00 / aicd AI tables** | - | *One Piece Unlimited Adventure / Cruise* | ✅ | ❌ |
 | **AiLive LiveMove LMC** | `.lmc` | Wii | ✅ | ❌ |
 | **Another Code R `.MESS` text** | `.MESS`, `.BMG` | */MESS/* | ✅ | ❌ |
-| **Arctic Tale `Language_*.lng` string tables** | — | *Arctic Tale* | ✅ | ❌ |
-| **ATCD text catalog** | — | *Safar'Wii* | ✅ | ❌ |
+| **Arctic Tale `Language_*.lng` string tables** | - | *Arctic Tale* | ✅ | ❌ |
+| **ATCD text catalog** | - | *Safar'Wii* | ✅ | ❌ |
 | **Athletics-engine animation (`.ANM`)** | `.ANM` | *International Athletics* | ✅ | ❌ |
-| **BAAO attack attribute tables** | — | *One Piece Unlimited Adventure / Cruise* | ✅ | ❌ |
+| **BAAO attack attribute tables** | - | *One Piece Unlimited Adventure / Cruise* | ✅ | ❌ |
 | **Baked light list / culling boxes / foliage tables** | `.bklight`, `.bbox`, `.flnt` | *The Legend of Zelda: Ocarina of Time* (Switch 2) | ✅ | ❌ |
 | **Batman B&B `.lipb` lip sync** | `.lipb` | *Batman: The Brave and the Bold* | ✅ | ❌ |
 | **Battle of Giants `.bof` language table** | `.bof` | *Battle of Giants: Dinosaurs Strike* | ✅ | ❌ |
-| **BGDT stage background tables** | — | *Teolsil Kirby Iyagi*, *Kirby's Epic Yarn* | ✅ | ❌ |
+| **BGDT stage background tables** | - | *Teolsil Kirby Iyagi*, *Kirby's Epic Yarn* | ✅ | ❌ |
 | **Big League Sports `.bxml`** | `.bxml` | *Big League Sports* | ✅ | ❌ |
-| **Cabela's `TextLib.<lang>.bkp` text library** | — | Wii | ✅ | ❌ |
+| **Cabela's `TextLib.<lang>.bkp` text library** | - | Wii | ✅ | ❌ |
 | **Chicken Little `.dct` string dictionary** | `.dct` | *Disney's Chicken Little: Ace in Action* | ✅ | ❌ |
-| **CSVD spawn table** | — | *Link's Crossbow Training* | ✅ | ❌ |
+| **CSVD spawn table** | - | *Link's Crossbow Training* | ✅ | ❌ |
 | **Destiny of Zorro `.lso` string table** | `.lso` | Wii | ✅ | ❌ |
 | **EA Montreal `.loc` / `.sub`** | `.loc`, `.sub` | *Boogie SuperStar* | ✅ | ❌ |
 | **Earth Seeker `.ffx` (SYSM messages)** | `.ffx` | Wii | ✅ | ❌ |
-| **EqGUI image sets** | — | *Mary King's Riding School 2* | ✅ | ❌ |
+| **EqGUI image sets** | - | *Mary King's Riding School 2* | ✅ | ❌ |
 | **Gems engine `.lang` string table** | `.lang`, `.ebs`, `.eui` | *Groovin' Blocks* | ✅ | ❌ |
-| **GFF0 effect database** | — | *Trauma Center: New Blood* | ✅ | ❌ |
+| **GFF0 effect database** | - | *Trauma Center: New Blood* | ✅ | ❌ |
 | **Harvest Moon: Animal Parade `.stb` (STBL)** | `.stb` | Wii | ✅ | ❌ |
 | **HXAA** | `.Hvb` | *Rune Factory: Frontier* | ✅ | ❌ |
 | **HXGB** | `.Hvg`, `.Mod` | *Rune Factory: Frontier* | ✅ | ❌ |
@@ -991,16 +991,16 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **BFEVFL event flow** | `.bfevfl` | *The Legend of Zelda: Ocarina of Time* (Switch 2), *Tears of the Kingdom*-style event flows | ✅ | ❌ |
 | **AAMP** | `.aamp` | Wii U / Switch | ✅ | ✅ |
 | **AGL parameters (AAMP)** | `.baglenv`, `.baglsky`, `.bgsdw`, other `.bagl*` | Switch titles, *Mario Kart World* | ✅ | ✅ |
-| **Avalanche DICT** | — | *Disney's Bolt* | ✅ | ❌ |
+| **Avalanche DICT** | - | *Disney's Bolt* | ✅ | ❌ |
 | **BCLYT / BCLAN** | `.bclyt`, `.bclan` | 3DS | ✅ | ✅ |
-| **BETP dance trace** | — | Wii | ✅ | ❌ |
+| **BETP dance trace** | - | Wii | ✅ | ❌ |
 | **BFLYT / BFLAN** | `.bflyt`, `.bflan` | Wii U / Switch | ✅ | 🟡 |
 | **BGLPBD** | `.bglpbd` | Wii U / Switch | ✅ | ✅ |
 | **Bj engine track data** | `.btd` | *Maximum Racing* | ✅ | ❌ |
 | **BMG** | `.bmg` | GameCube / Wii | ✅ | ✅ |
 | **BRLYT / BRLAN** | `.brlyt`, `.brlan` | *Super Mario 3D All-Stars* | ✅ | ✅ |
 | **BYAML / BYML** | `.byaml`, `.byml`, `.sbyml`, `.smubin` + other BotW `S`-prefixed Yaz0 containers | Wii / Wii U / Switch | ✅ | ✅ |
-| **Capcom CSVT tables** | — | *Resident Evil Umbrella / Darkside Chronicles* | ✅ | ❌ |
+| **Capcom CSVT tables** | - | *Resident Evil Umbrella / Darkside Chronicles* | ✅ | ❌ |
 | **CAPCOM-GML1** | `.xml.bin` | *Ghost Trick: Phantom Detective* | ✅ | ❌ |
 | **Capcom MT Framework Wii actor index** | `.idx` | Capcom MT Framework Wii titles | ✅ | ❌ |
 | **Capcom MT Framework Wii AI decision trees** | `.thk` | Capcom MT Framework Wii titles | ✅ | ❌ |
@@ -1010,13 +1010,13 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Capcom MT Framework Wii scripted resource** | `.scra` | Capcom MT Framework Wii titles | ✅ | ❌ |
 | **Capcom MT Framework Wii serialized object** | `.xfs` | Capcom MT Framework Wii titles | ✅ | ❌ |
 | **Capcom MT Framework Wii weapon parameters** | `.wpd` | Capcom MT Framework Wii titles | ✅ | ❌ |
-| **Capcom TRES text** | — | *Resident Evil Umbrella / Darkside Chronicles* | ✅ | ❌ |
+| **Capcom TRES text** | - | *Resident Evil Umbrella / Darkside Chronicles* | ✅ | ❌ |
 | **COL / CAM** | `.col`, `.cam` | *Mercury Meltdown Revolution* | ✅ | ❌ |
 | **EA Attrib vault** | `.vlt`, `.bin` | *EA Playground*, *Celebrity Sports Showdown*, *Le Tournoi des Célébrités*, *FIFA 10* | ✅ | ❌ |
 | **EA LOCH** | `.loc` | *Madden NFL* | ✅ | ❌ |
-| **FUAX** | — | *Rebel Raiders: Operation Nighthawk* | ✅ | ❌ |
+| **FUAX** | - | *Rebel Raiders: Operation Nighthawk* | ✅ | ❌ |
 | **GES** | `.ges` | *I Spy Spooky Mansion* | ✅ | ❌ |
-| **GFMC** | — | *Teolsil Kirby Iyagi* | ✅ | ❌ |
+| **GFMC** | - | *Teolsil Kirby Iyagi* | ✅ | ❌ |
 | **GSH shader** | `.gsh` | Wii U | ✅ | ✅ |
 | **GVX0 event script** | `.pvx` | *Power Punch* | ✅ | ❌ |
 | **HMT** | `.Hmt` | *Rune Factory: Frontier* | ✅ | ❌ |
@@ -1048,19 +1048,19 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **NRR0 (module list)** | `.nrr` | Switch 2 | ✅ | ❌ |
 | **NRR0 (Switch 2 module list)** | `.nrr`, `.nro` | Switch 2 | ✅ | ❌ |
 | **NSO (+ ZBIC segments)** | `.nso` | *Ocarina of Time*, *ZBIC* | ✅ | ❌ |
-| **Opoona animation (.mot)** | — | Wii | ✅ | ❌ |
+| **Opoona animation (.mot)** | - | Wii | ✅ | ❌ |
 | **Opoona message bank** | `msg_*.bin` | *Opoona* | ✅ | ❌ |
 | **Opoona parameter tables** | `*_param.bin`, `encounter.bin` | *Opoona* | ✅ | ❌ |
 | **Oregon Trail `.stp` string pack** | `.stp` | *The Oregon Trail* | ✅ | ❌ |
-| **Ousama Monogatari `MDE1` tables** | — | *Ousama Monogatari / Little King's Story* | ✅ | ❌ |
+| **Ousama Monogatari `MDE1` tables** | - | *Ousama Monogatari / Little King's Story* | ✅ | ❌ |
 | **Phantom Brave battle map** | `.mpd` | *Phantom Brave: We Meet Again* | ✅ | ❌ |
 | **Phineas and Ferb `.lcl` localisation** | `.lcl` | Wii | ✅ | ❌ |
 | **Pikmin 1 `.blo`** | `.blo` | *Pikmin*, *_blo/* | ✅ | ❌ |
 | **Pikmin 1 `.gst`** | `.gst` | *Pikmin* | ✅ | ❌ |
 | **Pikmin 1 `.key`** | `.key` | *Pikmin* | ✅ | ❌ |
 | **Pikmin 1 `.pcr`** | `.pcr` | *Pikmin* | ✅ | ❌ |
-| **Pikmin 1 `camera/camepara.bin`** | — | *Pikmin* | ✅ | ❌ |
-| **Pikmin 1 `tekipara/*.bin`** | — | *Pikmin* | ✅ | ❌ |
+| **Pikmin 1 `camera/camepara.bin`** | - | *Pikmin* | ✅ | ❌ |
+| **Pikmin 1 `tekipara/*.bin`** | - | *Pikmin* | ✅ | ❌ |
 | **Pikmin 1 parameter lists (`parms/*.bin`, `pikis`, `pelMgr`, ...)** | `.bin` | *Pikmin* | ✅ | ❌ |
 | **Pipeworks PWK `.pvd` / `.mcl` strings** | `.pvd`, `.mcl`, `.pvm` | *Monster High: Ghoul Spirit* | ✅ | ❌ |
 | **PLANETG** | `.MWG`, `.MSP` | *Bermuda Triangle: Saving the Coral*, *Rock Blast*, *Veggy World*, *Ocean Commander*, *Arcade Shooting Gallery* | ✅ | ❌ |
@@ -1071,58 +1071,58 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Real Stories: Veterinarian `.edf` / `dic_*.dic`** | `.edf`, `.ldp` | Wii | ✅ | ❌ |
 | **Rebellion Asura STR** | `.str` | *PDC World Championship Darts* | ✅ | ❌ |
 | **Rebellion Asura string table (`.str`)** | `.str` | *PDC World Championship Darts* | ✅ | ❌ |
-| **Rhythm Heaven Groove WMB** | — | Switch | ✅ | ❌ |
+| **Rhythm Heaven Groove WMB** | - | Switch | ✅ | ❌ |
 | **Rockstar GXT text** | `.gxt` | Wii | ✅ | ❌ |
 | **Rockstar Leeds GRF** | `.csv` | *Manhunt 2* | ✅ | ❌ |
-| **Rockstar Leeds material table** | — | *Manhunt 2* | ✅ | ❌ |
+| **Rockstar Leeds material table** | - | *Manhunt 2* | ✅ | ❌ |
 | **Rockstar Leeds MLS** | `.mls` | *Manhunt 2* | ✅ | ❌ |
 | **Rockstar Leeds streamed animations** | `.csv` | *Manhunt 2* | ✅ | ❌ |
 | **RSTB / RESTBL** | `.rstb`, `.rsizetable` | *Breath of the Wild*, *Tears of the Kingdom*, *Mario Kart World* | ✅ | ✅ |
-| **Samba de Amigo challenge tables** | — | *Samba de Amigo* | ✅ | ❌ |
+| **Samba de Amigo challenge tables** | - | *Samba de Amigo* | ✅ | ❌ |
 | **Scaleform GFx movie listing (plain `GFX`)** | `.zzz` | *X-Men: Destiny* | ◐ | ❌ |
-| **Scrabble rack-leave tables** | — | *Scrabble Interactive* | ✅ | ❌ |
+| **Scrabble rack-leave tables** | - | *Scrabble Interactive* | ✅ | ❌ |
 | **SDF** | `.sdf` | *I Spy Spooky Mansion* | ✅ | ❌ |
 | **Sengoku Basara 3 LSP / SDL** | `.lsp`, `.sdl` | *Sengoku Basara 3* | ✅ | ❌ |
 | **Sims vault** | `.vlt`, `.bin` | *SimAnimals*, *SimAnimals Africa*, *MySims Kingdom*, *MySims Agents* | ✅ | ❌ |
 | **Sims vault (`VALT` `.vlt` + `VBIN` `.bin`)** | `.vlt`, `.bin` | *SimAnimals*, *SimAnimals Africa*, *MySims Kingdom* | ✅ | ❌ |
 | **Sonic Team `.xtb` text table** | `.xtb` | Wii | ✅ | ❌ |
-| **Sonic Team BBINA** | — | particle lists) | 🟡 | ❌ |
+| **Sonic Team BBINA** | - | particle lists) | 🟡 | ❌ |
 | **Sonic Team NGIF layout (`.gncp`)** | `.gncp` | Wii | 🟡 | ❌ |
-| **SPHC TXF** | — | *Pool Hall Pro*, *Vertigo* | ✅ | ❌ |
+| **SPHC TXF** | - | *Pool Hall Pro*, *Vertigo* | ✅ | ❌ |
 | **Spyro: Dawn of the Dragon KCS** | `.KCS` | *The Legend of Spyro: Dawn of the Dragon* | ✅ | ❌ |
 | **Spyro DotD KRV (language)** | `.KRV` | *The Legend of Spyro: Dawn of the Dragon* | ✅ | ❌ |
-| **SSRT parameter database** | — | *Sonic & Sega All-Stars Racing* | ✅ | ❌ |
-| **STGS** | — | *MySims Agents* | ✅ | ❌ |
+| **SSRT parameter database** | - | *Sonic & Sega All-Stars Racing* | ✅ | ❌ |
+| **STGS** | - | *MySims Agents* | ✅ | ❌ |
 | **Storybook Workshop `.mct` menu text** | `.mct` | Wii | ✅ | ❌ |
 | **STR module path list** | `.str` | Wii titles | ✅ | ❌ |
-| **STRT** | — | *Unlimited Adventure/Cruise* | ✅ | ❌ |
-| **Sukeban `event.dat` lists** | — | *Sukeban Shachou Rena Wii* | ✅ | ❌ |
+| **STRT** | - | *Unlimited Adventure/Cruise* | ✅ | ❌ |
+| **Sukeban `event.dat` lists** | - | *Sukeban Shachou Rena Wii* | ✅ | ❌ |
 | **Sumo `.sbn` script packages** | `.sbn` | *Sonic & SEGA All-Stars Racing* | ◐ | ❌ |
 | **Super Monkey Ball `.tdb` text table** | `.tdb` | Wii | ✅ | ❌ |
 | **Table Tennis string table `.strtbl`** | `.strtbl` | *Rockstar Games Presents Table Tennis* | ✅ | ❌ |
 | **TDNS sound names** | `.bin` | Wii | ✅ | ❌ |
-| **TDXS typed tables** | — | *Shawn Johnson Gymnastics* | ✅ | ❌ |
+| **TDXS typed tables** | - | *Shawn Johnson Gymnastics* | ✅ | ❌ |
 | **Thrillville serialised objects** | `.prk`, `.tbp`, `.atr` | *Thrillville: Off the Rails* | ✅ | ❌ |
 | **Tomodachi Life: Living the Dream, partly converted** | `.skybin` | Switch | 🟡 | ❌ |
 | **Top Model Academy `.ctx` text table** | `.ctx` | Wii | ✅ | ❌ |
 | **TorqueScript `.dso`** | `.dso` | *The Destiny of Zorro* | ✅ | ❌ |
-| **Toshi terrain locators** | — | *Nickelodeon Barnyard* | ✅ | ❌ |
+| **Toshi terrain locators** | - | *Nickelodeon Barnyard* | ✅ | ❌ |
 | **Toshi TRZ** | `.trz`, `.trb` | *Nickelodeon Barnyard* | ✅ | ❌ |
 | **Toshi TSFB (TRB/TTL)** | `.ttl`, `.tkl`, `.trb`, `.trz` | *Nickelodeon Barnyard* | ✅ | ❌ |
 | **Toshi TSO** | `.tso` | *Nickelodeon Barnyard* | ✅ | ❌ |
 | **TSCB** | `.tscb` | *Mario Kart World*, *The Legend of Zelda: Ocarina of Time* (Switch 2) | ✅ | ❌ |
 | **Ubisoft Imagine LOC** | `.LOCV1.0` | *Beastly*, *Babysitting Party*, *Babyz* | ✅ | ❌ |
 | **Ubisoft LOC text** | `.loc` | Wii | ✅ | ❌ |
-| **v1b arrangement tables** | — | *Nights: Journey of Dreams* | ✅ | ❌ |
+| **v1b arrangement tables** | - | *Nights: Journey of Dreams* | ✅ | ❌ |
 | **Valhalla Knights `.bxml`** | `.bxml` | *Valhalla Knights: Eldar Saga*, *Big League Sports* | ✅ | ❌ |
 | **VDDB string database (`.vddb`)** | `.vddb` | *My Baby Boy and Girl 2* | ✅ | ❌ |
-| **Virtua Tennis 2009 `WorldTour.jam`** | — | Wii | ✅ | ❌ |
+| **Virtua Tennis 2009 `WorldTour.jam`** | - | Wii | ✅ | ❌ |
 | **VISLIST** | `.vis` | *Aqua Panic!*, *SPRay*, *Cyberbike*, other Eko Software games | ✅ | ❌ |
 | **VT2009 animation tables** | `.dat` | *Virtua Tennis 2009* | ✅ | ❌ |
-| **WB-L10n** | — | *So Blonde: Back to the Island* | ✅ | ❌ |
-| **WCES / WCDR scripts** | — | *Oha Suta Produce! Gentei Collabo Game Disc* | ✅ | ❌ |
-| **We Cheer 2 keyboard layouts** | — | *We Cheer 2* | ✅ | ❌ |
-| **WSC shot scenarios** | — | *WSC Real 09 - World Snooker Championship* | ✅ | ❌ |
+| **WB-L10n** | - | *So Blonde: Back to the Island* | ✅ | ❌ |
+| **WCES / WCDR scripts** | - | *Oha Suta Produce! Gentei Collabo Game Disc* | ✅ | ❌ |
+| **We Cheer 2 keyboard layouts** | - | *We Cheer 2* | ✅ | ❌ |
+| **WSC shot scenarios** | - | *WSC Real 09 - World Snooker Championship* | ✅ | ❌ |
 | **WT + PCM → SF2** | `.pcm`, `.mid` | Wii | ✅ | ❌ |
 | **XBIN (HAL XData: YAML / FDG)** | `.bin`, `.dat`, `.archive.bin` | *Kirby and the Forgotten Land* | ✅ | ❌ |
 | **XLNK (XLink2 effect / sound links)** | `.belnk`, `.bslnk` | Switch (*Tears of the Kingdom*-era layout checked on *Tomodachi Life: Living the Dream*) | ✅ | ❌ |
@@ -1159,7 +1159,7 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **Camelot LZ** | `0x01` / `0x02` prefix | *Mario Golf*, *Mario Tennis* | ✅ | ✅ |
 | **Chunked-LZF object files (`.et` `.map` `.rgn` `.loc` `.cin` ...)** | `.et`, `.map`, `.rgn`, `.loc` | *Despicable Me: The Game* | ✅ | ❌ |
 | **CMP** | `.cmp` (`0x11` prefix) | HAL Laboratory titles | ✅ | ✅ |
-| **DAD** | — | *Soma Bringer* | ✅ | ✅ |
+| **DAD** | - | *Soma Bringer* | ✅ | ✅ |
 | **Deflate / Zlib** | `78 01`, `78 9C`, `78 DA` | Many cross-platform titles | ✅ | ✅ |
 | **Diff8 / Diff16** | `0x81`, `0x82` | DS titles | ✅ | ✅ |
 | **Disaster: Day of Crisis `.ppz`/`.epz`/`.saz` (SZ00 zlib)** | `.ppz`, `.epz`, `.saz`, `.red` | Wii | ✅ | ❌ |
@@ -1169,12 +1169,12 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **HAL LZ4** | `.cmp`, `.cmpbin` (u32 size + `04 22 4D 18`) | *Kirby and the Forgotten Land* | ✅ | ✅ |
 | **Huffman (4-bit / 8-bit)** | `0x24`, `0x28` | DS / GBA titles | ✅ | ✅ |
 | **Hydroventure `.lpf2` level packs** | `.lpf2` | Wii | ✅ | ✅ |
-| **INIO-LZO** | — | *Osu! Tatakae! Ouendan*, *Moero! Nekketsu Rhythm Damashii*, *Elite Beat Agents* | ✅ | ✅ |
+| **INIO-LZO** | - | *Osu! Tatakae! Ouendan*, *Moero! Nekketsu Rhythm Damashii*, *Elite Beat Agents* | ✅ | ✅ |
 | **Jimmie Johnson `.ibz` (zlib)** | `.ibz` | Wii | ✅ | ✅ |
 | **LZ10** | `0x10` (LZSS) | GameCube / Wii / DS / GBA | ✅ | ✅ |
 | **LZ11** | `0x11` (Extended LZSS) | DS / 3DS | ✅ | ✅ |
 | **LZ4** | `04 22 4D 18` | Switch and many cross-platform titles | ✅ | ✅ |
-| **LZE** | — | DS | ✅ | ✅ |
+| **LZE** | - | DS | ✅ | ✅ |
 | **LZO / LZOvl** | Overlay trailer | DS titles (reverse LZO overlays) | ✅ | ✅ |
 | **LZX** | `LZX` | DS | ✅ | ✅ |
 | **Military Madness: Nectaris `.sir` streams** | `.sir` | Wii | ✅ | ❌ |
@@ -1190,15 +1190,15 @@ reproduces the file's bytes. Exercised by `t_byte_fixed_points()` in `tests/regr
 | **RLE** | `0x30` | DS titles | ✅ | ✅ |
 | **RNC1 / RNC2** | `RNC\1`, `RNC\2` | Rob Northen ProPack titles | ✅ | ✅ |
 | **SSZL** | `SSZL` | Wii | ✅ | ✅ |
-| **The Amazing Brain Train `.blk.bz2`** | — | Wii | ✅ | ✅ |
+| **The Amazing Brain Train `.blk.bz2`** | - | Wii | ✅ | ✅ |
 | **Tornado Outbreak BGW** | `.bgw` | *Tornado Outbreak* | ✅ | ✅ |
-| **Tron Evolution Battle Grids `*_` LZ files** | — | Wii | ✅ | ✅ |
+| **Tron Evolution Battle Grids `*_` LZ files** | - | Wii | ✅ | ✅ |
 | **Ubisoft Imagine LZSS** | `.wiz`, `.wsp`, `.wsn`, `.tan`, `.wan` | *Babysitting Party*, *Babyz*, *Beastly* | ✅ | ❌ |
 | **Ubisoft Imagine LZSS (`0x87654321`)** | `.wiz`, `.wsp`, `.wsn`, `.tan` | *Babysitting Party*, *Babyz*, *Beastly* | ✅ | ❌ |
 | **VLX** | `VLX` | DS | ✅ | ✅ |
 | **WIS block-LZSS** | `.wis` | *Cabela's* Wii titles | ✅ | ❌ |
 | **Yay0 (SZP)** | `Yay0` | Nintendo 64 / GameCube | ✅ | ✅ |
-| **Yay0 / Yaz0** | — | Compression | ✅ | ✅ |
+| **Yay0 / Yaz0** | - | Compression | ✅ | ✅ |
 | **Yaz0 (SZS)** | `Yaz0` | GameCube / Wii / Switch | ✅ | ✅ |
 | **Zstandard (Zstd)** | `28 B5 2F FD` | Switch / F-Zero 99 / Switch 2 Zelda (`Pack/ZsDic.pack.zs` dictionaries) | ✅ | ✅ |
 | **zstd dictionaries (`ZsDic.pack.zs`)** | `.zsdic` | *The Legend of Zelda: Ocarina of Time* | ✅ | ❌ |
@@ -1231,10 +1231,10 @@ When extracting or repacking game trees with `wszst xx` / `wszst create`, unsupp
 
 ## Documentation
 
-- [Commands](docs/COMMANDS.md) — all tools and wszst subcommands
-- [Workflows](docs/WORKFLOWS.md) — recursive extract, edit, repack
-- [Formats](docs/FORMATS.md) — technical format reference
-- [Wiimms SZS Tools](https://szs.wiimm.de/) — original documentation
+- [Commands](docs/COMMANDS.md): all tools and wszst subcommands
+- [Workflows](docs/WORKFLOWS.md): recursive extract, edit, repack
+- [Formats](docs/FORMATS.md): technical format reference
+- [Wiimms SZS Tools](https://szs.wiimm.de/): original documentation
 
 ---
 
