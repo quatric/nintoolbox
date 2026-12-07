@@ -1,0 +1,224 @@
+// Runs one nintoolbox command line in a fresh WebAssembly instance.
+//
+// The page starts one runner for the command the user asked for.  When that
+// tool passes work through to another one (wszst -> wit, ndstool, ctrtool,
+// mobipeg, ...; see project/src/wasm-spawn.h), the instance's pthread blocks
+// and Module.ntSpawn below runs the other tool in a child runner, syncing the
+// files under /work and /tmp both ways.  Children start their own children,
+// so passthroughs nest like they do natively.  The files the user dropped are
+// mounted read-only (WORKERFS) at /work/in in every instance, never copied.
+"use strict";
+
+const SHARED_DIRS = ["/work", "/tmp"];
+const INPUT_DIR = "/work/in";
+let tools = {}; // tool name -> file stem in the site (tools.json): <stem>.js + <stem>.wasm
+let base = ""; // the site's URL
+let modules = {}; // file stem -> WebAssembly.Module, compiled on first use and handed to children
+let isTop = false;
+const factories = {};
+const store = new Map(); // path -> Uint8Array: what the parent last sent (children only)
+let child = null;
+
+const enc = (s) => new TextEncoder().encode(s);
+const post = (msg, transfer = []) => self.postMessage(msg, transfer);
+const parentDir = (p) => p.slice(0, p.lastIndexOf("/")) || "/";
+const mtime = (node) => +(node.mtime ?? node.timestamp ?? 0);
+
+function walk(FS, dir, files = [], dirs = null) {
+  let names;
+  try { names = FS.readdir(dir); } catch { return files; }
+  for (const n of names) {
+    if (n === "." || n === "..") continue;
+    const p = `${dir}/${n}`;
+    if (p === INPUT_DIR) continue;
+    const st = FS.lstat(p);
+    if (FS.isDir(st.mode)) { dirs?.push(p); walk(FS, p, files, dirs); } else if (FS.isFile(st.mode)) files.push(p);
+  }
+  return files;
+}
+
+const glueURL = (stem) => new URL(`${stem}.js`, base).href;
+
+async function load(name) {
+  const stem = tools[name];
+  if (!stem) return null;
+  if (!factories[stem]) {
+    self.createNintoolbox = self.createMobipeg = undefined;
+    importScripts(glueURL(stem));
+    factories[stem] = self.createNintoolbox || self.createMobipeg; // mobipeg's ffmpeg keeps its own name
+  }
+  modules[stem] ||= await WebAssembly.compileStreaming(fetch(new URL(`${stem}.wasm`, base)));
+  return { stem, make: factories[stem] };
+}
+
+// A child runner, reused for every passthrough of this runner's instance.
+function childRunner() {
+  if (child) return child;
+  const w = new Worker(self.location.href);
+  const waiting = [];
+  w.onmessage = ({ data }) => waiting.shift()?.(data);
+  w.onerror = (e) => waiting.shift()?.({ code: 127, out: new Uint8Array(0), err: enc(`runner: ${e.message}\n`), files: [], removed: [] });
+  w.postMessage({ type: "init", tools, base, modules, top: false });
+  child = {
+    call: (req, transfer) => new Promise((resolve) => { waiting.push(resolve); w.postMessage({ type: "run", ...req }, transfer); }),
+  };
+  return child;
+}
+
+// Module.ntSpawn: run ARGV in a child runner with this instance's files.
+function spawner(getFS, inputs) {
+  const sent = new Map(); // path -> { contents, size, mtime } as the child has it
+  let reset = true;
+  return async (argv, cwd) => {
+    const FS = getFS();
+    const files = [], transfer = [], present = new Set(), dirs = [];
+    for (const d of SHARED_DIRS) {
+      for (const p of walk(FS, d, [], dirs)) {
+        present.add(p);
+        const node = FS.lookupPath(p).node;
+        const s = sent.get(p);
+        if (s && s.contents === node.contents && s.size === node.usedBytes && s.mtime === mtime(node)) continue;
+        const data = node.contents ? node.contents.slice(0, node.usedBytes) : new Uint8Array(0);
+        files.push({ path: p, data });
+        transfer.push(data.buffer);
+        sent.set(p, { contents: node.contents, size: node.usedBytes, mtime: mtime(node) });
+      }
+    }
+    const removed = [...sent.keys()].filter((p) => !present.has(p));
+    for (const p of removed) sent.delete(p);
+    const res = await childRunner().call({ argv, cwd, files, removed, dirs, inputs, reset }, transfer);
+    reset = false;
+    for (const f of res.files) {
+      try { FS.mkdirTree(parentDir(f.path)); } catch {}
+      FS.writeFile(f.path, f.data);
+      const node = FS.lookupPath(f.path).node;
+      sent.set(f.path, { contents: node.contents, size: node.usedBytes, mtime: mtime(node) });
+    }
+    for (const p of res.removed) {
+      try { FS.unlink(p); } catch {}
+      sent.delete(p);
+    }
+    return res;
+  };
+}
+
+async function run(req) {
+  if (req.reset) store.clear();
+  for (const p of req.removed || []) store.delete(p);
+  for (const f of req.files || []) store.set(f.path, f.data);
+  const name = String(req.argv[0]).split("/").pop().replace(/\.exe$/i, "");
+  const tool = await load(name);
+  if (!tool) {
+    const err = enc(`${name}: not available in the web version\n`);
+    if (isTop) post({ type: "log", text: String.fromCharCode(...err), stream: "err" });
+    return { code: 127, out: new Uint8Array(0), err, files: [], removed: [] };
+  }
+
+  // The top-level run streams its output to the page; a passthrough hands its
+  // raw bytes back to the tool that ran it, which prints or parses them.
+  const out = [], err = [], line = { out: [], err: [] };
+  const flush = (k) => {
+    if (!line[k].length) return;
+    post({ type: "log", text: new TextDecoder().decode(new Uint8Array(line[k])), stream: k });
+    line[k] = [];
+  };
+  const sink = (k, arr) => (c) => {
+    if (c === null) return;
+    c &= 255;
+    if (!isTop) arr.push(c);
+    else if (c === 10 || c === 13) flush(k);
+    else line[k].push(c);
+  };
+
+  let M;
+  const code = await new Promise((resolve) => {
+    const Module = {
+      arguments: req.argv.slice(1).map(String),
+      thisProgram: `/nt/bin/${name}`,
+      mainScriptUrlOrBlob: glueURL(tool.stem), // for its pthread workers
+      stdin: () => null,
+      stdout: sink("out", out),
+      stderr: sink("err", err),
+      preRun: [(m) => {
+        const mod = m || Module, FS = mod.FS;
+        if (mod.ENV) Object.assign(mod.ENV, { PATH: "/nt/bin", HOME: "/work", TMPDIR: "/tmp", TERM: "dumb" });
+        FS.mkdirTree("/nt/bin");
+        for (const t of Object.keys(tools)) FS.writeFile(`/nt/bin/${t}`, "", { mode: 0o755 });
+        for (const d of [...SHARED_DIRS, ...(req.dirs || [])]) FS.mkdirTree(d);
+        if (req.inputs?.length) {
+          FS.mkdirTree(INPUT_DIR);
+          if (mod.WORKERFS) FS.mount(mod.WORKERFS, { files: req.inputs }, INPUT_DIR);
+          else for (const f of req.inputs) FS.writeFile(`${INPUT_DIR}/${f.name}`, new Uint8Array(new FileReaderSync().readAsArrayBuffer(f)));
+        }
+        for (const c of req.copy || []) { // files the tool may change (Pack's folder): real copies
+          FS.mkdirTree(parentDir(c.path));
+          FS.writeFile(c.path, new Uint8Array(new FileReaderSync().readAsArrayBuffer(c.file)));
+        }
+        for (const [p, data] of store) {
+          FS.mkdirTree(parentDir(p));
+          FS.writeFile(p, data);
+        }
+        FS.mkdirTree(req.cwd);
+        FS.chdir(req.cwd);
+      }],
+      ntSpawn: null,
+      onExit: (c) => resolve(c),
+      onAbort: (what) => { err.push(...enc(`${name} aborted: ${what}\n`)); resolve(134); },
+      instantiateWasm(imports, done) {
+        const mod = modules[tool.stem];
+        WebAssembly.instantiate(mod, imports).then((inst) => done(inst, mod));
+        return {};
+      },
+    };
+    Module.ntSpawn = spawner(() => M.FS, req.inputs || []);
+    M = Module;
+    Promise.resolve(tool.make(Module)).then((inst) => { M = inst || Module; }, (e) => {
+      err.push(...enc(`${name}: ${e}\n`));
+      resolve(1);
+    });
+  });
+  flush("out");
+  flush("err");
+  if (isTop && err.length) post({ type: "log", text: new TextDecoder().decode(new Uint8Array(err)), stream: "err" });
+
+  // What the run created, changed or deleted (relative to what it was given).
+  const FS = M.FS, files = [], transfer = [], seen = new Set();
+  for (const d of SHARED_DIRS) {
+    for (const p of walk(FS, d)) {
+      seen.add(p);
+      const node = FS.lookupPath(p).node;
+      const old = store.get(p);
+      if (old && node.usedBytes === old.length && node.contents && sameBytes(node.contents, old, node.usedBytes)) continue;
+      const data = node.contents ? node.contents.slice(0, node.usedBytes) : new Uint8Array(0);
+      files.push({ path: p, data });
+      if (isTop) transfer.push(data.buffer);
+      else store.set(p, data); // the parent gets a copy; the next run only sends what changed
+    }
+  }
+  const removed = [...store.keys()].filter((p) => !seen.has(p));
+  for (const p of removed) store.delete(p);
+  return { code, out: new Uint8Array(out), err: new Uint8Array(err), files, removed, transfer };
+}
+
+function sameBytes(a, b, n) {
+  if (a === b) return true;
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+self.onmessage = ({ data }) => {
+  if (data.type === "init") {
+    tools = data.tools;
+    base = data.base;
+    modules = data.modules || {};
+    isTop = data.top;
+  } else if (data.type === "run") {
+    run(data).then(
+      (r) => {
+        const { transfer, ...res } = r;
+        post({ type: isTop ? "done" : "result", ...res }, [res.out.buffer, res.err.buffer, ...transfer]);
+      },
+      (e) => post({ type: isTop ? "done" : "result", code: 1, out: new Uint8Array(0), err: enc(String(e?.stack || e)), files: [], removed: [] })
+    );
+  }
+};

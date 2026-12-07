@@ -395,11 +395,12 @@ FILE *pager_stdout = 0; // NULL output of pager
 
 ///////////////////////////////////////////////////////////////////////////////
 
-#ifdef __MINGW32__
+#if defined(__MINGW32__) || defined(__EMSCRIPTEN__)
 // This whole pipe-to-"less"/"more" subsystem relies on popen() and on
 // reassigning the standard streams (stdout = f), but MinGW's stdout/stderr
 // are non-lvalue macros (they expand to a function call), so they can't be
 // reseated this way; paging is just left disabled on this platform instead.
+// The same goes for musl (WebAssembly build), where stdout is a const object.
 FILE *OpenPipeToPager () { return 0; }
 void ClosePagerFile () {}
 bool StdoutToPager () { return false; }

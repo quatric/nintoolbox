@@ -42,3 +42,5 @@ project/third_party/vgmtrans/bin/
 project/third_party/vgmtrans/build/
 
 .DS_Store
+web/build/
+web/dist/

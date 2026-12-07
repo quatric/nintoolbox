@@ -3625,7 +3625,7 @@ const ColorSet_t *GetColorSet256 ()
 
 ///////////////////////////////////////////////////////////////////////////////
 
-#ifndef __MINGW32__
+#if !defined(__MINGW32__) && !defined(__EMSCRIPTEN__)
 int setupterm (char *term, int fildes, int *errret);
 int tigetnum (char *capname);
 #endif
@@ -3659,6 +3659,8 @@ const ColorSet_t *GetColorSetAuto (bool force_on)
 		// generally do support ANSI 256-color escapes, so just assume that
 		// rather than detecting it.
 		const int ncol = 256;
+#elif defined(__EMSCRIPTEN__)
+		const int ncol = 0; // WebAssembly build: output goes to a web page, not a terminal
 #else
 		int error;
 		setupterm (term, 1, &error);
@@ -4949,8 +4951,8 @@ void SaveStdFiles (SavedStdFiles_t *ssf)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-#ifdef __MINGW32__
-// stdout/stderr are non-lvalue macros on MinGW (same reasoning as the
+#if defined(__MINGW32__) || defined(__EMSCRIPTEN__)
+// stdout/stderr are non-lvalue macros on MinGW (and const objects in musl) (same reasoning as the
 // pipe-to-pager code in dclib-file.c), so none of the standard-stream
 // redirection below can be ported as-is; nothing in src/*.c calls any of
 // RestoreStdFiles()/RedirectStdFiles()/CatchStdFiles(), so they're stubbed

@@ -200,6 +200,20 @@ ifeq ($(SYSTEM),cygwin)
  LDFLAGS	+= -static-libgcc
 endif
 
+ifeq ($(SYSTEM),wasm)
+ # WebAssembly (Emscripten) build for the web version, see ../web/build-wasm.sh:
+ #   make SYSTEM=wasm CC=emcc CXX=em++ STRIP=true WASM_LDFLAGS="..." wszst
+ # libpng/zlib come from Emscripten's ports; tool passthroughs are routed to
+ # other WebAssembly tools by src/wasm-spawn.h (force-included below).
+ CFLAGS		+= -Wno-gnu-variable-sized-type-not-at-end -sUSE_LIBPNG=1 -sUSE_ZLIB=1 -pthread
+ # native WebAssembly exceptions (the C++ parts throw) and setjmp/longjmp (wasm-spawn.h)
+ CFLAGS		+= -fwasm-exceptions -sSUPPORT_LONGJMP=wasm
+ LDFLAGS	+= -fwasm-exceptions -sSUPPORT_LONGJMP=wasm
+ CFLAGS		+= -include src/wasm-spawn.h
+ LDFLAGS	+= $(WASM_LDFLAGS)
+ LIBPNG		:= -sUSE_LIBPNG=1 -sUSE_ZLIB=1
+endif
+
 ifeq ($(SYSTEM),mingw64)
  # MINGW_LIBS points at a prefix holding zlib/libpng cross-built for
  # x86_64-w64-mingw32 (mingw-w64 ships neither); see setup.sh's mingw64
@@ -586,7 +600,7 @@ CFLAGS		+= $(XFLAGS)
 CFLAGS		:= $(strip $(CFLAGS))
 LDFLAGS		:= $(strip $(LDFLAGS))
 LIBS		+= $(LIBPNG) -lm $(XLIBS)
-ifneq ($(SYSTEM),mingw64)
+ifeq ($(filter mingw64 wasm,$(SYSTEM)),)
  # ncurses (terminal size/color queries) has no Windows build here;
  # dclib-color.c already falls back gracefully when TIOCGWINSZ etc. are
  # unavailable (see its __MINGW32__ guards).
@@ -601,6 +615,8 @@ endif
 # rest of the tree is C.
 ifeq ($(SYSTEM),mac)
  LIBS		+= -lc++
+else ifeq ($(SYSTEM),wasm)
+ LIBS		+= -lc++ -lc++abi
 else
  LIBS		+= -lstdc++
 endif
