@@ -298,7 +298,7 @@ for (const b of $$("[data-copy]")) {
 let running = false;
 function newWorker() {
   worker?.terminate();
-  worker = new Worker("runner.js");
+  worker = new Worker("runner.js?v=dev");
   worker.ready = true;
   worker.postMessage({ type: "init", tools, base: location.href, top: true });
 }
@@ -398,7 +398,7 @@ function kindOf(name, data) {
 }
 const VERB = { image: "view", audio: "play", video: "play", model: "view", midi: "play", text: "edit", hex: "hex" };
 async function openOutput(o, outputs) {
-  const viewers = await import("./viewers.js");
+  const viewers = await import("./viewers.js?v=dev");
   const kind = kindOf(o.name, o.data);
   o.url ??= URL.createObjectURL(new Blob([o.data], { type: MIME[o.name.split(".").pop().toLowerCase()] || "application/octet-stream" }));
   if (kind === "image") viewers.openImage(o.name, o.url);

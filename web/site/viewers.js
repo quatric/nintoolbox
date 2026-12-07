@@ -53,7 +53,7 @@ export async function openModel(name, data, mtl) {
   const FORMAT = obj ? (startsWith(data, "#KCL") ? "KCL collision as Wavefront OBJ" : "Wavefront OBJ") : "glTF binary (GLB)";
   const { fields, body, stale } = frame("MODEL", name, "Drag Rotate  Right-drag Pan  Wheel Zoom  Space Play/Pause  ←/→ Animation  W Wireframe  Esc Close");
   setFields(fields, [["Format", FORMAT], ["Status", "loading the viewer…"]]);
-  const { THREE, GLTFLoader, OrbitControls, OBJLoader, MTLLoader } = await import("./vendor-3d.js");
+  const { THREE, GLTFLoader, OrbitControls, OBJLoader, MTLLoader } = await import("./vendor-3d.js?v=dev");
   if (stale()) return;
 
   const canvas = document.createElement("canvas");
@@ -194,8 +194,8 @@ export async function openSequence(name, mid, sf2, bankName) {
   const ctx = new AudioContext();
   let synth, seq;
   try {
-    const { WorkletSynthesizer, Sequencer } = await import("./vendor-audio.js");
-    await ctx.audioWorklet.addModule(new URL("spessasynth_processor.min.js", location.href));
+    const { WorkletSynthesizer, Sequencer } = await import("./vendor-audio.js?v=dev");
+    await ctx.audioWorklet.addModule(new URL("spessasynth_processor.min.js?v=dev", location.href));
     synth = new WorkletSynthesizer(ctx);
     synth.connect(ctx.destination);
     say("loading the SoundFont…");

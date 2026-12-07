@@ -37,7 +37,7 @@ function walk(FS, dir, files = [], dirs = null) {
   return files;
 }
 
-const glueURL = (stem) => new URL(`${stem}.js`, base).href;
+const glueURL = (stem) => new URL(`${stem}.js?v=dev`, base).href;
 
 async function load(name) {
   const stem = tools[name];
@@ -48,7 +48,7 @@ async function load(name) {
     importScripts(glueURL(stem));
     factories[stem] = self.createNintoolbox || self.createMobipeg; // mobipeg's ffmpeg keeps its own name
   }
-  modules[stem] ||= await WebAssembly.compileStreaming(fetch(new URL(`${stem}.wasm`, base)));
+  modules[stem] ||= await WebAssembly.compileStreaming(fetch(new URL(`${stem}.wasm?v=dev`, base)));
   return { stem, make: factories[stem] };
 }
 

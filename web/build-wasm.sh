@@ -286,6 +286,10 @@ build_site() {
   cp "$ROOT/logo.png" "$DIST/logo.png"
   cp "$ROOT/logo.ico" "$DIST/favicon.ico"
   git -C "$ROOT" rev-parse --short HEAD > "$DIST/version.txt" 2>/dev/null || echo dev > "$DIST/version.txt"
+  # The CDN keeps scripts for hours: give each build's scripts their own URLs,
+  # so a page never mixes one build's scripts (or a tool's glue) with another's.
+  local v; v=$(cat "$DIST/version.txt")
+  [ "$v" = dev ] || perl -pi -e "s/\?v=dev\b/?v=$v/g" "$DIST"/{index.html,app.js,runner.js,viewers.js}
   # tools.json: which tools this build has, and the extra names they answer to
   (cd "$DIST" && python3 - <<'EOF'
 import json, os
