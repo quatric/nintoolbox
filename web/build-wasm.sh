@@ -86,6 +86,10 @@ EOF
   # Makefile.setup with the build machine's own (Linux with OpenSSL on CI,
   # macOS with Homebrew locally). This copy of the tree keeps the one above.
   no_setup "$B/setup.sh"
+  # The generated UI sources are in git; a fresh checkout gives every file the
+  # same time, and make would then rebuild them with gen-ui, built here for
+  # wasm and so unable to run. Mark them current.
+  find "$B/src/ui" \( -name 'ui-*.[ch]' -o -name ui.def \) -exec touch {} +
   (cd "$B" && make -k -j"$JOBS" SYSTEM=wasm NO_SENTRY=1 CC=emcc CXX=em++ STRIP=true \
      WASM_LDFLAGS="$SPAWNING" $SZS_TOOLS > make.log 2>&1) || warn "some nintoolbox tools failed (see $B/make.log)"
   for t in $SZS_TOOLS; do install_tool "$t" "$B/$t" "$B/$t.wasm"; done
