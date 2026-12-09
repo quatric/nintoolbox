@@ -28,16 +28,24 @@ def _sentry_before_send(event, hint):
     return event
 
 if sentry_sdk is not None:
-  try:  # older sentry-sdk builds (e.g. macOS 10.15) reject newer options
-    sentry_sdk.init(
-        dsn="https://04887b3ebaf8072bdf4bf9287d7bebe0@o107347.ingest.us.sentry.io/4512040246509568",
-        # Add data like request headers and IP for users,
-        # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
-        send_default_pii=True,
-        before_send=_sentry_before_send,
-    )
-  except Exception:
-    pass
+    _SENTRY_DSN = "https://04887b3ebaf8072bdf4bf9287d7bebe0@o107347.ingest.us.sentry.io/4512040246509568"
+    try:
+        sentry_sdk.init(
+            dsn=_SENTRY_DSN,
+            # Add data like request headers and IP for users,
+            # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
+            send_default_pii=True,
+            before_send=_sentry_before_send,
+        )
+    except TypeError:
+        # Older sentry-sdk (e.g. the macOS Catalina build) rejects send_default_pii;
+        # keep error reporting without it rather than skipping it.
+        try:
+            sentry_sdk.init(dsn=_SENTRY_DSN, before_send=_sentry_before_send)
+        except Exception:
+            pass
+    except Exception:
+        pass
 
 SUPPORTED_FAMILIES = [
     ("Wii / GameCube Games", "*.wbfs *.iso *.ciso *.wdf *.wia *.gcz *.gcm *.wad"),
