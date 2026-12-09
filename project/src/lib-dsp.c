@@ -9,6 +9,15 @@
 
 #include <string.h>
 
+// Standalone stereo .dsp: two 0x60 headers back to back (channel count 2 at +0x4A),
+// ADPCM frames interleaved in 8-byte units from 0xC0. Anything else is mono.
+static uint DSPChannelCount (const u8 *data, size_t size)
+{
+	if (size >= 0xC0 && rd_be16 (data + 0x4A) == 2 && rd_be32 (data + 0x60) == rd_be32 (data))
+		return 2;
+	return 1;
+}
+
 bool IsDSP (const u8 *data, size_t size)
 {
 	if (!data || size < 0x60)
@@ -30,7 +39,8 @@ bool IsDSP (const u8 *data, size_t size)
 
 	const u64 full_frames = nsamples / 14;
 	const u64 rem = nsamples % 14;
-	const u64 min_bytes = 0x60 + full_frames * 8 + (rem ? 1 + (rem + 1) / 2 : 0);
+	const uint nch = DSPChannelCount (data, size);
+	const u64 min_bytes = 0x60 * nch + (full_frames * 8 + (rem ? 1 + (rem + 1) / 2 : 0)) * nch;
 	if (min_bytes > size)
 		return false;
 
@@ -45,14 +55,10 @@ enumError DecodeDSPToWAV (const u8 *data, size_t size, u8 **wav_out, size_t *wav
 	const u32 nsamples = rd_be32 (data);
 	const u32 srate = rd_be32 (data + 8);
 
-	s16 coefs[16];
-	for (int i = 0; i < 16; i++)
-		coefs[i] = (s16)rd_be16 (data + 28 + i * 2);
+	const uint nch = DSPChannelCount (data, size);
+	const size_t data_off = 0x60 * nch;
 
-	int h1 = (s16)rd_be16 (data + 64);
-	int h2 = (s16)rd_be16 (data + 66);
-
-	const size_t wav_len = 44 + (size_t)nsamples * 2;
+	const size_t wav_len = 44 + (size_t)nsamples * 2 * nch;
 	u8 *w = MALLOC (wav_len);
 	if (!w)
 		return ERR_OUT_OF_MEMORY;
@@ -65,58 +71,70 @@ enumError DecodeDSPToWAV (const u8 *data, size_t size, u8 **wav_out, size_t *wav
 	w[7] = (u8)(rsz >> 24);
 
 	memcpy (w + 8, "WAVEfmt ", 8);
-	const u32 fmt_fields[4] = { 16, 1 | (1 << 16), srate, srate * 2 };
+	const u32 fmt_fields[4] = { 16, 1 | (nch << 16), srate, srate * 2 * nch };
 	for (uint i = 0; i < 4; i++)
 		for (uint k = 0; k < 4; k++)
 			w[16 + 4 * i + k] = (u8)(fmt_fields[i] >> (8 * k));
 
-	w[32] = 2; // block align
+	w[32] = (u8)(2 * nch); // block align
 	w[33] = 0;
 	w[34] = 16; // bits per sample
 	w[35] = 0;
 
 	memcpy (w + 36, "data", 4);
-	const u32 dsz = nsamples * 2;
+	const u32 dsz = nsamples * 2 * nch;
 	w[40] = (u8)dsz;
 	w[41] = (u8)(dsz >> 8);
 	w[42] = (u8)(dsz >> 16);
 	w[43] = (u8)(dsz >> 24);
 
-	u32 done = 0;
-	for (u64 f = 0; done < nsamples; f++)
+	for (uint c = 0; c < nch; c++)
 	{
-		s16 out[14];
-		const uint cnt = (nsamples - done < 14) ? (nsamples - done) : 14;
-		u8 block[8] = { 0 };
-		const size_t off = 0x60 + f * 8;
-		const size_t avail = (off < size) ? (size - off) : 0;
-		const size_t take = avail < 8 ? avail : 8;
-		memcpy (block, data + off, take);
+		const u8 *hdr = data + 0x60 * c;
+		s16 coefs[16];
+		for (int i = 0; i < 16; i++)
+			coefs[i] = (s16)rd_be16 (hdr + 28 + i * 2);
 
-		// hardware-exact decode: the 11-bit shift is applied to the whole sum with a
-		// +1024 rounding term (DspAdpcmDecodeBlock follows ffmpeg's THP variant, which
-		// differs by a few LSBs)
+		int h1 = (s16)rd_be16 (hdr + 64);
+		int h2 = (s16)rd_be16 (hdr + 66);
+
+		u32 done = 0;
+		for (u64 f = 0; done < nsamples; f++)
 		{
-			const int info = block[0];
-			const s64 f1 = coefs[((info >> 4) & 7) * 2], f2 = coefs[((info >> 4) & 7) * 2 + 1];
+			s16 out[14];
+			const uint cnt = (nsamples - done < 14) ? (nsamples - done) : 14;
+			u8 block[8] = { 0 };
+			const size_t off = data_off + (f * nch + c) * 8;
+			const size_t avail = (off < size) ? (size - off) : 0;
+			const size_t take = avail < 8 ? avail : 8;
+			memcpy (block, data + off, take);
+
+			// hardware-exact decode: the 11-bit shift is applied to the whole sum with a
+			// +1024 rounding term (DspAdpcmDecodeBlock follows ffmpeg's THP variant, which
+			// differs by a few LSBs)
+			{
+				const int info = block[0];
+				const s64 f1 = coefs[((info >> 4) & 7) * 2], f2 = coefs[((info >> 4) & 7) * 2 + 1];
+				for (uint k = 0; k < cnt; k++)
+				{
+					const int nb = block[1 + k / 2];
+					int nib = (k & 1) ? nb & 15 : nb >> 4;
+					nib = nib > 7 ? nib - 16 : nib;
+					s64 smp = (((s64)nib * (1 << (info & 15))) * 2048 + 1024 + h1 * f1 + h2 * f2) >> 11;
+					smp = smp < -32768 ? -32768 : smp > 32767 ? 32767 : smp;
+					out[k] = (s16)smp;
+					h2 = h1;
+					h1 = (int)smp;
+				}
+			}
 			for (uint k = 0; k < cnt; k++)
 			{
-				const int nb = block[1 + k / 2];
-				int nib = (k & 1) ? nb & 15 : nb >> 4;
-				nib = nib > 7 ? nib - 16 : nib;
-				s64 smp = (((s64)nib * (1 << (info & 15))) * 2048 + 1024 + h1 * f1 + h2 * f2) >> 11;
-				smp = smp < -32768 ? -32768 : smp > 32767 ? 32767 : smp;
-				out[k] = (s16)smp;
-				h2 = h1;
-				h1 = (int)smp;
+				const size_t o = 44 + 2 * ((size_t)(done + k) * nch + c);
+				w[o] = (u8)out[k];
+				w[o + 1] = (u8)(out[k] >> 8);
 			}
+			done += cnt;
 		}
-		for (uint k = 0; k < cnt; k++)
-		{
-			w[44 + 2 * (done + k)] = (u8)out[k];
-			w[45 + 2 * (done + k)] = (u8)(out[k] >> 8);
-		}
-		done += cnt;
 	}
 
 	*wav_out = w;
