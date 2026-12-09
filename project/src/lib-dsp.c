@@ -9,13 +9,45 @@
 
 #include <string.h>
 
-// Standalone stereo .dsp: two 0x60 headers back to back (channel count 2 at +0x4A),
-// ADPCM frames interleaved in 8-byte units from 0xC0. Anything else is mono.
-static uint DSPChannelCount (const u8 *data, size_t size)
+// Multi-channel standalone .dsp: one 0x60-byte header per channel, back to back. The channel
+// count at +0x4A is 0 in most files, so extra channels are found by counting the sibling
+// headers (same sample count, rate and format). Data follows the headers, interleaved in
+// blocks of (+0x4C) frames per channel, or each channel end to end when that field is 0.
+// Same layout rules as mobipeg's dsp demuxer.
+#define DSP_MAX_CHANNELS 14
+
+static bool DSPSiblingHeader (const u8 *hdr, u32 nsamples, u32 srate)
 {
-	if (size >= 0xC0 && rd_be16 (data + 0x4A) == 2 && rd_be32 (data + 0x60) == rd_be32 (data))
-		return 2;
-	return 1;
+	return rd_be32 (hdr) == nsamples && rd_be32 (hdr + 8) == srate && rd_be16 (hdr + 14) == 0;
+}
+
+static uint DSPLayout (const u8 *data, size_t size, size_t *block_out)
+{
+	const u32 nsamples = rd_be32 (data);
+	const u32 srate = rd_be32 (data + 8);
+	const uint declared = rd_be16 (data + 0x4A);
+	const uint fpb = rd_be16 (data + 0x4C);
+
+	uint nch = 1;
+	if (declared > 1 && declared <= DSP_MAX_CHANNELS)
+	{
+		if (size >= 0x60 * (size_t)declared)
+		{
+			uint c = 1;
+			while (c < declared && DSPSiblingHeader (data + 0x60 * c, nsamples, srate))
+				c++;
+			nch = c == declared ? declared : 1;
+		}
+	}
+	else
+		while (nch < DSP_MAX_CHANNELS && size >= 0x60 * ((size_t)nch + 1)
+			&& DSPSiblingHeader (data + 0x60 * nch, nsamples, srate))
+			nch++;
+
+	const size_t per_ch = (size_t)((nsamples + 13) / 14) * 8;
+	if (block_out)
+		*block_out = (nch == 1 || !fpb) ? per_ch : (size_t)fpb * 8;
+	return nch;
 }
 
 bool IsDSP (const u8 *data, size_t size)
@@ -39,7 +71,7 @@ bool IsDSP (const u8 *data, size_t size)
 
 	const u64 full_frames = nsamples / 14;
 	const u64 rem = nsamples % 14;
-	const uint nch = DSPChannelCount (data, size);
+	const uint nch = DSPLayout (data, size, 0);
 	const u64 min_bytes = 0x60 * nch + (full_frames * 8 + (rem ? 1 + (rem + 1) / 2 : 0)) * nch;
 	if (min_bytes > size)
 		return false;
@@ -55,8 +87,10 @@ enumError DecodeDSPToWAV (const u8 *data, size_t size, u8 **wav_out, size_t *wav
 	const u32 nsamples = rd_be32 (data);
 	const u32 srate = rd_be32 (data + 8);
 
-	const uint nch = DSPChannelCount (data, size);
+	size_t blk_bytes = 0;
+	const uint nch = DSPLayout (data, size, &blk_bytes);
 	const size_t data_off = 0x60 * nch;
+	const size_t block_frames = blk_bytes / 8;
 
 	const size_t wav_len = 44 + (size_t)nsamples * 2 * nch;
 	u8 *w = MALLOC (wav_len);
@@ -104,7 +138,7 @@ enumError DecodeDSPToWAV (const u8 *data, size_t size, u8 **wav_out, size_t *wav
 			s16 out[14];
 			const uint cnt = (nsamples - done < 14) ? (nsamples - done) : 14;
 			u8 block[8] = { 0 };
-			const size_t off = data_off + (f * nch + c) * 8;
+			const size_t off = data_off + ((f / block_frames) * nch + c) * blk_bytes + (f % block_frames) * 8;
 			const size_t avail = (off < size) ? (size - off) : 0;
 			const size_t take = avail < 8 ? avail : 8;
 			memcpy (block, data + off, take);
