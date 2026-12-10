@@ -72,7 +72,7 @@ rm -rf "$H"; cp -a project "$H"
 (cd "$H" && make clean > /dev/null 2>&1; make -j"$JOBS" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 gen-ui && ./gen-ui)
 cd project
 make clean > /dev/null 2>&1 || true
-for f in "$H"/ui.def "$H"/ui-*.c "$H"/ui-*.h; do cp "$f" .; done
+for f in "$H"/ui-*.c "$H"/ui-*.h; do cp "$f" .; done
 make -k -j"$JOBS" PRE="$WR/" HOMEBREW_PREFIX="$P" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 \
   MAC_CXXLIB="$CXXLIB" XLIBS="$B/ppc-runtime.o $B/mac-compat.o" all
 cd "$TOP"
