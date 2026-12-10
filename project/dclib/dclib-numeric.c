@@ -3191,6 +3191,11 @@ term:;
 
 ccp micro_second_char = "u";
 
+#ifdef LEGACY_MAC
+ #define TIMEZONE_SECONDS legacy_timezone /* Mac OS X 10.4 has no "timezone" variable (see scripts/legacy-mac-compat.h) */
+#else
+ #define TIMEZONE_SECONDS timezone
+#endif
 s64 timezone_adjust_sec = -1;
 s64 timezone_adjust_usec = -1;
 s64 timezone_adjust_nsec = -1;
@@ -3205,7 +3210,7 @@ void SetupTimezone (bool force)
 		timezone_adjust_sec = GetTimezoneAdjust (GetTimeSec (false));
 		timezone_adjust_usec = USEC_PER_SEC * timezone_adjust_sec;
 		timezone_adjust_nsec = NSEC_PER_SEC * timezone_adjust_sec;
-		TRACE ("TZ: %s,%s, %ld, %d => %lld %lld %lld\n", tzname[0], tzname[1], timezone, daylight,
+		TRACE ("TZ: %s,%s, %ld, %d => %lld %lld %lld\n", tzname[0], tzname[1], (long)TIMEZONE_SECONDS, daylight,
 			timezone_adjust_sec, timezone_adjust_usec, timezone_adjust_nsec);
 	}
 }
@@ -4610,12 +4615,12 @@ char *ScanDateTime (time_t *res_time, // not NULL: store seconds here
 			delta = -delta;
 
 		noPRINT ("GOT TIMEZONE: %.5s => %d\n", src2, delta);
-		total_time -= delta + timezone;
+		total_time -= delta + TIMEZONE_SECONDS;
 		src = src2 + 5;
 	}
 	else if (use_localtime)
 	{
-		PRINT0 ("timezone=%ld, total_time=%ld\n", timezone, (long)total_time);
+		PRINT0 ("timezone=%ld, total_time=%ld\n", (long)TIMEZONE_SECONDS, (long)total_time);
 		struct tm *tm = localtime (&total_time);
 		if (tm->tm_isdst)
 			total_time -= 3600;

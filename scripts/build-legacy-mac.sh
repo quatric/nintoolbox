@@ -32,12 +32,13 @@ printf '%s\n' '#include_next <assert.h>' '#if !defined(static_assert) && !define
 
 # what 10.3 lacks for GCC 14's PowerPC code (see the file)
 $T-gcc -isysroot "$SDK" -mmacosx-version-min=10.3 -O2 -c scripts/legacy-ppc-runtime.c -o "$B/ppc-runtime.o"
+$T-gcc -isysroot "$SDK" -mmacosx-version-min=10.3 -O2 -c scripts/legacy-mac-compat.c -o "$B/mac-compat.o"
 
 # The Makefile finds its compilers as $(PRE)gcc, $(PRE)g++, $(PRE)strip: give it a directory of wrappers that
 # carry the SDK and the minimum version.
 WR=$B/wrap
 rm -rf "$WR"; mkdir -p "$WR"
-FLAGS="-isysroot $SDK -mmacosx-version-min=10.3 -I$B/ccinc -include sys/types.h"
+FLAGS="-isysroot $SDK -mmacosx-version-min=10.3 -I$B/ccinc -DLEGACY_MAC=1 -include $TOP/scripts/legacy-mac-compat.h"
 for p in gcc g++; do
   printf '#!/bin/sh\nexec %s-%s %s "$@"\n' $T $p "$FLAGS" > "$WR/$p"
 done
@@ -52,7 +53,7 @@ if [ ! -f "$P/lib/libpng.a" ]; then
   rm -rf "$B/libpng-src" "$P"; mkdir -p "$B/libpng-src" "$P"
   curl -fsSL https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.58.tar.gz | tar -C "$B/libpng-src" -xz --strip-components=1
   (cd "$B/libpng-src" &&
-    CC="$WR/gcc -static-libgcc" AR="$WR/ar" RANLIB="$WR/ranlib" ./configure --host=powerpc-apple-darwin8 \
+    CC="$T-gcc -isysroot $SDK -mmacosx-version-min=10.3 -static-libgcc" AR="$WR/ar" RANLIB="$WR/ranlib" ./configure --host=powerpc-apple-darwin8 \
       --disable-shared --enable-static --prefix="$P" > configure.log 2>&1 &&
     make -j"$JOBS" > make.log 2>&1 && make install > install.log 2>&1) ||
     { tail -30 "$B/libpng-src/configure.log" "$B/libpng-src/make.log" 2>/dev/null; exit 1; }
@@ -65,7 +66,7 @@ CXXLIB=$($T-g++ -print-file-name=libstdc++.a)
 cd project
 make clean > /dev/null 2>&1 || true
 make -k -j"$JOBS" PRE="$WR/" HOMEBREW_PREFIX="$P" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 \
-  MAC_CXXLIB="$CXXLIB" XLIBS="$B/ppc-runtime.o" all
+  MAC_CXXLIB="$CXXLIB" XLIBS="$B/ppc-runtime.o $B/mac-compat.o" all
 cd "$TOP"
 
 # ---- the binaries must only use what Mac OS X 10.3.9 has ----
