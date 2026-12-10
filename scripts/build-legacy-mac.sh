@@ -65,15 +65,15 @@ CXXLIB=$($T-g++ -print-file-name=libstdc++.a)
 # the unwinder for C++ exceptions (the C++ code is built with them)
 CXXLIB="$CXXLIB $($T-gcc -print-file-name=libgcc_eh.a) $($T-gcc -print-libgcc-file-name)"
 [ -f "${CXXLIB%% *}" ] || { echo "error: the toolchain has no static libstdc++" >&2; exit 1; }
-# gen-ui writes the UI sources (ui.def, ui-*.c, ui-*.h) and has to run while building: build it for this machine
-# in a copy of the tree, and put what it writes in place (newer than its inputs, so make does not run it again)
+# gen-ui is run by the build to write the UI sources, so it has to be a binary for this machine: build it in a
+# copy of the tree and use that one (HELPER_TOOLS= keeps make from rebuilding it for PowerPC)
 H=$B/hostproj
 rm -rf "$H"; cp -a project "$H"
-(cd "$H" && make clean > /dev/null 2>&1; make -j"$JOBS" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 gen-ui && ./gen-ui)
+(cd "$H" && make clean > /dev/null 2>&1; make -j"$JOBS" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 gen-ui)
 cd project
 make clean > /dev/null 2>&1 || true
-for f in "$H"/ui-*.c "$H"/ui-*.h; do cp "$f" .; done
-make -k -j"$JOBS" PRE="$WR/" HOMEBREW_PREFIX="$P" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 \
+cp "$H/gen-ui" gen-ui
+make -k -j"$JOBS" HELPER_TOOLS= PRE="$WR/" HOMEBREW_PREFIX="$P" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 \
   MAC_CXXLIB="$CXXLIB" XLIBS="$B/ppc-runtime.o $B/mac-compat.o" all
 cd "$TOP"
 
