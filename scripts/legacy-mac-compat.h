@@ -2,6 +2,7 @@
    The implementations are in legacy-mac-compat.c. */
 #ifndef LEGACY_MAC_COMPAT_H
 #define LEGACY_MAC_COMPAT_H
+#ifndef __ASSEMBLER__
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -32,5 +33,6 @@ extern FILE *legacy_stdin, *legacy_stdout, *legacy_stderr;
 #define stdin legacy_stdin
 #define stdout legacy_stdout
 #define stderr legacy_stderr
+#endif
 #endif
 #endif
