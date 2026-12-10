@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v2.1
+
+- **Legacy Mac build** (`nintoolbox-macos-legacy-ppc.tar.gz`): the command-line tools for PowerPC Macs on Mac OS X 10.3 and later (G3 and up), cross-built with GCC 14 and checked to use only what 10.3.9 has. Sentry, ctrtool and vgmtrans are left out.
 
 - **Viewers on the web version**: GLB results open in a 3D viewer (orbit, wireframe, every animation clip), and the songs of an unpacked BRSAR, BFSAR, BCSAR or SDAT play in the browser with their own SoundFont, each MIDI channel on its own row to mute, solo, pause and loop, laid out like GodModeWii.
 - **View & Edit on the web version**: open any game file in one step (textures as images, models and KCL collision in 3D, streams, archives as a browsable list), edit BMG, KMP, PAT, layouts and RBNK as text and rebuild the game file, and look at anything else in a hex viewer. Every result can be opened the same way, including audio, video and OBJ.

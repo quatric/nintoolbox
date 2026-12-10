@@ -81,5 +81,5 @@ app = BUNDLE(
     name='nintoolbox.app',
     icon='logo.icns',
     bundle_identifier='net.quatric.nintoolbox',
-    version='2.0',
+    version='2.1',
 )
