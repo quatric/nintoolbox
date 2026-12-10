@@ -109,3 +109,49 @@ int utimensat(int dirfd, const char *path, const struct timespec ts[2], int flag
     tv[1].tv_sec = ts[1].tv_sec; tv[1].tv_usec = ts[1].tv_nsec / 1000;
     return utimes(path, tv);
 }
+
+/* C++ static destructors: Mac OS X 10.3 has no __cxa_atexit, so keep the calls in a list that atexit() runs */
+#define MAX_CXA 256
+static struct { void (*fn)(void *); void *arg; } cxa_list[MAX_CXA];
+static int cxa_count;
+static int cxa_registered;
+
+static void cxa_run(void)
+{
+    while (cxa_count > 0) {
+        cxa_count--;
+        cxa_list[cxa_count].fn(cxa_list[cxa_count].arg);
+    }
+}
+
+int __cxa_atexit(void (*fn)(void *), void *arg, void *dso)
+{
+    (void)dso;
+    if (cxa_count >= MAX_CXA) return -1;
+    if (!cxa_registered) { cxa_registered = 1; atexit(cxa_run); }
+    cxa_list[cxa_count].fn = fn;
+    cxa_list[cxa_count].arg = arg;
+    cxa_count++;
+    return 0;
+}
+
+void __cxa_finalize(void *dso) { (void)dso; }
+
+/* zlib 1.1.4 in Mac OS X 10.3 lacks these two (they are only used to size buffers, so an upper bound will do) */
+unsigned long compressBound(unsigned long len)
+{
+    return len + (len >> 12) + (len >> 14) + (len >> 25) + 13;
+}
+
+unsigned long deflateBound(void *strm, unsigned long len)
+{
+    (void)strm;
+    return len + ((len + 7) >> 3) + ((len + 63) >> 6) + 11 + 64;
+}
+
+/* only used by the getopt(1) clone's -a option: single-dash long options are not matched */
+#include <getopt.h>
+int getopt_long_only(int argc, char *const *argv, const char *shortopts, const struct option *longopts, int *idx)
+{
+    return getopt_long(argc, argv, shortopts, longopts, idx);
+}

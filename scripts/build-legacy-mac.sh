@@ -42,11 +42,15 @@ FLAGS="-isysroot $SDK -mmacosx-version-min=10.3 -I$B/ccinc -DLEGACY_MAC=1 -inclu
 # crt1.o calls the unwinder's start-up registration directly, and PowerPC calls reach +/-16 MB. That function sits in
 # __text_startup, after all of __text, so __text has to stay under 16 MB: compile for size and strip what is unused.
 EH=$($T-gcc -print-file-name=libgcc_eh.a)
+# Mac OS X 10.3 has libncurses.5.dylib, not the 10.4 SDK's libncurses.5.4: link against the 10.3.9 one
+NC=$B/nc103
+rm -rf "$NC"; mkdir -p "$NC"
+ln -s "$SDK103/usr/lib/libncurses.5.dylib" "$NC/libncurses.dylib"
 for p in gcc g++; do
   cat > "$WR/$p" <<EOT
 #!/bin/sh
 for a in "\$@"; do case \$a in -c) exec $T-$p $FLAGS "\$@" -Os -fno-unroll-loops ;; -E|-S) exec $T-$p $FLAGS "\$@" ;; esac; done
-exec $T-$p $FLAGS $EH "\$@" -Wl,-dead_strip
+exec $T-$p $FLAGS -L$NC $EH "\$@" -Wl,-dead_strip
 EOT
 done
 for p in strip ar ranlib nm; do
