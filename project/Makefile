@@ -118,6 +118,8 @@ include ./dclib/Makefile.inc
 # compiler settings
 
 PRE		?=
+# C++ runtime to link on macOS; the legacy PowerPC build (scripts/build-legacy-mac.sh) links libstdc++ statically
+MAC_CXXLIB	?= -lc++
 CC		= $(PRE)gcc
 CXX		= $(PRE)g++
 STRIP		= $(PRE)strip
@@ -614,7 +616,7 @@ endif
 # XOBJ_IMAGE needs the C++ runtime on the final link line even though the
 # rest of the tree is C.
 ifeq ($(SYSTEM),mac)
- LIBS		+= -lc++
+ LIBS		+= $(MAC_CXXLIB)
 else ifeq ($(SYSTEM),wasm)
  LIBS		+= -lc++ -lc++abi
 else
@@ -875,7 +877,7 @@ GBAMUS_CXX_OBJS := src/gbamus/gba_mus_ripper.o src/gbamus/song_ripper.o \
 	src/gbamus/gba_instr.o src/gbamus/gba_samples.o
 
 ifeq ($(SYSTEM),mac)
-  GBAMUS_LIBS	:= -lc++
+  GBAMUS_LIBS	:= $(MAC_CXXLIB)
 else
   GBAMUS_LIBS	:= -lstdc++
 endif
