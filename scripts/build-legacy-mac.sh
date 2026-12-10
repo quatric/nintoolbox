@@ -39,8 +39,15 @@ $T-gcc -isysroot "$SDK" -mmacosx-version-min=10.3 -O2 -c scripts/legacy-mac-comp
 WR=$B/wrap
 rm -rf "$WR"; mkdir -p "$WR"
 FLAGS="-isysroot $SDK -mmacosx-version-min=10.3 -I$B/ccinc -DLEGACY_MAC=1 -include $TOP/scripts/legacy-mac-compat.h"
+# crt1.o calls the unwinder's registration function directly (+/-16 MB reach on PowerPC, and the text is bigger):
+# when linking, name libgcc_eh.a first, so its start-up member lands right after crt1
+EH=$($T-gcc -print-file-name=libgcc_eh.a)
 for p in gcc g++; do
-  printf '#!/bin/sh\nexec %s-%s %s "$@"\n' $T $p "$FLAGS" > "$WR/$p"
+  cat > "$WR/$p" <<EOT
+#!/bin/sh
+for a in "\$@"; do case \$a in -c|-E|-S) exec $T-$p $FLAGS "\$@" ;; esac; done
+exec $T-$p $FLAGS $EH "\$@"
+EOT
 done
 for p in strip ar ranlib nm; do
   printf '#!/bin/sh\nexec %s-%s "$@"\n' $T $p > "$WR/$p"
