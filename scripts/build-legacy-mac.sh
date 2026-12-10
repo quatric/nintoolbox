@@ -62,7 +62,9 @@ fi
 
 # ---- the tools ----
 CXXLIB=$($T-g++ -print-file-name=libstdc++.a)
-[ -f "$CXXLIB" ] || { echo "error: the toolchain has no static libstdc++" >&2; exit 1; }
+# the unwinder for C++ exceptions (the C++ code is built with them)
+CXXLIB="$CXXLIB $($T-gcc -print-file-name=libgcc_eh.a) $($T-gcc -print-libgcc-file-name)"
+[ -f "${CXXLIB%% *}" ] || { echo "error: the toolchain has no static libstdc++" >&2; exit 1; }
 cd project
 make clean > /dev/null 2>&1 || true
 make -k -j"$JOBS" PRE="$WR/" HOMEBREW_PREFIX="$P" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 \
