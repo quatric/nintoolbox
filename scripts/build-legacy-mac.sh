@@ -37,7 +37,7 @@ $T-gcc -isysroot "$SDK" -mmacosx-version-min=10.3 -O2 -c scripts/legacy-ppc-runt
 # carry the SDK and the minimum version.
 WR=$B/wrap
 rm -rf "$WR"; mkdir -p "$WR"
-FLAGS="-isysroot $SDK -mmacosx-version-min=10.3 -I$B/ccinc"
+FLAGS="-isysroot $SDK -mmacosx-version-min=10.3 -I$B/ccinc -include sys/types.h"
 for p in gcc g++; do
   printf '#!/bin/sh\nexec %s-%s %s "$@"\n' $T $p "$FLAGS" > "$WR/$p"
 done
@@ -64,7 +64,7 @@ CXXLIB=$($T-g++ -print-file-name=libstdc++.a)
 [ -f "$CXXLIB" ] || { echo "error: the toolchain has no static libstdc++" >&2; exit 1; }
 cd project
 make clean > /dev/null 2>&1 || true
-make -j"$JOBS" PRE="$WR/" HOMEBREW_PREFIX="$P" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 \
+make -k -j"$JOBS" PRE="$WR/" HOMEBREW_PREFIX="$P" NO_SENTRY=1 NO_CTRTOOL=1 NO_VGMTRANS=1 \
   MAC_CXXLIB="$CXXLIB" XLIBS="$B/ppc-runtime.o" all
 cd "$TOP"
 
