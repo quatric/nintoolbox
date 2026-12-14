@@ -212,12 +212,13 @@ int IterateFilesRARC (struct szs_iterator_t *it, // iterator struct with all inf
 	const uint hd_size = be32 (&fh->header_size);
 	TRACE ("RARC/FH: fsize=%x, header=%x+%x\n", file_size, hd_off, hd_size);
 
+	if (be32 (&fh->magic) != RARC_MAGIC_NUM || file_size > szs->size || hd_off > szs->size
+		|| szs->size - hd_off < sizeof (rarc_header_t)
+		|| hd_size > szs->size || (u64)hd_off + hd_size > szs->size)
+		return -1;
+
 	const u8 *data_beg = szs->data + hd_off + hd_size;
 	const u8 *data_end = szs->data + szs->size;
-
-	if (be32 (&fh->magic) != RARC_MAGIC_NUM || file_size > szs->size || hd_off >= szs->size
-		|| hd_size >= szs->size || hd_off + hd_size >= szs->size)
-		return -1;
 
 	//--- analyze rarc header
 
@@ -227,22 +228,26 @@ int IterateFilesRARC (struct szs_iterator_t *it, // iterator struct with all inf
 	ri.data_off = ri.data - szs->data;
 
 	ri.rh = (rarc_header_t *)(szs->data + hd_off);
-	ri.node = (rarc_node_t *)((u8 *)ri.rh + be32 (&ri.rh->root_off));
-	ri.entry = (rarc_entry_t *)((u8 *)ri.rh + be32 (&ri.rh->entry_off));
-	ri.str_pool = (ccp)ri.rh + be32 (&ri.rh->str_pool_off);
-	ri.str_pool_end = ri.str_pool + be32 (&ri.rh->str_pool_size);
+	const u64 rh_avail = szs->size - hd_off;
+	const u32 root_off = be32 (&ri.rh->root_off);
+	const u32 entry_off = be32 (&ri.rh->entry_off);
+	const u32 str_pool_off = be32 (&ri.rh->str_pool_off);
+	const u32 str_pool_size = be32 (&ri.rh->str_pool_size);
 	ri.n_node = be32 (&ri.rh->n_node);
 	ri.n_entry = be32 (&ri.rh->n_entry);
 
-	if ((u8 *)ri.node < (u8 *)ri.rh + sizeof (*ri.rh)
-		|| !ri.n_node || (u8 *)ri.node > data_end
-		|| (u64)ri.n_node * sizeof (*ri.node) > (u64)(data_end - (u8 *)ri.node)
-		|| (u8 *)ri.entry <= (u8 *)ri.node || (u8 *)ri.entry > data_end
-		|| (u64)ri.n_entry * sizeof (*ri.entry) > (u64)(data_end - (u8 *)ri.entry)
-		|| (u8 *)ri.str_pool < (u8 *)ri.rh + sizeof (*ri.rh)
-		|| (u8 *)ri.str_pool_end < (u8 *)ri.str_pool
-		|| (u8 *)ri.str_pool_end > data_end)
+	if (root_off < sizeof (*ri.rh) || !ri.n_node || root_off > rh_avail
+		|| (u64)ri.n_node * sizeof (*ri.node) > rh_avail - root_off
+		|| entry_off <= root_off || entry_off > rh_avail
+		|| (u64)ri.n_entry * sizeof (*ri.entry) > rh_avail - entry_off
+		|| str_pool_off < sizeof (*ri.rh) || str_pool_off > rh_avail
+		|| str_pool_size > rh_avail - str_pool_off)
 		return -1;
+
+	ri.node = (rarc_node_t *)((u8 *)ri.rh + root_off);
+	ri.entry = (rarc_entry_t *)((u8 *)ri.rh + entry_off);
+	ri.str_pool = (ccp)ri.rh + str_pool_off;
+	ri.str_pool_end = ri.str_pool + str_pool_size;
 
 #if HAVE_PRINT0
 	{

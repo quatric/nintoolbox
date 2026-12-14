@@ -58,6 +58,13 @@ enumError DecodeBLZ (u8 **dest, uint *dest_size, const u8 *src, uint src_size)
 	// Reverse a private copy of the compressed span so ordinary
 	// forward-reading LZSS logic reproduces BLZ_Encode()'s backward walk.
 	u8 *rev = MALLOC (pak_len ? pak_len : 1);
+	if (!rev)
+	{
+		FREE (*dest);
+		*dest = 0;
+		*dest_size = 0;
+		return ERR_CANT_CREATE;
+	}
 	for (u32 i = 0; i < pak_len; i++)
 		rev[i] = src[dec_len + pak_len - 1 - i];
 

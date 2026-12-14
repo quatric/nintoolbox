@@ -348,16 +348,18 @@ static int type_size (const char *type)
 // needed. Read-only (non-owned) handles are left alone -- writing past
 // their end is a no-op, matching "best effort" behavior elsewhere in this
 // interpreter rather than crashing on a script targeting a real file.
-static void ensure_cap (bfile_t *f, size_t need)
+static bool ensure_cap (bfile_t *f, size_t need)
 {
 	if (!f->owned)
-		return;
+		return true;
+	if (need > SIZE_MAX - f->pos)
+		return false;
 	size_t want = f->pos + need;
 	if (want <= f->cap)
 	{
 		if (want > f->size)
 			f->size = want;
-		return;
+		return true;
 	}
 	size_t newcap = f->cap ? f->cap : 4096;
 	while (newcap < want)
@@ -371,12 +373,13 @@ static void ensure_cap (bfile_t *f, size_t need)
 	}
 	u8 *nd = REALLOC (f->data, newcap);
 	if (!nd)
-		return;
+		return false;
 	f->data = nd;
 	memset (f->data + f->cap, 0, newcap - f->cap);
 	f->cap = newcap;
 	if (want > f->size)
 		f->size = want;
+	return true;
 }
 
 static void sanitize_rel_path (const char *name, char *out, size_t n)
@@ -492,7 +495,8 @@ static enumError decode_zlib_comtype (
 			*dest_size = produced;
 			return ERR_OK;
 		}
-		if (rc == Z_BUF_ERROR && cap < comp_size * 1024u)
+		size_t max_cap = (size_t)comp_size <= SIZE_MAX / 1024u ? (size_t)comp_size * 1024u : SIZE_MAX;
+		if (rc == Z_BUF_ERROR && cap < max_cap && cap <= UINT_MAX / 4)
 		{
 			// Real output didn't fit -- the hint (if any) was wrong; grow
 			// and decompress again from scratch (inflate can't resume into
@@ -662,16 +666,18 @@ static void clog_span (bms_ctx_t *ctx, const char *name, const uint8_t *file, si
 		{
 			dest_size = szs.size;
 			dest = MALLOC (dest_size ? dest_size : 1);
-			memcpy (dest, szs.data, dest_size);
-			err = ERR_OK;
+			if (dest)
+				memcpy (dest, szs.data, dest_size);
+			err = dest ? ERR_OK : ERR_OUT_OF_MEMORY;
 		}
 		else
 		{
 			fprintf (stderr, "wbmsx: unsupported COMTYPE '%s', copying raw\n", ctx->comtype);
 			dest_size = (uint)comp_size;
 			dest = MALLOC (dest_size ? dest_size : 1);
-			memcpy (dest, src, dest_size);
-			err = ERR_OK;
+			if (dest)
+				memcpy (dest, src, dest_size);
+			err = dest ? ERR_OK : ERR_OUT_OF_MEMORY;
 		}
 		szs.cdata = 0;
 		ResetSZS (&szs);
@@ -986,7 +992,14 @@ static void do_open (bms_ctx_t *ctx, line_t *ln)
 	fseek (fp, 0, SEEK_END);
 	long sz = ftell (fp);
 	fseek (fp, 0, SEEK_SET);
+	if (sz < 0)
+		sz = 0;
 	f->data = MALLOC (sz > 0 ? sz : 1);
+	if (!f->data)
+	{
+		fclose (fp);
+		return;
+	}
 	f->size = sz > 0 ? fread (f->data, 1, sz, fp) : 0;
 	fclose (fp);
 	f->cap = f->size;
@@ -1104,17 +1117,19 @@ static void run (bms_ctx_t *ctx)
 		else if (!strcasecmp (op, "PUT") || !strcasecmp (op, "PUTDSTRING")
 			|| !strcasecmp (op, "PUTCT"))
 		{
+			bool is_str_put = !strcasecmp (op, "PUTDSTRING") || !strcasecmp (op, "PUTCT");
+			if (ln->n < (is_str_put ? 2 : 3))
+				continue;
 			// PUT VAL TYPE [handle] (base 3 tokens) vs PUTDSTRING/PUTCT
 			// VAL [handle] (base 2 tokens) -- different arity, so they
 			// need different thresholds for "is there a trailing handle".
-			int handle = handle_arg (ctx, ln, strcasecmp (op, "PUT") ? 2 : 3);
+			int handle = handle_arg (ctx, ln, is_str_put ? 2 : 3);
 			bfile_t *f = get_file (ctx, handle);
-			if (!strcasecmp (op, "PUTDSTRING") || !strcasecmp (op, "PUTCT"))
+			if (is_str_put)
 			{
 				const char *s = str_of (ctx, ln->tok[1]);
 				size_t l = strlen (s);
-				ensure_cap (f, l);
-				if (f->pos + l <= f->cap || !f->owned)
+				if (ensure_cap (f, l) && (f->pos + l <= f->cap || !f->owned))
 				{
 					size_t cl
 						= f->pos + l <= f->size ? l : (f->size > f->pos ? f->size - f->pos : 0);
@@ -1127,19 +1142,23 @@ static void run (bms_ctx_t *ctx)
 			{
 				int sz = type_size (ln->tok[2]);
 				uint64_t v = (uint64_t)val_of (ctx, ln->tok[1]);
-				ensure_cap (f, sz);
-				if (f->owned)
+				if (ensure_cap (f, sz))
 				{
-					if (ctx->big_endian)
-						write_be (f->data + f->pos, sz, v);
-					else
-						write_le (f->data + f->pos, sz, v);
+					if (f->owned)
+					{
+						if (ctx->big_endian)
+							write_be (f->data + f->pos, sz, v);
+						else
+							write_le (f->data + f->pos, sz, v);
+					}
+					f->pos += sz;
 				}
-				f->pos += sz;
 			}
 		}
 		else if (!strcasecmp (op, "GOTO"))
 		{
+			if (ln->n < 2)
+				continue;
 			// GOTO OFFSET [SEEK_CUR|SEEK_END] [HANDLE] -- the seek-origin
 			// keyword is optional, so a bare trailing token (tok[2] when
 			// it isn't SEEK_CUR/SEEK_END) is the handle, not the origin.
@@ -1167,12 +1186,16 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "SAVEPOS"))
 		{
+			if (ln->n < 2)
+				continue;
 			int handle = handle_arg (ctx, ln, 2);
 			bfile_t *f = get_file (ctx, handle);
 			set_var (ctx, ln->tok[1], (int64_t)f->pos);
 		}
 		else if (!strcasecmp (op, "PADDING"))
 		{
+			if (ln->n < 2)
+				continue;
 			int handle = handle_arg (ctx, ln, 2);
 			bfile_t *f = get_file (ctx, handle);
 			int64_t align = val_of (ctx, ln->tok[1]);
@@ -1185,6 +1208,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "FINDLOC"))
 		{
+			if (ln->n < 4)
+				continue;
 			// FINDLOC VAR TYPE "needle" [start_offset] [handle] -- a lone
 			// 5th token is genuinely ambiguous (could be start_offset with
 			// no handle, or handle with no start_offset); this treats it
@@ -1208,6 +1233,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "MATH") || !strcasecmp (op, "XMATH"))
 		{
+			if (ln->n < 3)
+				continue;
 			// MATH VAR op VAL  |  XMATH VAR "expr tokens..."
 			if (!strcasecmp (op, "XMATH") && ln->n >= 3 && ln->tok[2][0] == '"')
 			{
@@ -1239,6 +1266,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "SET"))
 		{
+			if (ln->n < 2)
+				continue;
 			const char *rhs = ln->tok[ln->n > 2 ? 2 : 1];
 			if (rhs[0] == '"')
 				set_str_var (ctx, ln->tok[1], strip_quotes ((char *)rhs));
@@ -1255,6 +1284,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "STRING"))
 		{
+			if (ln->n < 2)
+				continue;
 			// STRING VAR = VAR2 [+ VAR3 ...]  -- concatenation. Real
 			// QuickBMS also supports numeric string ops (compare, etc);
 			// only concatenation (by far the common case in extraction
@@ -1271,10 +1302,14 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "STRLEN"))
 		{
+			if (ln->n < 3)
+				continue;
 			set_var (ctx, ln->tok[1], (int64_t)strlen (str_of (ctx, ln->tok[2])));
 		}
 		else if (!strcasecmp (op, "GETVARCHR"))
 		{
+			if (ln->n < 4)
+				continue;
 			// GETVARCHR VAR SRC_STRING INDEX [TYPE]
 			const char *s = str_of (ctx, ln->tok[2]);
 			int64_t idx = val_of (ctx, ln->tok[3]);
@@ -1283,8 +1318,12 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "PUTVARCHR"))
 		{
+			if (ln->n < 4)
+				continue;
 			// PUTVARCHR SRC_STRING INDEX VAR [TYPE]
 			var_t *v = find_var (ctx, ln->tok[1], true);
+			if (!v)
+				continue;
 			if (!v->is_str)
 				v->sval[0] = 0, v->is_str = true;
 			int64_t idx = val_of (ctx, ln->tok[2]);
@@ -1303,6 +1342,8 @@ static void run (bms_ctx_t *ctx)
 		else if (!strcasecmp (op, "REVERSESHORT") || !strcasecmp (op, "REVERSELONG")
 			|| !strcasecmp (op, "REVERSELONGLONG"))
 		{
+			if (ln->n < 2)
+				continue;
 			int n = !strcasecmp (op, "REVERSESHORT") ? 2 : !strcasecmp (op, "REVERSELONG") ? 4 : 8;
 			uint64_t v = (uint64_t)val_of (ctx, ln->tok[1]);
 			uint64_t r = 0;
@@ -1312,6 +1353,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "GETBITS"))
 		{
+			if (ln->n < 3)
+				continue;
 			// GETBITS VAR NUMBITS [handle] -- reads NUMBITS bits MSB-first
 			// from the byte stream at the current position, advancing by
 			// whole bytes as bits are consumed (QuickBMS keeps a persistent
@@ -1335,6 +1378,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "PUTBITS"))
 		{
+			if (ln->n < 3)
+				continue;
 			// PUTBITS VAR NUMBITS [handle] -- inverse of GETBITS, same
 			// byte-boundary simplification.
 			int handle = handle_arg (ctx, ln, 3);
@@ -1345,7 +1390,8 @@ static void run (bms_ctx_t *ctx)
 			while (written < nbits)
 			{
 				int take = nbits - written < 8 ? (int)(nbits - written) : 8;
-				ensure_cap (f, 1);
+				if (!ensure_cap (f, 1))
+					break;
 				if (f->owned)
 					f->data[f->pos] = (uint8_t)((v >> (nbits - written - take)) << (8 - take));
 				f->pos++;
@@ -1361,6 +1407,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "LOG"))
 		{
+			if (ln->n < 4)
+				continue;
 			int handle = handle_arg (ctx, ln, 4);
 			bfile_t *f = get_file (ctx, handle);
 			var_t *nv = find_var (ctx, ln->tok[1], false);
@@ -1371,6 +1419,8 @@ static void run (bms_ctx_t *ctx)
 		}
 		else if (!strcasecmp (op, "CLOG"))
 		{
+			if (ln->n < 4)
+				continue;
 			// Same ambiguity as FINDLOC's optional argument: a lone 5th
 			// token is read as usize, not handle.
 			int handle = handle_arg (ctx, ln, 5);
@@ -1398,15 +1448,21 @@ static void run (bms_ctx_t *ctx)
 			}
 		}
 		else if (!strcasecmp (op, "FOR"))
+		{
+			if (ln->n < 4)
+				continue;
 			// FOR VAR = START TO END  (START/END may be full expressions)
 			set_var (ctx, ln->tok[1], eval_tokens (ctx, &ln->tok[3], 1));
+		}
 		else if (!strcasecmp (op, "NEXT"))
 		{
 			int for_ip = find_matching (ip, "NEXT", "FOR", -1);
-			if (for_ip >= 0)
+			if (for_ip >= 0 && lines[for_ip].n >= 2)
 			{
 				line_t *forln = &lines[for_ip];
 				var_t *v = find_var (ctx, forln->tok[1], true);
+				if (!v)
+					continue;
 				v->val++;
 				// tok[4] is "TO"; the end expression runs from tok[5] to
 				// end-of-line.
@@ -1490,6 +1546,11 @@ static enumError RunNativeBmsScript (ccp script_path, ccp infile, ccp outdir)
 		return ERR_READ_FAILED;
 	}
 	uint8_t *fdata = (uint8_t *)MALLOC (fsize ? fsize : 1);
+	if (!fdata)
+	{
+		fclose (inf);
+		return ERR_OUT_OF_MEMORY;
+	}
 	if (fsize && fread (fdata, 1, fsize, inf) != (size_t)fsize)
 	{
 		fclose (inf);

@@ -112,17 +112,32 @@ enumError DecodeQuickLZ (u8 **dest, uint *dest_size, const u8 *src, uint src_siz
 	// past the header/stream end, and 1.20 copies literals without checking
 	// the source. Decode from a zero-padded copy long enough for any overrun
 	// a stream of this output size can cause.
+	if (size > SIZE_MAX - src_size - 64 || size > SIZE_MAX - 400)
+		return ERR_OUT_OF_MEMORY;
 	const size_t padded = (size_t)src_size + size + 64;
 	u8 *copy = CALLOC (1, padded);
+	if (!copy)
+		return ERR_OUT_OF_MEMORY;
 	memcpy (copy, src, src_size);
 
 	// Both vendor decoders write whole machine words and can run a few bytes
 	// past the logical end, so the buffer is padded rather than exact.
 	u8 *buf = MALLOC (size + 400);
+	if (!buf)
+	{
+		FREE (copy);
+		return ERR_OUT_OF_MEMORY;
+	}
 	size_t written;
 	if (h.variant == QLZ_V140)
 	{
 		char *scratch = MALLOC (qlz140_get_setting (2));
+		if (!scratch)
+		{
+			FREE (buf);
+			FREE (copy);
+			return ERR_OUT_OF_MEMORY;
+		}
 		written = qlz140_decompress ((ccp)copy, buf, scratch);
 		FREE (scratch);
 	}
@@ -153,8 +168,16 @@ enumError EncodeQuickLZ (u8 **dest, uint *dest_size, const u8 *src, uint src_siz
 	// Vendor requirement: the destination must have "uncompressed size" + 400
 	// bytes available, because an incompressible input is stored verbatim
 	// behind a header.
-	u8 *buf = MALLOC (src_size + 400);
+	if (src_size > UINT_MAX - 400)
+		return ERR_OUT_OF_MEMORY;
+	u8 *buf = MALLOC ((size_t)src_size + 400);
 	char *scratch = MALLOC (qlz140_get_setting (1));
+	if (!buf || !scratch)
+	{
+		FREE (scratch);
+		FREE (buf);
+		return ERR_OUT_OF_MEMORY;
+	}
 	const size_t written = qlz140_compress (src, (char *)buf, src_size, scratch);
 	FREE (scratch);
 

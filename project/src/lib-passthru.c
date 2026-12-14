@@ -1029,12 +1029,14 @@ enumError PassthruWavToFlac (ccp wav_path)
 	if (!tool || !*tool)
 		return ERR_NOTHING_TO_DO;
 	char flac_path[PATH_MAX];
-	snprintf (flac_path, sizeof (flac_path), "%s", wav_path);
-	char *dot = strrchr (flac_path, '.');
-	if (dot)
-		strcpy (dot, ".flac");
-	else
-		strcat (flac_path, ".flac");
+	ccp dot = strrchr (wav_path, '.');
+	ccp slash = strrchr (wav_path, '/');
+	size_t stem_len = (dot && (!slash || dot > slash))
+		? (size_t)(dot - wav_path)
+		: strlen (wav_path);
+	int n = snprintf (flac_path, sizeof (flac_path), "%.*s.flac", (int)stem_len, wav_path);
+	if (n < 0 || (size_t)n >= sizeof (flac_path))
+		return ERR_NOTHING_TO_DO;
 	char *argv[] = { (char *)tool, "-8", "-s", "-f", "-o", flac_path, (char *)wav_path, 0 };
 	if (run_program (argv) != 0)
 		return ERR_NOTHING_TO_DO; // keep the WAV
