@@ -171,12 +171,14 @@ static int wasm_execlp (const char *file, const char *arg, ...)
 {
 	char *av[64];
 	int n = 0;
-	av[n++] = (char *)arg;
-	va_list ap;
-	va_start (ap, arg);
-	while (n < 63 && (av[n] = va_arg (ap, char *)))
-		n++;
-	va_end (ap);
+	if (arg) {
+		av[n++] = (char *)arg;
+		va_list ap;
+		va_start (ap, arg);
+		while (n < 63 && (av[n] = va_arg (ap, char *)))
+			n++;
+		va_end (ap);
+	}
 	av[n] = 0;
 	return wasm_execv (file, av);
 }
@@ -326,6 +328,7 @@ static FILE *wasm_popen (const char *cmd, const char *mode)
 
 static int wasm_pclose (FILE *f)
 {
+	if (!f) return -1;
 	fclose (f);
 	return (wasm_popen_code & 0xff) << 8;
 }

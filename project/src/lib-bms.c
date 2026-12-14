@@ -265,6 +265,8 @@ static int64_t eval_tokens (bms_ctx_t *ctx, char **toks, int n)
 static void set_var (bms_ctx_t *ctx, const char *name, int64_t value)
 {
 	var_t *v = find_var (ctx, name, true);
+	if (!v)
+		return;
 	v->val = value;
 	v->is_str = false;
 }
@@ -357,14 +359,53 @@ static void ensure_cap (bfile_t *f, size_t need)
 			f->size = want;
 		return;
 	}
-	size_t newcap = f->cap ? f->cap * 2 : 4096;
+	size_t newcap = f->cap ? f->cap : 4096;
 	while (newcap < want)
+	{
+		if (newcap > SIZE_MAX / 2)
+		{
+			newcap = want;
+			break;
+		}
 		newcap *= 2;
-	f->data = REALLOC (f->data, newcap);
+	}
+	u8 *nd = REALLOC (f->data, newcap);
+	if (!nd)
+		return;
+	f->data = nd;
 	memset (f->data + f->cap, 0, newcap - f->cap);
 	f->cap = newcap;
 	if (want > f->size)
 		f->size = want;
+}
+
+static void sanitize_rel_path (const char *name, char *out, size_t n)
+{
+	size_t o = 0;
+	const char *p = name ? name : "";
+	while (*p == '/' || *p == '\\')
+		p++;
+	while (*p && o + 1 < n)
+	{
+		const char *sep = p;
+		while (*sep && *sep != '/' && *sep != '\\')
+			sep++;
+		size_t slen = (size_t)(sep - p);
+		if (slen > 0 && !(slen == 1 && p[0] == '.') && !(slen == 2 && p[0] == '.' && p[1] == '.'))
+		{
+			if (o > 0 && o + 1 < n)
+				out[o++] = '/';
+			size_t copy = slen < n - 1 - o ? slen : n - 1 - o;
+			memcpy (out + o, p, copy);
+			o += copy;
+		}
+		p = *sep ? sep + 1 : sep;
+	}
+	if (o == 0 && n > 1)
+	{
+		out[o++] = '_';
+	}
+	out[o] = 0;
 }
 
 // Creates every directory component of 'path' except the final one (the
@@ -388,8 +429,9 @@ static void mkdirs (const char *path)
 static void save_span (bms_ctx_t *ctx, const char *name, const uint8_t *file, size_t file_size,
 	size_t off, size_t size)
 {
-	char path[PATH_MAX];
-	snprintf (path, sizeof (path), "%s/%s", ctx->outdir, name);
+	char rel[PATH_MAX], path[PATH_MAX];
+	sanitize_rel_path (name, rel, sizeof (rel));
+	snprintf (path, sizeof (path), "%s/%s", ctx->outdir, rel);
 	mkdirs (path);
 	if (off > file_size)
 		off = file_size;
@@ -423,6 +465,8 @@ static enumError decode_zlib_comtype (
 {
 	uint cap = hint_size ? hint_size : comp_size * 4 + 256;
 	u8 *buf = MALLOC (cap);
+	if (!buf)
+		return ERR_OUT_OF_MEMORY;
 
 	for (;;)
 	{
@@ -524,8 +568,9 @@ static ccp find_quickbms_engine (void)
 static void clog_span (bms_ctx_t *ctx, const char *name, const uint8_t *file, size_t file_size,
 	size_t off, size_t comp_size, size_t uncomp_size)
 {
-	char path[PATH_MAX];
-	snprintf (path, sizeof (path), "%s/%s", ctx->outdir, name);
+	char rel[PATH_MAX], path[PATH_MAX];
+	sanitize_rel_path (name, rel, sizeof (rel));
+	snprintf (path, sizeof (path), "%s/%s", ctx->outdir, rel);
 	mkdirs (path);
 	if (off > file_size)
 		off = file_size;
@@ -542,6 +587,8 @@ static void clog_span (bms_ctx_t *ctx, const char *name, const uint8_t *file, si
 	{
 		dest_size = (uint)comp_size;
 		dest = MALLOC (dest_size ? dest_size : 1);
+		if (!dest)
+			return;
 		memcpy (dest, src, dest_size);
 		err = ERR_OK;
 	}
@@ -959,11 +1006,13 @@ static void run (bms_ctx_t *ctx)
 
 		if (!strcasecmp (op, "IDSTRING"))
 		{
+			if (ln->n < 2)
+				continue;
 			int handle = handle_arg (ctx, ln, 2);
 			bfile_t *f = get_file (ctx, handle);
 			char *needle = strip_quotes (ln->tok[1]);
 			size_t nl = strlen (needle);
-			if (f->pos + nl > f->size || memcmp (f->data + f->pos, needle, nl))
+			if (f->pos > f->size || nl > f->size - f->pos || memcmp (f->data + f->pos, needle, nl))
 			{
 				fprintf (stderr, "wbmsx: IDSTRING mismatch at 0x%zx (expected \"%s\")\n", f->pos,
 					needle);
@@ -972,9 +1021,15 @@ static void run (bms_ctx_t *ctx)
 			f->pos += nl;
 		}
 		else if (!strcasecmp (op, "ENDIAN"))
-			ctx->big_endian = !strcasecmp (ln->tok[1], "big");
+		{
+			if (ln->n >= 2)
+				ctx->big_endian = !strcasecmp (ln->tok[1], "big");
+		}
 		else if (!strcasecmp (op, "COMTYPE"))
-			strncpy (ctx->comtype, ln->tok[1], sizeof (ctx->comtype) - 1);
+		{
+			if (ln->n >= 2)
+				strncpy (ctx->comtype, ln->tok[1], sizeof (ctx->comtype) - 1);
+		}
 		else if (!strcasecmp (op, "APPEND"))
 			ctx->append = ln->n < 2 || strcasecmp (ln->tok[1], "off") != 0;
 		else if (!strcasecmp (op, "OPEN"))
@@ -982,38 +1037,46 @@ static void run (bms_ctx_t *ctx)
 		else if (!strcasecmp (op, "GET") || !strcasecmp (op, "GETDSTRING")
 			|| !strcasecmp (op, "GETCT"))
 		{
+			if (ln->n < (!strcasecmp (op, "GETCT") ? 4 : 3))
+				continue;
 			int handle = handle_arg (ctx, ln, !strcasecmp (op, "GETCT") ? 4 : 3);
 			bfile_t *f = get_file (ctx, handle);
 			if (!strcasecmp (op, "GETDSTRING"))
 			{
 				int64_t n = val_of (ctx, ln->tok[2]);
-				if (n < 0)
+				if (n < 0 || f->pos >= f->size)
 					n = 0;
-				if (f->pos + (size_t)n > f->size)
-					n = f->size - f->pos;
+				else if ((size_t)n > f->size - f->pos)
+					n = (int64_t)(f->size - f->pos);
 				set_str_var (ctx, ln->tok[1], "");
 				var_t *v = find_var (ctx, ln->tok[1], true);
-				size_t cl = n < (int64_t)sizeof (v->sval) - 1 ? (size_t)n : sizeof (v->sval) - 1;
-				memcpy (v->sval, f->data + f->pos, cl);
-				v->sval[cl] = 0;
-				v->is_str = true;
-				f->pos += n;
+				if (v)
+				{
+					size_t cl = (size_t)n < sizeof (v->sval) - 1 ? (size_t)n : sizeof (v->sval) - 1;
+					memcpy (v->sval, f->data + f->pos, cl);
+					v->sval[cl] = 0;
+					v->is_str = true;
+				}
+				f->pos += (size_t)n;
 			}
 			else if (!strcasecmp (op, "GETCT"))
 			{
 				// GETCT NAME TYPE DELIMITER [handle] -- reads bytes up to
 				// (not including) the delimiter byte and advances past it.
 				char delim = ln->tok[3][0] == '"' ? ln->tok[3][1] : (char)val_of (ctx, ln->tok[3]);
-				size_t start = f->pos, p = f->pos;
+				size_t start = f->pos <= f->size ? f->pos : f->size, p = start;
 				while (p < f->size && f->data[p] != (uint8_t)delim)
 					p++;
 				size_t cl = p - start;
 				var_t *v = find_var (ctx, ln->tok[1], true);
-				if (cl >= sizeof (v->sval))
-					cl = sizeof (v->sval) - 1;
-				memcpy (v->sval, f->data + start, cl);
-				v->sval[cl] = 0;
-				v->is_str = true;
+				if (v)
+				{
+					if (cl >= sizeof (v->sval))
+						cl = sizeof (v->sval) - 1;
+					memcpy (v->sval, f->data + start, cl);
+					v->sval[cl] = 0;
+					v->is_str = true;
+				}
 				f->pos = p < f->size ? p + 1 : p;
 			}
 			else if (!strcasecmp (ln->tok[2], "asize") || !strcasecmp (ln->tok[2], "size")
@@ -1027,7 +1090,7 @@ static void run (bms_ctx_t *ctx)
 			else
 			{
 				int sz = type_size (ln->tok[2]);
-				if (f->pos + sz > f->size)
+				if (f->pos > f->size || (size_t)sz > f->size - f->pos)
 				{
 					set_var (ctx, ln->tok[1], 0);
 					continue;

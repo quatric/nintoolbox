@@ -4426,16 +4426,19 @@ int IterateFilesU8 (struct szs_iterator_t *it, // iterator struct with all infos
 
 	//----- setup fst + path
 
-	const u8_node_t *fst_base = (u8_node_t *)(szs->data + ntohl (u8p->node_offset));
-	const int n_fst = ntohl (fst_base->size);
+	const u32 node_off = ntohl (u8p->node_offset);
+	if (node_off > szs->size || szs->size - node_off < sizeof (u8_node_t))
+		return -1;
+	const u8_node_t *fst_base = (u8_node_t *)(szs->data + node_off);
+	const u32 n_fst = ntohl (fst_base->size);
+	if (!n_fst || (u64)n_fst > (szs->size - node_off) / sizeof (u8_node_t))
+		return -1;
 	const u8_node_t *fst_end = fst_base + n_fst;
 	const u8_node_t *dir_end = fst_end;
 	char *path_ptr = it->path;
 	char *path_end = it->path + sizeof (it->path) - MAX_DEPTH;
 
-	TRACE ("N=%d\n", n_fst);
-	if ((u8 *)fst_end > szs->data + szs->size)
-		return -1;
+	TRACE ("N=%u\n", n_fst);
 	// HEXDUMP(0,(u8*)fst_base-szs->data,6,sizeof(u8_node_t),fst_base,n_fst*sizeof(u8_node_t));
 	// HEXDUMP16(0,(u8*)fst_end-szs->data,fst_end,32);
 
@@ -4490,7 +4493,11 @@ int IterateFilesU8 (struct szs_iterator_t *it, // iterator struct with all infos
 			path_ptr = stack->path;
 		}
 
-		ccp fname = (ccp)fst_end + (ntohl (fst->name_off) & 0xffffff);
+		const u32 name_off = ntohl (fst->name_off) & 0xffffff;
+		ccp data_limit = (ccp)(szs->data + szs->size);
+		ccp fname = (ccp)fst_end + name_off;
+		if (fname >= data_limit || !memchr (fname, 0, (size_t)(data_limit - fname)))
+			return -1;
 		it->name = fname;
 		char *path_dest = it->trail_path = path_ptr;
 		while (path_dest < path_end && *fname)

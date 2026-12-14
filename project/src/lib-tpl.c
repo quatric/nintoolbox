@@ -296,16 +296,18 @@ bool SetupPointerTPL (const u8 *data, // TPL data
 		const tpl_header_t *tpl = (tpl_header_t *)data;
 		const uint n_img = endian->rd32 (&tpl->n_image);
 		u32 tab_off = endian->rd32 (&tpl->imgtab_off);
-		if (tab_off < sizeof (tpl_header_t) || tab_off + n_img * sizeof (tpl_imgtab_t) > data_size)
+		if (tab_off < sizeof (tpl_header_t) || tab_off > data_size
+			|| (u64)n_img * sizeof (tpl_imgtab_t) > data_size - tab_off)
 		{
 			// News Channel TPL fix: fallback to default offset
 			tab_off = sizeof (tpl_header_t);
 		}
-		if (img_index < n_img && tab_off + n_img * sizeof (tpl_imgtab_t) <= data_size)
+		if (img_index < n_img && tab_off <= data_size
+			&& (u64)n_img * sizeof (tpl_imgtab_t) <= data_size - tab_off)
 		{
 			const tpl_imgtab_t *tab = (tpl_imgtab_t *)(data + tab_off) + img_index;
 			const u32 img_off = endian->rd32 (&tab->image_off);
-			if (img_off && img_off + sizeof (tpl_img_header_t) <= data_size)
+			if (img_off && img_off <= data_size && sizeof (tpl_img_header_t) <= data_size - img_off)
 			{
 				const tpl_img_header_t *img = (tpl_img_header_t *)(data + img_off);
 				const u32 img_data_off = endian->rd32 (&img->data_off);
@@ -328,7 +330,7 @@ bool SetupPointerTPL (const u8 *data, // TPL data
 				const u32 pal_off = endian->rd32 (&tab->palette_off);
 				if (pal_off)
 				{
-					if (pal_off > sizeof (tpl_pal_header_t) >= data_size)
+					if (pal_off > data_size || sizeof (tpl_pal_header_t) > data_size - pal_off)
 						goto abort;
 
 					const tpl_pal_header_t *pal = (tpl_pal_header_t *)(data + pal_off);

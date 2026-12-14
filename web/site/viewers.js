@@ -163,6 +163,7 @@ export async function openModel(name, data, mtl) {
   let raf = 0;
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
     if (canvas.width !== Math.round(w * devicePixelRatio) || canvas.height !== Math.round(h * devicePixelRatio)) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;

@@ -303,13 +303,17 @@ function newWorker() {
   worker.postMessage({ type: "init", tools, base: location.href, top: true });
 }
 
+let cancelActiveJob = null;
+
 function runJob(job) {
   return new Promise((resolve) => {
+    const finish = (res) => { cancelActiveJob = null; resolve(res); };
+    cancelActiveJob = () => finish({ code: 130, files: [], stopped: true });
     worker.onmessage = ({ data }) => {
       if (data.type === "log") { titleLog(data.text); print(data.text, data.stream === "err" ? "err" : ""); }
-      else if (data.type === "done") resolve(data);
+      else if (data.type === "done") finish(data);
     };
-    worker.onerror = (e) => { print(`runner: ${e.message}`, "err"); resolve({ code: 1, files: [] }); };
+    worker.onerror = (e) => { print(`runner: ${e.message}`, "err"); finish({ code: 1, files: [] }); };
     worker.postMessage({ type: "run", argv: job.argv, cwd: OUT, inputs: job.inputs || [], copy: job.copy || [], dirs: job.mkdir ? [job.mkdir] : [] });
   });
 }
@@ -320,14 +324,17 @@ async function runJobs(jobs, append) {
   $("#stop").hidden = false;
   const outputs = [];
   let failed = 0;
+  let stopped = false;
   const t0 = performance.now();
   for (const [i, job] of jobs.entries()) {
     status(jobs.length > 1 ? `Running ${i + 1} of ${jobs.length}…` : "Running…", "busy");
     print(`$ ${shown(job.argv)}`, "cmd");
     const res = await runJob(job);
+    if (res.stopped) { stopped = true; break; }
     if (res.code) { failed++; print(`exit code ${res.code}`, "err"); }
     for (const f of res.files) if (f.path.startsWith(`${OUT}/`)) outputs.push({ name: f.path.slice(OUT.length + 1), data: f.data });
   }
+  if (stopped) return { outputs, failed, stopped: true };
   running = false;
   $("#stop").hidden = true;
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
@@ -353,6 +360,7 @@ async function run(tab) {
 }
 for (const b of $$("[data-run]")) b.onclick = () => run(b.dataset.run);
 $("#stop").onclick = () => {
+  cancelActiveJob?.();
   newWorker();
   running = false;
   $("#stop").hidden = true;

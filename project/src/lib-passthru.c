@@ -1456,6 +1456,8 @@ static bool copy_nds_region (FILE *src, off_t off, size_t size, ccp dest)
 	if (!size || fseeko (src, off, SEEK_SET))
 		return false;
 	u8 *buf = MALLOC (size);
+	if (!buf)
+		return false;
 	const bool ok = fread (buf, 1, size, src) == size;
 	if (ok)
 	{
@@ -2076,6 +2078,7 @@ static bool find_nca_titlekey_from_titlekeys_file (
 // and pre-create all destination directories so hactool's writes succeed.
 static void precreate_romfs_dirs (ccp tool, ccp prod_keys, ccp titlekey, ccp src, ccp romfs_dir)
 {
+#if defined(__MINGW32__) || defined(_WIN32)
 	char cmd[PATH_MAX * 3];
 	char k_opt[PATH_MAX + 16] = "";
 	char t_opt[128] = "";
@@ -2084,21 +2087,67 @@ static void precreate_romfs_dirs (ccp tool, ccp prod_keys, ccp titlekey, ccp src
 	if (titlekey && *titlekey)
 		snprintf (t_opt, sizeof (t_opt), "--titlekey=%s", titlekey);
 
-#if defined(__MINGW32__) || defined(_WIN32)
 	// popen() runs "cmd.exe /c <cmd>": there is no /dev/null, and cmd strips
 	// the first and last quote of a line that starts with one, which breaks
 	// a quoted tool path followed by more quoted arguments. Wrapping the
 	// whole line in one extra pair of quotes survives that stripping.
 	snprintf (
 		cmd, sizeof (cmd), "\"\"%s\" %s %s --listromfs \"%s\" 2>NUL\"", tool, k_opt, t_opt, src);
-#else
-	snprintf (
-		cmd, sizeof (cmd), "\"%s\" %s %s --listromfs \"%s\" 2>/dev/null", tool, k_opt, t_opt, src);
-#endif
 
 	FILE *p = popen (cmd, "r");
 	if (!p)
 		return;
+#else
+	int pfd[2];
+	if (pipe (pfd) != 0)
+		return;
+	pid_t pid = fork ();
+	if (pid < 0)
+	{
+		close (pfd[0]);
+		close (pfd[1]);
+		return;
+	}
+	if (pid == 0)
+	{
+		close (pfd[0]);
+		dup2 (pfd[1], STDOUT_FILENO);
+		close (pfd[1]);
+		int devnull = open ("/dev/null", O_WRONLY);
+		if (devnull >= 0)
+		{
+			dup2 (devnull, STDERR_FILENO);
+			close (devnull);
+		}
+		char t_opt[128] = "";
+		char *argv[8];
+		int ac = 0;
+		argv[ac++] = (char *)tool;
+		if (prod_keys && *prod_keys)
+		{
+			argv[ac++] = (char *)"-k";
+			argv[ac++] = (char *)prod_keys;
+		}
+		if (titlekey && *titlekey)
+		{
+			snprintf (t_opt, sizeof (t_opt), "--titlekey=%s", titlekey);
+			argv[ac++] = t_opt;
+		}
+		argv[ac++] = (char *)"--listromfs";
+		argv[ac++] = (char *)src;
+		argv[ac] = NULL;
+		execvp (tool, argv);
+		_exit (127);
+	}
+	close (pfd[1]);
+	FILE *p = fdopen (pfd[0], "r");
+	if (!p)
+	{
+		close (pfd[0]);
+		waitpid (pid, NULL, 0);
+		return;
+	}
+#endif
 
 	char line[PATH_MAX];
 	while (fgets (line, sizeof (line), p))
@@ -2125,7 +2174,12 @@ static void precreate_romfs_dirs (ccp tool, ccp prod_keys, ccp titlekey, ccp src
 			CreatePath (path, false);
 		}
 	}
+#if defined(__MINGW32__) || defined(_WIN32)
 	pclose (p);
+#else
+	fclose (p);
+	waitpid (pid, NULL, 0);
+#endif
 }
 
 // Content-type tag hactool prints in its "-i -t nca" info dump, e.g.
@@ -2821,9 +2875,19 @@ bool wux_decompress (ccp src, ccp dst)
 
 	if (ok)
 	{
-		entry_count = (uncompressed_size + sector_size - 1) / sector_size;
-		index_table = MALLOC ((size_t)entry_count * sizeof (u32));
-		ok = index_table != 0;
+		if (sector_size == 0 || uncompressed_size > UINT64_MAX - (sector_size - 1))
+			ok = false;
+		else
+		{
+			entry_count = (uncompressed_size + sector_size - 1) / sector_size;
+			if (entry_count > SIZE_MAX / sizeof (u32) || entry_count > 0x04000000ULL)
+				ok = false;
+		}
+		if (ok)
+		{
+			index_table = MALLOC ((size_t)entry_count * sizeof (u32));
+			ok = index_table != 0;
+		}
 	}
 	if (ok)
 	{

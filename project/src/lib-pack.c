@@ -64,8 +64,8 @@ int IterateFilesPACK (struct szs_iterator_t *it, // iterator struct with all inf
 	const uint n_files = ntohl (pack->n_files);
 	const uint offset_metric = ntohl (pack->offset_metric);
 
-	if (ntohl (pack->magic) != PACK_MAGIC_NUM || size < szs->size || offset_metric < 0x20
-		|| offset_metric + n_files * sizeof (pack_metric_t) >= size)
+	if (ntohl (pack->magic) != PACK_MAGIC_NUM || size > szs->size || offset_metric < 0x20
+		|| (u64)offset_metric + (u64)n_files * sizeof (pack_metric_t) > size)
 		return -1;
 
 	//--- cut file header
@@ -96,14 +96,20 @@ int IterateFilesPACK (struct szs_iterator_t *it, // iterator struct with all inf
 
 	const pack_metric_t *metric = (pack_metric_t *)(szs->data + offset_metric);
 	ccp name = pack->name_pool;
+	ccp name_end = (ccp)(szs->data + offset_metric);
 
 	uint idx;
 	for (idx = 0; idx < n_files; idx++, metric++)
 	{
-		while (*name == '/') // skip leading slashes (security)
+		if (name >= name_end)
+			return -1;
+		while (name < name_end && *name == '/') // skip leading slashes (security)
 			name++;
+		const char *nul = memchr (name, 0, (size_t)(name_end - name));
+		if (!nul)
+			return -1;
 		StringCopyS (it->path, sizeof (it->path), name);
-		name += strlen (name) + 1;
+		name = nul + 1;
 
 		it->index = idx + 1;
 		it->fst_item = 0;

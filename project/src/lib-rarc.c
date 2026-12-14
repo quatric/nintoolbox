@@ -145,7 +145,12 @@ static int iterate_rarc_dir (szs_iterator_t *it, // iterator struct with all inf
 	{
 		it->index = idx;
 
-		ccp fname = ri->str_pool + be16 (&entry->name_off);
+		u16 noff = be16 (&entry->name_off);
+		if (noff >= ri->str_pool_end - ri->str_pool)
+			continue;
+		ccp fname = ri->str_pool + noff;
+		if (!memchr (fname, 0, (size_t)(ri->str_pool_end - fname)))
+			continue;
 		if (*fname == '.' && (!fname[1] || (fname[1] == '.' && !fname[2])))
 			continue;
 
@@ -230,8 +235,13 @@ int IterateFilesRARC (struct szs_iterator_t *it, // iterator struct with all inf
 	ri.n_entry = be32 (&ri.rh->n_entry);
 
 	if ((u8 *)ri.node < (u8 *)ri.rh + sizeof (*ri.rh)
-		|| (u8 *)ri.node + sizeof (*ri.node) > data_end || (u8 *)ri.entry <= (u8 *)ri.node
-		|| (u8 *)ri.entry + sizeof (*ri.node) * ri.n_entry > data_end)
+		|| !ri.n_node || (u8 *)ri.node > data_end
+		|| (u64)ri.n_node * sizeof (*ri.node) > (u64)(data_end - (u8 *)ri.node)
+		|| (u8 *)ri.entry <= (u8 *)ri.node || (u8 *)ri.entry > data_end
+		|| (u64)ri.n_entry * sizeof (*ri.entry) > (u64)(data_end - (u8 *)ri.entry)
+		|| (u8 *)ri.str_pool < (u8 *)ri.rh + sizeof (*ri.rh)
+		|| (u8 *)ri.str_pool_end < (u8 *)ri.str_pool
+		|| (u8 *)ri.str_pool_end > data_end)
 		return -1;
 
 #if HAVE_PRINT0

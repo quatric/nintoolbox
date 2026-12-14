@@ -16,14 +16,19 @@ __attribute__((constructor)) static void legacy_init(void)
     legacy_stderr = &__sF[2];
     /* standard-time offset: the smaller UTC offset of January and July (tm_gmtoff is seconds east of UTC) */
     time_t now = time(NULL);
-    struct tm tm = *localtime(&now);
-    tm.tm_mon = 0; tm.tm_mday = 1;
-    time_t jan = mktime(&tm);
-    long off1 = localtime(&jan)->tm_gmtoff;
-    tm.tm_mon = 6;
-    time_t jul = mktime(&tm);
-    long off2 = localtime(&jul)->tm_gmtoff;
-    legacy_timezone = -(off1 < off2 ? off1 : off2);
+    struct tm *ptm = localtime(&now);
+    if (ptm) {
+        struct tm tm = *ptm;
+        tm.tm_mon = 0; tm.tm_mday = 1; tm.tm_isdst = -1;
+        time_t jan = mktime(&tm);
+        struct tm *jtm = (jan != (time_t)-1) ? localtime(&jan) : NULL;
+        long off1 = jtm ? jtm->tm_gmtoff : 0;
+        tm.tm_mon = 6; tm.tm_isdst = -1;
+        time_t jul = mktime(&tm);
+        struct tm *ltm = (jul != (time_t)-1) ? localtime(&jul) : NULL;
+        long off2 = ltm ? ltm->tm_gmtoff : 0;
+        legacy_timezone = -(off1 < off2 ? off1 : off2);
+    }
 }
 
 size_t strnlen(const char *s, size_t max)
@@ -50,7 +55,12 @@ ssize_t getline(char **line, size_t *cap, FILE *f)
 {
     size_t n = 0;
     int c;
-    if (!*line || !*cap) { *cap = 128; *line = malloc(*cap); if (!*line) return -1; }
+    if (!line || !cap || !f) return -1;
+    if (!*line || !*cap) {
+        char *p = realloc(*line, 128);
+        if (!p) return -1;
+        *line = p; *cap = 128;
+    }
     while ((c = getc(f)) != EOF) {
         if (n + 2 > *cap) {
             char *p = realloc(*line, *cap * 2);
@@ -105,6 +115,7 @@ int utimensat(int dirfd, const char *path, const struct timespec ts[2], int flag
 {
     struct timeval tv[2];
     (void)dirfd; (void)flags;
+    if (!ts) return utimes(path, NULL);
     tv[0].tv_sec = ts[0].tv_sec; tv[0].tv_usec = ts[0].tv_nsec / 1000;
     tv[1].tv_sec = ts[1].tv_sec; tv[1].tv_usec = ts[1].tv_nsec / 1000;
     return utimes(path, tv);

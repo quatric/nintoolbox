@@ -92,6 +92,9 @@ enumError DecodeDSPToWAV (const u8 *data, size_t size, u8 **wav_out, size_t *wav
 	const size_t data_off = 0x60 * nch;
 	const size_t block_frames = blk_bytes / 8;
 
+	if ((u64)nsamples * 2 * nch > 0x7FFFFFFFULL - 44)
+		return ERR_INVALID_DATA;
+
 	const size_t wav_len = 44 + (size_t)nsamples * 2 * nch;
 	u8 *w = MALLOC (wav_len);
 	if (!w)
