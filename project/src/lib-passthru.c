@@ -2081,24 +2081,51 @@ static bool find_nca_titlekey_from_titlekeys_file (
 static void precreate_romfs_dirs (ccp tool, ccp prod_keys, ccp titlekey, ccp src, ccp romfs_dir)
 {
 #if defined(__MINGW32__) || defined(_WIN32)
-	char cmd[PATH_MAX * 3];
-	char k_opt[PATH_MAX + 16] = "";
-	char t_opt[128] = "";
-	if (prod_keys && *prod_keys)
-		snprintf (k_opt, sizeof (k_opt), "-k \"%s\"", prod_keys);
-	if (titlekey && *titlekey)
-		snprintf (t_opt, sizeof (t_opt), "--titlekey=%s", titlekey);
-
-	// popen() runs "cmd.exe /c <cmd>": there is no /dev/null, and cmd strips
-	// the first and last quote of a line that starts with one, which breaks
-	// a quoted tool path followed by more quoted arguments. Wrapping the
-	// whole line in one extra pair of quotes survives that stripping.
-	snprintf (
-		cmd, sizeof (cmd), "\"\"%s\" %s %s --listromfs \"%s\" 2>NUL\"", tool, k_opt, t_opt, src);
-
-	FILE *p = popen (cmd, "r");
-	if (!p)
+	int pfd[2];
+	if (_pipe (pfd, 4096, _O_TEXT) != 0)
 		return;
+	int saved_out = _dup (1);
+	int saved_err = _dup (2);
+	_dup2 (pfd[1], 1);
+	_close (pfd[1]);
+	int nul = _open ("NUL", _O_WRONLY);
+	if (nul >= 0)
+	{
+		_dup2 (nul, 2);
+		_close (nul);
+	}
+	char t_opt[128] = "";
+	const char *argv[8];
+	int ac = 0;
+	argv[ac++] = tool;
+	if (prod_keys && *prod_keys)
+	{
+		argv[ac++] = "-k";
+		argv[ac++] = prod_keys;
+	}
+	if (titlekey && *titlekey)
+	{
+		snprintf (t_opt, sizeof (t_opt), "--titlekey=%s", titlekey);
+		argv[ac++] = t_opt;
+	}
+	argv[ac++] = "--listromfs";
+	argv[ac++] = src;
+	argv[ac] = NULL;
+	intptr_t pid = _spawnvp (_P_NOWAIT, tool, argv);
+	if (saved_out >= 0) { _dup2 (saved_out, 1); _close (saved_out); }
+	if (saved_err >= 0) { _dup2 (saved_err, 2); _close (saved_err); }
+	if (pid == -1)
+	{
+		_close (pfd[0]);
+		return;
+	}
+	FILE *p = _fdopen (pfd[0], "r");
+	if (!p)
+	{
+		_close (pfd[0]);
+		_cwait (NULL, pid, 0);
+		return;
+	}
 #else
 	int pfd[2];
 	if (pipe (pfd) != 0)
@@ -2171,13 +2198,26 @@ static void precreate_romfs_dirs (ccp tool, ccp prod_keys, ccp titlekey, ccp src
 
 		if (rel && *rel)
 		{
-			char path[PATH_MAX];
-			snprintf (path, sizeof (path), "%s/%s", romfs_dir, rel);
-			CreatePath (path, false);
+			bool unsafe = (*rel == '/' || *rel == '\\');
+			for (ccp s = rel; *s && !unsafe; )
+			{
+				while (*s == '/' || *s == '\\') s++;
+				ccp seg = s;
+				while (*s && *s != '/' && *s != '\\') s++;
+				if ((size_t)(s - seg) == 2 && seg[0] == '.' && seg[1] == '.')
+					unsafe = true;
+			}
+			if (!unsafe)
+			{
+				char path[PATH_MAX];
+				snprintf (path, sizeof (path), "%s/%s", romfs_dir, rel);
+				CreatePath (path, false);
+			}
 		}
 	}
 #if defined(__MINGW32__) || defined(_WIN32)
-	pclose (p);
+	fclose (p);
+	_cwait (NULL, pid, 0);
 #else
 	fclose (p);
 	waitpid (pid, NULL, 0);
@@ -2847,6 +2887,24 @@ static int run_program_in_dir (char *const argv[], ccp workdir)
 static const u8 WiiUDiscCommonKey[16] = { 0xD7, 0xB0, 0x04, 0x02, 0x65, 0x9B, 0xA2, 0xAB, 0xD2,
 	0xCB, 0x0D, 0xB2, 0x7F, 0xA2, 0xB6, 0x56 };
 
+static inline u32 wux_rd_le32 (const u8 *p)
+{
+	return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+}
+static inline u64 wux_rd_le64 (const u8 *p)
+{
+	return (u64)wux_rd_le32 (p) | ((u64)wux_rd_le32 (p + 4) << 32);
+}
+static inline void wux_wr_le32 (u8 *p, u32 v)
+{
+	p[0] = (u8)v; p[1] = (u8)(v >> 8); p[2] = (u8)(v >> 16); p[3] = (u8)(v >> 24);
+}
+static inline void wux_wr_le64 (u8 *p, u64 v)
+{
+	wux_wr_le32 (p, (u32)v);
+	wux_wr_le32 (p + 4, (u32)(v >> 32));
+}
+
 // Decompress a WUX (sparse-compressed Wii U disc image) to a plain WUD.
 bool wux_decompress (ccp src, ccp dst)
 {
@@ -2861,13 +2919,14 @@ bool wux_decompress (ccp src, ccp dst)
 	u64 uncompressed_size = 0;
 	if (ok)
 	{
-		memcpy (&magic0, hdr + 0, 4);
-		memcpy (&magic1, hdr + 4, 4);
-		memcpy (&sector_size, hdr + 8, 4);
-		memcpy (&uncompressed_size, hdr + 16, 8);
-		memcpy (&flags, hdr + 24, 4);
+		magic0 = wux_rd_le32 (hdr + 0);
+		magic1 = wux_rd_le32 (hdr + 4);
+		sector_size = wux_rd_le32 (hdr + 8);
+		uncompressed_size = wux_rd_le64 (hdr + 16);
+		flags = wux_rd_le32 (hdr + 24);
 		(void)flags;
-		ok = magic0 == 0x30585557 /*'WUX0'*/ && magic1 == 0x1099d02e && sector_size > 0;
+		ok = magic0 == 0x30585557 /*'WUX0'*/ && magic1 == 0x1099d02e
+			&& sector_size > 0 && sector_size <= 64u * 1024u * 1024u;
 	}
 
 	u32 *index_table = 0;
@@ -2895,20 +2954,34 @@ bool wux_decompress (ccp src, ccp dst)
 	{
 		fseeko (fin, 32, SEEK_SET);
 		ok = fread (index_table, sizeof (u32), entry_count, fin) == entry_count;
+		for (u64 i = 0; ok && i < entry_count; i++)
+		{
+			u8 raw[4];
+			memcpy (raw, &index_table[i], 4);
+			index_table[i] = wux_rd_le32 (raw);
+		}
 	}
 	if (ok)
 	{
 		u64 offset_index_table = 32;
 		u64 offset_sector_array = offset_index_table + entry_count * 4;
-		offset_sector_array = (offset_sector_array + sector_size - 1) / sector_size * sector_size;
+		if (offset_sector_array > UINT64_MAX - (sector_size - 1))
+			ok = false;
+		else
+			offset_sector_array = (offset_sector_array + sector_size - 1) / sector_size * sector_size;
 
-		fout = fopen (dst, "wb");
+		fout = ok ? fopen (dst, "wb") : 0;
 		buf = ok ? MALLOC (sector_size) : 0;
 		ok = fout && buf;
 
 		u64 remaining = uncompressed_size;
 		for (u64 i = 0; ok && i < entry_count; i++)
 		{
+			if ((u64)index_table[i] > (UINT64_MAX - offset_sector_array) / sector_size)
+			{
+				ok = false;
+				break;
+			}
 			const u64 off = offset_sector_array + (u64)index_table[i] * sector_size;
 			const u64 n = remaining < sector_size ? remaining : sector_size;
 			if (fseeko (fin, off, SEEK_SET) != 0 || fread (buf, 1, n, fin) != n
@@ -3029,10 +3102,16 @@ bool wux_compress (ccp src, ccp dst)
 		memset (hdr, 0, sizeof (hdr));
 		const u32 magic0 = 0x30585557; // 'WUX0'
 		const u32 magic1 = 0x1099d02e;
-		memcpy (hdr + 0, &magic0, 4);
-		memcpy (hdr + 4, &magic1, 4);
-		memcpy (hdr + 8, &sector_size, 4);
-		memcpy (hdr + 16, &uncompressed_size, 8);
+		wux_wr_le32 (hdr + 0, magic0);
+		wux_wr_le32 (hdr + 4, magic1);
+		wux_wr_le32 (hdr + 8, sector_size);
+		wux_wr_le64 (hdr + 16, uncompressed_size);
+		for (u64 i = 0; i < entry_count; i++)
+		{
+			u8 raw[4];
+			wux_wr_le32 (raw, index_table[i]);
+			memcpy (&index_table[i], raw, 4);
+		}
 		fseeko (fout, 0, SEEK_SET);
 		if (fwrite (hdr, 1, sizeof (hdr), fout) != sizeof (hdr))
 			ok = false;

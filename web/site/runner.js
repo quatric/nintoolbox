@@ -67,8 +67,19 @@ function childRunner() {
 }
 
 // Module.ntSpawn: run ARGV in a child runner with this instance's files.
+function hashBytes(buf, len) {
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+  if (!buf) return "0:0";
+  for (let i = 0; i < len; i++) {
+    const b = buf[i];
+    h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + b + (i & 255), 0x85ebca6b) >>> 0;
+  }
+  return `${h1}:${h2}`;
+}
+
 function spawner(getFS, inputs) {
-  const sent = new Map(); // path -> { contents, size, mtime } as the child has it
+  const sent = new Map(); // path -> { size, hash } as the child has it
   let reset = true;
   return async (argv, cwd) => {
     const FS = getFS();
@@ -78,11 +89,12 @@ function spawner(getFS, inputs) {
         present.add(p);
         const node = FS.lookupPath(p).node;
         const s = sent.get(p);
-        if (s && s.contents === node.contents && s.size === node.usedBytes && s.mtime === mtime(node)) continue;
+        const hash = hashBytes(node.contents, node.usedBytes);
+        if (s && s.size === node.usedBytes && s.hash === hash) continue;
         const data = node.contents ? node.contents.slice(0, node.usedBytes) : new Uint8Array(0);
         files.push({ path: p, data });
         transfer.push(data.buffer);
-        sent.set(p, { contents: node.contents, size: node.usedBytes, mtime: mtime(node) });
+        sent.set(p, { size: node.usedBytes, hash });
       }
     }
     const removed = [...sent.keys()].filter((p) => !present.has(p));
@@ -93,7 +105,7 @@ function spawner(getFS, inputs) {
       try { FS.mkdirTree(parentDir(f.path)); } catch {}
       FS.writeFile(f.path, f.data);
       const node = FS.lookupPath(f.path).node;
-      sent.set(f.path, { contents: node.contents, size: node.usedBytes, mtime: mtime(node) });
+      sent.set(f.path, { size: node.usedBytes, hash: hashBytes(node.contents, node.usedBytes) });
     }
     for (const p of res.removed) {
       try { FS.unlink(p); } catch {}

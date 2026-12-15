@@ -590,7 +590,7 @@ enumError UnpackRWAR (const u8 *data, size_t size, ccp out_dir)
 	{
 		const u8 *e = data + tabl + 12 + (size_t)i * 12;
 		u32 offs = rd_u32 (e + 4), sz = rd_u32 (e + 8);
-		if ((size_t)dat + offs + sz > size)
+		if ((u64)dat > size || (u64)offs > size - dat || (u64)sz > size - dat - offs)
 			return ERROR0 (ERR_INVALID_DATA, "UnpackRWAR: entry %u out of bounds\n", i);
 		char path[PATH_MAX];
 		snprintf (path, sizeof (path), "%s/%05u.brwav", out_dir, i);
@@ -964,11 +964,8 @@ static ccp symb_name (symb_reader_t *sr, u32 idx)
 		return 0;
 	size_t entry_off = (size_t)sr->table_offs + 4 + (size_t)idx * 4;
 	u32 str_offs = rd_u32_bound (sr->base, sr->limit, entry_off);
-	if (str_offs >= sr->limit)
+	if (str_offs >= sr->limit || !memchr (sr->base + str_offs, 0, sr->limit - str_offs))
 		return 0;
-	// The referenced string itself isn't NUL-terminated-checked here (as
-	// before); it's trusted to lie within the SYMB block like every other
-	// well-formed archive's string table does.
 	return (ccp)(sr->base + str_offs);
 }
 
@@ -1094,7 +1091,8 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 			if (!data_size)
 				continue;
 
-			if ((size_t)group_data_offs + data_offs + data_size > file_size)
+			if ((u64)group_data_offs > file_size || (u64)data_offs > file_size - group_data_offs
+				|| (u64)data_size > file_size - group_data_offs - data_offs)
 				continue;
 			const u8 *bytes = file_base + group_data_offs + data_offs;
 
@@ -1102,7 +1100,17 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 			ccp ext = sniff_extension (bytes, data_size);
 			char stem[PATH_MAX];
 			if (name)
-				snprintf (stem, sizeof (stem), "%s", name);
+			{
+				size_t si = 0;
+				for (ccp s = name; *s && si + 1 < sizeof (stem); s++)
+				{
+					char c = (*s == '/' || *s == '\\') ? '_' : *s;
+					stem[si++] = c;
+				}
+				stem[si] = 0;
+				if (!stem[0] || !strcmp (stem, ".") || !strcmp (stem, ".."))
+					snprintf (stem, sizeof (stem), "file_%03u", fid);
+			}
 			else
 				snprintf (stem, sizeof (stem), "file_%03u", fid);
 			if (has_suffix (stem, ext))
@@ -1126,7 +1134,9 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 				u32 wave_base = rd_u32_bound (info, info_limit, group_entry_offs + 0x18);
 				u32 wave_offs = rd_u32_bound (info, info_limit, item_entry_offs + 0x0C);
 				u32 wave_size = rd_u32_bound (info, info_limit, item_entry_offs + 0x10);
-				if (wave_size >= 4 && (size_t)wave_base + wave_offs + wave_size <= file_size)
+				if (wave_size >= 4 && (u64)wave_base <= file_size
+					&& (u64)wave_offs <= file_size - wave_base
+					&& (u64)wave_size <= file_size - wave_base - wave_offs)
 				{
 					const u8 *wb = file_base + wave_base + wave_offs;
 					if (!memcmp (wb, "RWAR", 4))
@@ -1148,7 +1158,13 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 								"Writing %u bytes failed: %s\n", wave_size, path);
 						ResetFile (&W, 0);
 						if (werr)
+						{
+							FREE (snd);
+							FREE (bank_name);
+							FREE (extracted_fid);
+							FREE (file_name);
 							return werr;
+						}
 					}
 				}
 			}

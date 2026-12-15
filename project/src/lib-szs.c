@@ -4435,6 +4435,7 @@ int IterateFilesU8 (struct szs_iterator_t *it, // iterator struct with all infos
 		return -1;
 	const u8_node_t *fst_end = fst_base + n_fst;
 	const u8_node_t *dir_end = fst_end;
+	ccp data_limit = (ccp)(szs->data + szs->size);
 	char *path_ptr = it->path;
 	char *path_end = it->path + sizeof (it->path) - MAX_DEPTH;
 
@@ -4468,6 +4469,8 @@ int IterateFilesU8 (struct szs_iterator_t *it, // iterator struct with all infos
 			if (maxoff <= nameoff)
 			{
 				ccp fname = (ccp)fst_end + nameoff;
+				if (fname >= data_limit || !memchr (fname, 0, (size_t)(data_limit - fname)))
+					return -1;
 				maxoff = nameoff + strlen (fname) + 1;
 			}
 		}
@@ -4494,7 +4497,6 @@ int IterateFilesU8 (struct szs_iterator_t *it, // iterator struct with all infos
 		}
 
 		const u32 name_off = ntohl (fst->name_off) & 0xffffff;
-		ccp data_limit = (ccp)(szs->data + szs->size);
 		ccp fname = (ccp)fst_end + name_off;
 		if (fname >= data_limit || !memchr (fname, 0, (size_t)(data_limit - fname)))
 			return -1;

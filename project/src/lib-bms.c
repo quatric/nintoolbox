@@ -204,9 +204,16 @@ static int64_t apply_op (const char *o, int64_t a, int64_t b)
 	if (!strcmp (o, "*"))
 		return a * b;
 	if (!strcmp (o, "/"))
-		return b ? a / b : 0;
+	{
+		if (!b) return 0;
+		if (a == INT64_MIN && b == -1) return INT64_MIN;
+		return a / b;
+	}
 	if (!strcmp (o, "%"))
-		return b ? a % b : 0;
+	{
+		if (!b || (a == INT64_MIN && b == -1)) return 0;
+		return a % b;
+	}
 	if (!strcmp (o, "&"))
 		return a & b;
 	if (!strcmp (o, "|"))
@@ -214,9 +221,9 @@ static int64_t apply_op (const char *o, int64_t a, int64_t b)
 	if (!strcmp (o, "^"))
 		return a ^ b;
 	if (!strcmp (o, "<<"))
-		return a << b;
+		return (b < 0 || b >= 64) ? 0 : (int64_t)((uint64_t)a << b);
 	if (!strcmp (o, ">>"))
-		return a >> b;
+		return (b < 0 || b >= 64) ? 0 : (a >> b);
 	return b;
 }
 
@@ -1490,8 +1497,24 @@ static void run (bms_ctx_t *ctx)
 		{
 			if (!eval_cond (ctx, ln))
 			{
-				int endif_ip = find_matching (ip, "IF", "ENDIF", 1);
-				ip = endif_ip >= 0 ? endif_ip : ip;
+				int depth = 0;
+				for (int k = ip + 1; k < n_lines; k++)
+				{
+					if (lines[k].n == 0)
+						continue;
+					if (!strcasecmp (lines[k].tok[0], "IF"))
+						depth++;
+					else if (!strcasecmp (lines[k].tok[0], "ENDIF"))
+					{
+						if (depth == 0) { ip = k; break; }
+						depth--;
+					}
+					else if (depth == 0 && !strcasecmp (lines[k].tok[0], "ELSE"))
+					{
+						ip = k;
+						break;
+					}
+				}
 			}
 		}
 		else if (!strcasecmp (op, "ELSE") || !strcasecmp (op, "ENDIF"))
