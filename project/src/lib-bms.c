@@ -473,7 +473,8 @@ static void save_span (bms_ctx_t *ctx, const char *name, const uint8_t *file, si
 static enumError decode_zlib_comtype (
 	u8 **dest, uint *dest_size, const u8 *src, uint comp_size, uint hint_size, bool raw_deflate)
 {
-	uint cap = hint_size ? hint_size : comp_size * 4 + 256;
+	uint64_t init_cap = hint_size ? hint_size : (uint64_t)comp_size * 4 + 256;
+	uint cap = init_cap > UINT_MAX ? UINT_MAX : (uint)(init_cap ? init_cap : 1);
 	u8 *buf = MALLOC (cap);
 	if (!buf)
 		return ERR_OUT_OF_MEMORY;
@@ -1135,15 +1136,19 @@ static void run (bms_ctx_t *ctx)
 			bfile_t *f = get_file (ctx, handle);
 			if (is_str_put)
 			{
+				bool is_ct = !strcasecmp (op, "PUTCT");
 				const char *s = str_of (ctx, ln->tok[1]);
 				size_t l = strlen (s);
-				if (ensure_cap (f, l) && (f->pos + l <= f->cap || !f->owned))
+				size_t need = l + (is_ct ? 1 : 0);
+				if (ensure_cap (f, need) && (f->pos + need <= f->cap || !f->owned))
 				{
-					size_t cl
-						= f->pos + l <= f->size ? l : (f->size > f->pos ? f->size - f->pos : 0);
 					if (f->owned)
+					{
 						memcpy (f->data + f->pos, s, l);
-					f->pos += !strcasecmp (op, "PUTCT") ? cl + 1 : l;
+						if (is_ct)
+							f->data[f->pos + l] = 0;
+					}
+					f->pos += need;
 				}
 			}
 			else
@@ -1524,8 +1529,19 @@ static void run (bms_ctx_t *ctx)
 		{
 			if (!strcasecmp (op, "ELSE"))
 			{
-				int endif_ip = find_matching (ip, "IF", "ENDIF", 1);
-				ip = endif_ip >= 0 ? endif_ip : ip;
+				int depth = 0;
+				for (int k = ip + 1; k < n_lines; k++)
+				{
+					if (lines[k].n == 0)
+						continue;
+					if (!strcasecmp (lines[k].tok[0], "IF"))
+						depth++;
+					else if (!strcasecmp (lines[k].tok[0], "ENDIF"))
+					{
+						if (depth == 0) { ip = k; break; }
+						depth--;
+					}
+				}
 			}
 			// ENDIF: no-op fallthrough
 		}

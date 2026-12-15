@@ -389,7 +389,10 @@ static enumError decode_brfnt_atlas (ccp arg, ccp dest)
 		{
 			err = ExecTransformIMG (&img);
 			if (err)
+			{
+				ResetIMG (&img);
 				break;
+			}
 		}
 		// Transform2XIMG() picks IMG_X_GRAY (gray + alpha, 2 bytes per pixel) for
 		// the I4/I8/IA4/IA8 fonts and IMG_X_RGB (RGBA, 4 bytes) for the colour
