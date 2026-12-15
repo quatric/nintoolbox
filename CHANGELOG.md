@@ -2,6 +2,7 @@
 
 ## v2.1
 
+- **Error reporting on the web version**: script errors and failed tool workers are reported to Sentry so a problem on your device can be fixed. It is skipped by browsers too old for it and when Do Not Track or Global Privacy Control is on, and sends no personal data and none of your files (`web/site/sentry.js`).
 - **Legacy Mac build** (`nintoolbox-macos-legacy-ppc.tar.gz`): the command-line tools for PowerPC Macs on Mac OS X 10.3 and later (G3 and up), cross-built with GCC 14 and checked to use only what 10.3.9 has. Sentry, ctrtool and vgmtrans are left out.
 
 - **Viewers on the web version**: GLB results open in a 3D viewer (orbit, wireframe, every animation clip), and the songs of an unpacked BRSAR, BFSAR, BCSAR or SDAT play in the browser with their own SoundFont, each MIDI channel on its own row to mute, solo, pause and loop, laid out like GodModeWii.

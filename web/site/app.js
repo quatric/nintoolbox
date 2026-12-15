@@ -313,7 +313,10 @@ function runJob(job) {
       if (data.type === "log") { titleLog(data.text); print(data.text, data.stream === "err" ? "err" : ""); }
       else if (data.type === "done") finish(data);
     };
-    worker.onerror = (e) => { print(`runner: ${e.message}`, "err"); finish({ code: 1, files: [] }); };
+    worker.onerror = (e) => {
+      try { window.Sentry?.captureMessage(`Worker failed: ${e.message || "unknown"}`, "error"); } catch {}
+      print(`runner: ${e.message}`, "err"); finish({ code: 1, files: [] });
+    };
     worker.postMessage({ type: "run", argv: job.argv, cwd: OUT, inputs: job.inputs || [], copy: job.copy || [], dirs: job.mkdir ? [job.mkdir] : [] });
   });
 }

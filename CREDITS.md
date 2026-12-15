@@ -246,6 +246,12 @@ We acknowledge and credit the following tools and authors whose research, format
 * **License:** MIT License
 * **Description:** Crash reporting SDK vendored under `project/third_party/sentry-native` and used by `szs-sentry.c`.
 
+### 17. Sentry JavaScript SDK
+* **Author / Project:** Functional Software, Inc. (Sentry) and contributors
+* **Website:** <https://github.com/getsentry/sentry-javascript>
+* **License:** MIT License
+* **Description:** Browser error reporting for the web version, vendored as `web/site/sentry.browser.min.js` and started by `web/site/sentry.js`.
+
 ---
 
 ## Community & Research Credits
