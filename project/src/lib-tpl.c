@@ -163,7 +163,7 @@ enumError CreateRawTPL (tpl_raw_t *raw, // results with alloced data
 		endian->wr32 (&tpl->ex_magic, TPL_EX_MAGIC_NUM);
 		endian->wr32 (&tpl->ex_width, src_img->width);
 		endian->wr32 (&tpl->ex_height, src_img->height);
-		endian->wr32 (&tpl->ex_n_icon, src_img->height / src_img->width);
+		endian->wr32 (&tpl->ex_n_icon, src_img->width ? src_img->height / src_img->width : 0);
 	}
 
 	tpl_imgtab_t *tab = (tpl_imgtab_t *)(data + tab_off);
@@ -209,7 +209,7 @@ enumError CreateRawTPL (tpl_raw_t *raw, // results with alloced data
 				*sig = TPLSignature0;
 				endian->wr32 (&sig->width, src_img->width);
 				endian->wr32 (&sig->height, src_img->height);
-				endian->wr32 (&sig->n_icon, src_img->height / src_img->width);
+				endian->wr32 (&sig->n_icon, src_img->width ? src_img->height / src_img->width : 0);
 				endian->wr16 (&sig->iform, src_img->iform);
 				endian->wr16 (&sig->pform, src_img->pform);
 			}

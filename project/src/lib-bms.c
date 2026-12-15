@@ -563,7 +563,8 @@ static ccp find_quickbms_engine (void)
 			{
 				char cand[PATH_MAX];
 				snprintf (cand, sizeof (cand), "%s/%s", tok, names[i]);
-				if (!access (cand, X_OK))
+				struct stat st;
+				if (!access (cand, X_OK) && !stat (cand, &st) && S_ISREG (st.st_mode))
 				{
 					snprintf (cached, sizeof (cached), "%s", cand);
 					return cached;
@@ -1275,18 +1276,17 @@ static void run (bms_ctx_t *ctx)
 		{
 			if (ln->n < 2)
 				continue;
-			const char *rhs = ln->tok[ln->n > 2 ? 2 : 1];
+			int rhs_idx = (ln->n > 3 && !strcmp (ln->tok[2], "=")) ? 3 : (ln->n > 2 ? 2 : 1);
+			const char *rhs = ln->tok[rhs_idx];
 			if (rhs[0] == '"')
 				set_str_var (ctx, ln->tok[1], strip_quotes ((char *)rhs));
 			else
 			{
 				var_t *rv = find_var (ctx, rhs, false);
-				if (rv && rv->is_str && ln->n <= 3)
+				if (rv && rv->is_str && ln->n <= rhs_idx + 1)
 					set_str_var (ctx, ln->tok[1], rv->sval);
 				else
-					set_var (ctx, ln->tok[1],
-						eval_tokens (
-							ctx, &ln->tok[ln->n > 2 ? 2 : 1], ln->n - (ln->n > 2 ? 2 : 1)));
+					set_var (ctx, ln->tok[1], eval_tokens (ctx, &ln->tok[rhs_idx], ln->n - rhs_idx));
 			}
 		}
 		else if (!strcasecmp (op, "STRING"))

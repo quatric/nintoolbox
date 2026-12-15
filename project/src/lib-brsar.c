@@ -1035,7 +1035,7 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 		ccp nm = symb_name (&sr, str_id);
 		if (fid < file_count && !file_name[fid])
 			file_name[fid] = nm;
-		if (nm && fid < file_count && entry_offs + 0x1C + 4 <= info_limit
+		if (nm && fid < file_count && entry_offs <= info_limit && info_limit - entry_offs >= 0x20
 			&& info[entry_offs + 0x16] == 1)
 		{
 			u32 seq_offs = rd_u32_bound (info, info_limit, entry_offs + 0x1C);

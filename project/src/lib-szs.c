@@ -742,6 +742,8 @@ enumError DecompressYAZ (
 
 		if (code & 0x80)
 		{
+			if (src >= src_end)
+				return ERROR0 (ERR_INVALID_DATA, "Yaz*: unexpected end of input\n");
 			if (hexdump)
 			{
 				count1++;
@@ -755,6 +757,8 @@ enumError DecompressYAZ (
 		else
 		{
 			// rle part
+			if (src_end - src < 2)
+				return ERROR0 (ERR_INVALID_DATA, "Yaz*: unexpected end of input\n");
 
 			const u8 b1 = *src++;
 			const u8 b2 = *src++;
@@ -762,7 +766,11 @@ enumError DecompressYAZ (
 
 			int n = b1 >> 4;
 			if (!n)
+			{
+				if (src >= src_end)
+					return ERROR0 (ERR_INVALID_DATA, "Yaz*: unexpected end of input\n");
 				n = *src++ + 0x12;
+			}
 			else
 				n += 2;
 			DASSERT (n >= 3 && n <= 0x111);
@@ -1100,25 +1108,42 @@ enumError DecompressSZS (szs_file_t *szs, // valid SZS source, use cdata
 	if (!memcmp (yaz0->magic, XYZ0_MAGIC, sizeof (yaz0->magic)))
 	{
 		cdata = DecodeXYZ (0, cdata, szs->csize);
+		if (!cdata)
+			return ERR_OUT_OF_MEMORY;
 		yaz0 = (yaz0_header_t *)cdata;
 	}
 
 	if (memcmp (yaz0->magic, YAZ0_MAGIC, sizeof (yaz0->magic))
 		&& memcmp (yaz0->magic, YAZ1_MAGIC, sizeof (yaz0->magic)))
 	{
+		if (cdata != szs->cdata)
+			FREE (cdata);
 		return ERROR0 (ERR_INVALID_DATA, "Invalid Yaz* magic!\n");
 	}
 
 	szs->data_alloced = true;
 	szs->file_size = szs->size = ntohl (yaz0->uncompressed_size);
 	TRACE ("U-SIZE: %zu\n", szs->size);
-	szs->data = CALLOC (1, szs->size);
+	szs->data = CALLOC (1, szs->size ? szs->size : 1);
+	if (!szs->data)
+	{
+		if (cdata != szs->cdata)
+			FREE (cdata);
+		return ERR_OUT_OF_MEMORY;
+	}
 
-	enumError err
-		= DecompressYAZ (cdata + sizeof (yaz0_header_t), szs->csize - sizeof (yaz0_header_t),
-			szs->data, szs->size, &szs->size, szs->fname, yaz0->magic[3] - '0', false, hexdump);
-	if (err)
-		return err;
+	if (szs->size)
+	{
+		enumError err
+			= DecompressYAZ (cdata + sizeof (yaz0_header_t), szs->csize - sizeof (yaz0_header_t),
+				szs->data, szs->size, &szs->size, szs->fname, yaz0->magic[3] - '0', false, hexdump);
+		if (err)
+		{
+			if (cdata != szs->cdata)
+				FREE (cdata);
+			return err;
+		}
+	}
 
 	// [[analyse-magic]]
 	szs->fform_arch = szs->fform_current = GetByMagicFF (szs->data, szs->size, szs->size);
