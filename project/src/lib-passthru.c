@@ -187,7 +187,10 @@ static const char *find_program (ccp name)
 	// to find the bundled tool at all (reported as "Pass-through tool not
 	// found" even though --with-<tool> pointed right at it).
 	if (strchr (name, '/') || strchr (name, '\\'))
-		return (ccp)strcpy (prog_buf, name);
+	{
+		int n = snprintf (prog_buf, sizeof (prog_buf), "%s", name);
+		return (n > 0 && (size_t)n < sizeof (prog_buf)) ? prog_buf : 0;
+	}
 
 	const char *dirs = getenv ("PATH");
 	if (!dirs)
@@ -4720,6 +4723,10 @@ enumError PassthruPack (ccp src_dir, ccp dest)
 
 		if (is_ext (dest, ".wux"))
 		{
+			struct stat src_st;
+			if (stat (src_dir, &src_st) != 0 || !S_ISREG (src_st.st_mode))
+				return ERROR0 (
+					ERR_INVALID_DATA, "WUX compression requires a regular file input: %s", src_dir);
 			if (verbose >= 0 || testmode)
 				fprintf (stdlog, "%s%sREPACK wux: %s -> %s\n", testmode ? "WOULD " : "",
 					verbose > 0 ? "\n" : "", src_dir, dest);

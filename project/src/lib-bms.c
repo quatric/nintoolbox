@@ -1400,7 +1400,10 @@ static void run (bms_ctx_t *ctx)
 				if (!ensure_cap (f, 1))
 					break;
 				if (f->owned)
-					f->data[f->pos] = (uint8_t)((v >> (nbits - written - take)) << (8 - take));
+				{
+					int64_t shift = nbits - written - take;
+					f->data[f->pos] = shift >= 64 ? 0 : (uint8_t)((v >> shift) << (8 - take));
+				}
 				f->pos++;
 				written += take;
 			}

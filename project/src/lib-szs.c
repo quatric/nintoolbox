@@ -1091,6 +1091,9 @@ enumError DecompressSZS (szs_file_t *szs, // valid SZS source, use cdata
 			break;
 	}
 
+	if (szs->csize < sizeof (yaz0_header_t))
+		return ERROR0 (ERR_INVALID_DATA, "Invalid Yaz* header size!\n");
+
 	u8 *cdata = szs->cdata;
 	const yaz0_header_t *yaz0 = (yaz0_header_t *)cdata;
 
@@ -2975,7 +2978,7 @@ enumError DecodeFZIP (u8 **dest, uint *dest_size, const u8 *src, uint src_size)
 	if (inflateInit2 (&strm, win_bits) == Z_OK)
 	{
 		ret = inflate (&strm, Z_FINISH);
-		if (ret != Z_STREAM_END && ret != Z_OK)
+		if (ret == Z_DATA_ERROR)
 		{
 			inflateEnd (&strm);
 			memset (&strm, 0, sizeof (strm));
@@ -3202,6 +3205,10 @@ enumError DecompressZLIB (szs_file_t *szs, bool rm_compressed)
 
 	if (IsCompressedFF (szs->fform_arch))
 	{
+		static int nested_depth = 0;
+		if (nested_depth >= 8)
+			return ERROR0 (ERR_INVALID_DATA, "Too many nested compression layers\n");
+		ClearCompressedSZS (szs);
 		szs->cdata = szs->data;
 		szs->csize = szs->size;
 		szs->cdata_alloced = szs->data_alloced;
@@ -3209,7 +3216,10 @@ enumError DecompressZLIB (szs_file_t *szs, bool rm_compressed)
 		szs->size = 0;
 		szs->data_alloced = false;
 		szs->fform_file = szs->fform_arch;
-		return DecompressSZS (szs, rm_compressed, 0);
+		nested_depth++;
+		enumError nerr = DecompressSZS (szs, rm_compressed, 0);
+		nested_depth--;
+		return nerr;
 	}
 	return ERR_OK;
 }
@@ -3288,6 +3298,10 @@ enumError DecompressZSTD (szs_file_t *szs, bool rm_compressed)
 
 	if (IsCompressedFF (szs->fform_arch))
 	{
+		static int nested_depth = 0;
+		if (nested_depth >= 8)
+			return ERROR0 (ERR_INVALID_DATA, "Too many nested compression layers\n");
+		ClearCompressedSZS (szs);
 		szs->cdata = szs->data;
 		szs->csize = szs->size;
 		szs->cdata_alloced = szs->data_alloced;
@@ -3295,7 +3309,10 @@ enumError DecompressZSTD (szs_file_t *szs, bool rm_compressed)
 		szs->size = 0;
 		szs->data_alloced = false;
 		szs->fform_file = szs->fform_arch;
-		return DecompressSZS (szs, rm_compressed, 0);
+		nested_depth++;
+		enumError nerr = DecompressSZS (szs, rm_compressed, 0);
+		nested_depth--;
+		return nerr;
 	}
 	return ERR_OK;
 }
@@ -3353,6 +3370,10 @@ enumError DecompressLZ4 (szs_file_t *szs, bool rm_compressed)
 
 	if (IsCompressedFF (szs->fform_arch))
 	{
+		static int nested_depth = 0;
+		if (nested_depth >= 8)
+			return ERROR0 (ERR_INVALID_DATA, "Too many nested compression layers\n");
+		ClearCompressedSZS (szs);
 		szs->cdata = szs->data;
 		szs->csize = szs->size;
 		szs->cdata_alloced = szs->data_alloced;
@@ -3360,7 +3381,10 @@ enumError DecompressLZ4 (szs_file_t *szs, bool rm_compressed)
 		szs->size = 0;
 		szs->data_alloced = false;
 		szs->fform_file = szs->fform_arch;
-		return DecompressSZS (szs, rm_compressed, 0);
+		nested_depth++;
+		enumError nerr = DecompressSZS (szs, rm_compressed, 0);
+		nested_depth--;
+		return nerr;
 	}
 	return ERR_OK;
 }
