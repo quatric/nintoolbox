@@ -1193,9 +1193,10 @@ static void run (bms_ctx_t *ctx)
 			else if (ln->n > 2)
 				handle = (int)val_of (ctx, ln->tok[2]);
 			bfile_t *f = get_file (ctx, handle);
-			f->pos = rel ? f->pos + p
-				: end	 ? (size_t)(p < 0 ? (int64_t)f->size + p : (int64_t)f->size - p)
-						 : (size_t)(p < 0 ? 0 : p);
+			int64_t target = rel ? (int64_t)f->pos + p
+				: end			 ? (p < 0 ? (int64_t)f->size + p : (int64_t)f->size - p)
+								 : p;
+			f->pos = target < 0 ? 0 : (size_t)target;
 		}
 		else if (!strcasecmp (op, "SAVEPOS"))
 		{
@@ -1261,7 +1262,7 @@ static void run (bms_ctx_t *ctx)
 				tokenize (buf, &sub);
 				set_var (ctx, ln->tok[1], eval_tokens (ctx, sub.tok, sub.n));
 			}
-			else if (ln->n == 4 && strlen (ln->tok[2]) == 2 && ln->tok[2][1] == '='
+			else if (ln->n >= 4 && strlen (ln->tok[2]) == 2 && ln->tok[2][1] == '='
 				&& strchr ("+-*/%&|^", ln->tok[2][0]))
 			{
 				// Compound assignment ("MATH VAR -= VAL" etc): the RHS
@@ -1467,7 +1468,24 @@ static void run (bms_ctx_t *ctx)
 			if (ln->n < 4)
 				continue;
 			// FOR VAR = START TO END  (START/END may be full expressions)
-			set_var (ctx, ln->tok[1], eval_tokens (ctx, &ln->tok[3], 1));
+			int to_idx = -1;
+			for (int k = 4; k < ln->n; k++)
+			{
+				if (!strcasecmp (ln->tok[k], "TO")) { to_idx = k; break; }
+			}
+			int start_end = to_idx > 3 ? to_idx : ln->n;
+			int64_t start = eval_tokens (ctx, &ln->tok[3], start_end - 3);
+			set_var (ctx, ln->tok[1], start);
+			if (to_idx > 0 && to_idx + 1 < ln->n)
+			{
+				int64_t end = eval_tokens (ctx, &ln->tok[to_idx + 1], ln->n - (to_idx + 1));
+				if (start > end)
+				{
+					int next_ip = find_matching (ip, "FOR", "NEXT", 1);
+					if (next_ip >= 0)
+						ip = next_ip;
+				}
+			}
 		}
 		else if (!strcasecmp (op, "NEXT"))
 		{
@@ -1479,10 +1497,14 @@ static void run (bms_ctx_t *ctx)
 				if (!v)
 					continue;
 				v->val++;
-				// tok[4] is "TO"; the end expression runs from tok[5] to
-				// end-of-line.
-				int64_t end
-					= forln->n > 5 ? eval_tokens (ctx, &forln->tok[5], forln->n - 5) : v->val;
+				int to_idx = -1;
+				for (int k = 4; k < forln->n; k++)
+				{
+					if (!strcasecmp (forln->tok[k], "TO")) { to_idx = k; break; }
+				}
+				int64_t end = (to_idx > 0 && to_idx + 1 < forln->n)
+					? eval_tokens (ctx, &forln->tok[to_idx + 1], forln->n - (to_idx + 1))
+					: v->val;
 				if (v->val <= end)
 					ip = for_ip; // loop back (for-loop re-executes body next iteration)
 			}

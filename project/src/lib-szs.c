@@ -2401,6 +2401,8 @@ enumError DecompressBZ (szs_file_t *szs, bool rm_compressed)
 
 	szs->data = data;
 	szs->size = size;
+	szs->file_size = size;
+	szs->data_alloced = true;
 	// [[analyse-magic]]
 	szs->fform_arch = szs->fform_current = GetByMagicFF (data, size, size);
 	szs->ff_attrib = GetAttribFF (szs->fform_arch);
@@ -2477,6 +2479,8 @@ enumError DecompressYBZ (szs_file_t *szs, bool rm_compressed)
 
 	szs->data = data;
 	szs->size = size;
+	szs->file_size = size;
+	szs->data_alloced = true;
 	// [[analyse-magic]]
 	szs->fform_arch = szs->fform_current = GetByMagicFF (data, size, size);
 	szs->ff_attrib = GetAttribFF (szs->fform_arch);
@@ -2546,6 +2550,8 @@ enumError DecompressBZIP2 (szs_file_t *szs, bool rm_compressed)
 
 	szs->data = data;
 	szs->size = size;
+	szs->file_size = size;
+	szs->data_alloced = true;
 	szs->fform_arch = szs->fform_current = GetByMagicFF (data, size, size);
 	szs->ff_attrib = GetAttribFF (szs->fform_arch);
 	szs->ff_version = GetVersionFF (szs->fform_arch, szs->data, szs->size, 0);
@@ -2641,6 +2647,8 @@ enumError DecompressLZ (szs_file_t *szs, bool rm_compressed)
 
 	szs->data = data;
 	szs->size = size;
+	szs->file_size = size;
+	szs->data_alloced = true;
 	// [[analyse-magic]]
 	szs->fform_arch = szs->fform_current = GetByMagicFF (data, size, size);
 	szs->ff_attrib = GetAttribFF (szs->fform_arch);
@@ -2769,6 +2777,8 @@ enumError DecompressYLZ (szs_file_t *szs, bool rm_compressed)
 
 	szs->data = data;
 	szs->size = size;
+	szs->file_size = size;
+	szs->data_alloced = true;
 	// [[analyse-magic]]
 	szs->fform_arch = szs->fform_current = GetByMagicFF (data, size, size);
 	szs->ff_attrib = GetAttribFF (szs->fform_arch);
@@ -2847,6 +2857,8 @@ enumError DecompressLZMA (szs_file_t *szs, bool rm_compressed)
 
 	szs->data = data;
 	szs->size = size;
+	szs->file_size = size;
+	szs->data_alloced = true;
 	szs->fform_arch = szs->fform_current = GetByMagicFF (data, size, size);
 	szs->ff_attrib = GetAttribFF (szs->fform_arch);
 	szs->ff_version = GetVersionFF (szs->fform_arch, szs->data, szs->size, 0);
@@ -2925,6 +2937,8 @@ enumError DecompressFZIP (szs_file_t *szs, bool rm_compressed)
 
 	szs->data = data;
 	szs->size = size;
+	szs->file_size = size;
+	szs->data_alloced = true;
 	// [[analyse-magic]]
 	szs->fform_arch = szs->fform_current = GetByMagicFF (data, size, size);
 	szs->ff_attrib = GetAttribFF (szs->fform_arch);

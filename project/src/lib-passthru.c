@@ -836,9 +836,12 @@ static enumError passthru_ffdec (
 	if (CreatePath (stage, false))
 		return ERROR0 (ERR_CANT_CREATE_DIR, "Cannot create dest dir: %s", stage);
 
+	char tool_copy[PATH_MAX];
+	snprintf (tool_copy, sizeof (tool_copy), "%s", tool);
+
 	char *argv[16];
 	int argc = 0;
-	bool is_jar = (strlen (tool) > 4 && !strcmp (tool + strlen (tool) - 4, ".jar"));
+	bool is_jar = (strlen (tool_copy) > 4 && !strcmp (tool_copy + strlen (tool_copy) - 4, ".jar"));
 	char java_bin[PATH_MAX] = "java";
 	if (is_jar)
 	{
@@ -848,11 +851,11 @@ static enumError passthru_ffdec (
 		argv[argc++] = java_bin;
 		argv[argc++] = "-Djava.awt.headless=true";
 		argv[argc++] = "-jar";
-		argv[argc++] = (char *)tool;
+		argv[argc++] = tool_copy;
 	}
 	else
 	{
-		argv[argc++] = (char *)tool;
+		argv[argc++] = tool_copy;
 	}
 	argv[argc++] = "-onerror";
 	argv[argc++] = "ignore";
