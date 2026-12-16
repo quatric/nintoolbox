@@ -8,7 +8,7 @@ This document contains detailed technical notes, reverse-engineering findings, a
 
 | Format | Platform / Category | Decode | Encode | Notes |
 |---|---|---|---|---|
-| **AJJPG / AJPG** | GBA / Still Image | ✅ | ✅ | GBA-era still image container |
+| **AJJPG / AJPG** | GBA / Still Image | ✅ | ✅ | GBA-era still image container; see [AJPG.md](AJPG.md) |
 | **ADJB** | Switch / Model sidecar | ✅ | ❌ | Smash Ultimate mesh triangle adjacency (model.adjb): per-mesh id + u16 index lists, sized like Adjb.cs |
 | **AFS** | Wii / Archive | ✅ | ✅ | Sega/CRI-style flat archive reused by Spike Co.'s engine for *Dragon Ball Z: Budokai Tenkaichi 3* (`wzs3us0/1/2.afs`); magic `AFS\0` + u32 LE file count, then that many `{offset,size}` u32 LE pairs, one trailing pair pointing at a 48-byte-per-entry name/date metadata table; decode-only, verified against retail samples by direct hexdump; CREATE repacks `<name>.afs.d` (names from the `NNNN_name` prefix, 0x800 alignment, zeroed timestamps) |
 | **SCB / IMB / PLB** | DS / Background | ✅ | ❌ | Luminous Arc 2 screen maps with same-stem tiles and palette; 250 retail PNGs checked, [audit](FORMAT_AUDIT.md) |

@@ -574,7 +574,7 @@ fixed-point verified), not just a successful encode.
 | **`NSC` tile maps** | `.nsc` | * w * | ✅ | ❌ |
 | **`RCMN` / `RAMN` (NITRO MultiCell)** | `.nmcr`, `.nmar` | DS | ✅ | ❌ |
 | **`TKLT` tile sets** | `.atk`, `.apl` | *Fight for Survival* | ✅ | ◐ |
-| **AJPG / ODH** | `.ajpg` | GBA / Wii Message Board | ✅ | ✅ |
+| **AJPG / ODH** ([spec](docs/AJPG.md)) | `.ajpg` | GBA / Wii Message Board | ✅ | ✅ |
 | **Arc Rise Fantasia WTM** | `.wtm` | *Arc Rise Fantasia* | ✅ | ❌ |
 | **Argos no Senshi `.tgs` texture** | `.tgs` | Wii | ✅ | ✅ |
 | **Around the World `.PTX` / `.PTXH` textures** | `.PTX`, `.PTXH`, `.png` | Wii | ✅ | ✅ |
