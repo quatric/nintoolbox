@@ -999,7 +999,7 @@ static int parse_fska_into_model (model_t *model, const uint8_t *d, size_t size,
 		{
 			if (bfres_curve_read (d, size,
 					curve_base + (size_t)k * (new_curve_layout ? 0x24 : 0x20), new_curve_layout,
-					&curves[k]))
+					&curves[nread]))
 				nread++;
 		}
 		if (!nread)
@@ -1656,14 +1656,15 @@ model_t *ParseBFRES (const uint8_t *data, size_t size)
 					continue;
 
 				float v[4];
-				if (attr_read (fvtx.pos + (size_t)vi * fvtx.stride_pos,
+				if ((uint64_t)vi * fvtx.stride_pos <= fvtx.avail_pos
+					&& attr_read (fvtx.pos + (size_t)vi * fvtx.stride_pos,
 						fvtx.avail_pos - (size_t)vi * fvtx.stride_pos, fvtx.fmt_pos, v))
 				{
 					mesh->positions[n].x = v[0];
 					mesh->positions[n].y = v[1];
 					mesh->positions[n].z = v[2];
 				}
-				if (fvtx.nrm
+				if (fvtx.nrm && (uint64_t)vi * fvtx.stride_nrm <= fvtx.avail_nrm
 					&& attr_read (fvtx.nrm + (size_t)vi * fvtx.stride_nrm,
 						fvtx.avail_nrm - (size_t)vi * fvtx.stride_nrm, fvtx.fmt_nrm, v))
 				{
@@ -1671,14 +1672,14 @@ model_t *ParseBFRES (const uint8_t *data, size_t size)
 					mesh->normals[n].y = v[1];
 					mesh->normals[n].z = v[2];
 				}
-				if (fvtx.uv
+				if (fvtx.uv && (uint64_t)vi * fvtx.stride_uv <= fvtx.avail_uv
 					&& attr_read (fvtx.uv + (size_t)vi * fvtx.stride_uv,
 						fvtx.avail_uv - (size_t)vi * fvtx.stride_uv, fvtx.fmt_uv, v))
 				{
 					mesh->texcoords[n].u = v[0];
 					mesh->texcoords[n].v = v[1];
 				}
-				if (fvtx.tan
+				if (fvtx.tan && (uint64_t)vi * fvtx.stride_tan <= fvtx.avail_tan
 					&& attr_read (fvtx.tan + (size_t)vi * fvtx.stride_tan,
 						fvtx.avail_tan - (size_t)vi * fvtx.stride_tan, fvtx.fmt_tan, v))
 				{
@@ -1686,7 +1687,7 @@ model_t *ParseBFRES (const uint8_t *data, size_t size)
 					mesh->tangents[n].y = v[1];
 					mesh->tangents[n].z = v[2];
 				}
-				if (fvtx.clr
+				if (fvtx.clr && (uint64_t)vi * fvtx.stride_clr <= fvtx.avail_clr
 					&& attr_read (fvtx.clr + (size_t)vi * fvtx.stride_clr,
 						fvtx.avail_clr - (size_t)vi * fvtx.stride_clr, fvtx.fmt_clr, v))
 				{
@@ -1695,7 +1696,7 @@ model_t *ParseBFRES (const uint8_t *data, size_t size)
 					mesh->colors[0][n].b = v[2];
 					mesh->colors[0][n].a = v[3];
 				}
-				if (fvtx.clr1
+				if (fvtx.clr1 && (uint64_t)vi * fvtx.stride_clr1 <= fvtx.avail_clr1
 					&& attr_read (fvtx.clr1 + (size_t)vi * fvtx.stride_clr1,
 						fvtx.avail_clr1 - (size_t)vi * fvtx.stride_clr1, fvtx.fmt_clr1, v))
 				{
@@ -1707,6 +1708,7 @@ model_t *ParseBFRES (const uint8_t *data, size_t size)
 				for (uint e = 0; e < 6; e++)
 				{
 					if (fvtx.extra_uv[e]
+						&& (uint64_t)vi * fvtx.stride_extra_uv[e] <= fvtx.avail_extra_uv[e]
 						&& attr_read (fvtx.extra_uv[e] + (size_t)vi * fvtx.stride_extra_uv[e],
 							fvtx.avail_extra_uv[e] - (size_t)vi * fvtx.stride_extra_uv[e],
 							fvtx.fmt_extra_uv[e], v))
@@ -2347,7 +2349,7 @@ static int parse_fska_into_model_switch (
 		int nread = 0;
 		for (uint8_t k = 0; k < num_curve && k < 10; k++)
 		{
-			if (bfres_curve_read_switch (d, size, (size_t)curve_off + (size_t)k * 0x30, &curves[k]))
+			if (bfres_curve_read_switch (d, size, (size_t)curve_off + (size_t)k * 0x30, &curves[nread]))
 				nread++;
 		}
 		const uint32_t base_flags = bflags & 0x38; // 0x8=scale 0x10=rotate 0x20=translate
@@ -3355,14 +3357,15 @@ model_t *ParseBFRESSwitch (const uint8_t *data, size_t size)
 						continue;
 
 					float v[4];
-					if (attr_read_switch (fv.pos + (size_t)vi * fv.stride_pos,
+					if ((uint64_t)vi * fv.stride_pos <= fv.avail_pos
+						&& attr_read_switch (fv.pos + (size_t)vi * fv.stride_pos,
 							fv.avail_pos - (size_t)vi * fv.stride_pos, fv.fmt_pos, v))
 					{
 						ms->positions[n].x = v[0];
 						ms->positions[n].y = v[1];
 						ms->positions[n].z = v[2];
 					}
-					if (fv.nrm
+					if (fv.nrm && (uint64_t)vi * fv.stride_nrm <= fv.avail_nrm
 						&& attr_read_switch (fv.nrm + (size_t)vi * fv.stride_nrm,
 							fv.avail_nrm - (size_t)vi * fv.stride_nrm, fv.fmt_nrm, v))
 					{
@@ -3370,14 +3373,14 @@ model_t *ParseBFRESSwitch (const uint8_t *data, size_t size)
 						ms->normals[n].y = v[1];
 						ms->normals[n].z = v[2];
 					}
-					if (fv.uv
+					if (fv.uv && (uint64_t)vi * fv.stride_uv <= fv.avail_uv
 						&& attr_read_switch (fv.uv + (size_t)vi * fv.stride_uv,
 							fv.avail_uv - (size_t)vi * fv.stride_uv, fv.fmt_uv, v))
 					{
 						ms->texcoords[n].u = v[0];
 						ms->texcoords[n].v = v[1];
 					}
-					if (fv.tan && ms->tangents
+					if (fv.tan && ms->tangents && (uint64_t)vi * fv.stride_tan <= fv.avail_tan
 						&& attr_read_switch (fv.tan + (size_t)vi * fv.stride_tan,
 							fv.avail_tan - (size_t)vi * fv.stride_tan, fv.fmt_tan, v))
 					{
@@ -3386,7 +3389,7 @@ model_t *ParseBFRESSwitch (const uint8_t *data, size_t size)
 						ms->tangents[n].z = v[2];
 					}
 
-					if (fv.clr && ms->colors[0]
+					if (fv.clr && ms->colors[0] && (uint64_t)vi * fv.stride_clr <= fv.avail_clr
 						&& attr_read_switch (fv.clr + (size_t)vi * fv.stride_clr,
 							fv.avail_clr - (size_t)vi * fv.stride_clr, fv.fmt_clr, v))
 					{
@@ -3395,7 +3398,7 @@ model_t *ParseBFRESSwitch (const uint8_t *data, size_t size)
 						ms->colors[0][n].b = v[2];
 						ms->colors[0][n].a = v[3];
 					}
-					if (fv.clr1 && ms->colors[1]
+					if (fv.clr1 && ms->colors[1] && (uint64_t)vi * fv.stride_clr1 <= fv.avail_clr1
 						&& attr_read_switch (fv.clr1 + (size_t)vi * fv.stride_clr1,
 							fv.avail_clr1 - (size_t)vi * fv.stride_clr1, fv.fmt_clr1, v))
 					{
@@ -3407,6 +3410,7 @@ model_t *ParseBFRESSwitch (const uint8_t *data, size_t size)
 					for (uint e = 0; e < 6; e++)
 					{
 						if (fv.extra_uv[e] && ms->extra_texcoords[e]
+							&& (uint64_t)vi * fv.stride_extra_uv[e] <= fv.avail_extra_uv[e]
 							&& attr_read_switch (
 								fv.extra_uv[e] + (size_t)vi * fv.stride_extra_uv[e],
 								fv.avail_extra_uv[e] - (size_t)vi * fv.stride_extra_uv[e],
@@ -3514,9 +3518,12 @@ model_t *ParseBFRESSwitch (const uint8_t *data, size_t size)
 							{
 								if (n_node_inf == cap_node_inf)
 								{
-									cap_node_inf = cap_node_inf ? cap_node_inf * 2 : 256;
-									node_inf
-										= realloc (node_inf, cap_node_inf * sizeof (*node_inf));
+									size_t nc = cap_node_inf ? cap_node_inf * 2 : 256;
+									void *nt = realloc (node_inf, nc * sizeof (*node_inf));
+									if (!nt)
+										continue;
+									node_inf = nt;
+									cap_node_inf = nc;
 								}
 								influence_t *wl = calloc (nw, sizeof (*wl));
 								if (wl)
@@ -3552,11 +3559,15 @@ model_t *ParseBFRESSwitch (const uint8_t *data, size_t size)
 							{
 								if (n_node_inf == cap_node_inf)
 								{
-									cap_node_inf = cap_node_inf ? cap_node_inf * 2 : 256;
-									node_inf
-										= realloc (node_inf, cap_node_inf * sizeof (*node_inf));
+									size_t nc = cap_node_inf ? cap_node_inf * 2 : 256;
+									void *nt = realloc (node_inf, nc * sizeof (*node_inf));
+									if (nt)
+									{
+										node_inf = nt;
+										cap_node_inf = nc;
+									}
 								}
-								influence_t *wl = calloc (1, sizeof (*wl));
+								influence_t *wl = n_node_inf < cap_node_inf ? calloc (1, sizeof (*wl)) : NULL;
 								if (wl)
 								{
 									wl[0] = one;

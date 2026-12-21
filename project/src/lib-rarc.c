@@ -138,6 +138,8 @@ static int iterate_rarc_dir (szs_iterator_t *it, // iterator struct with all inf
 
 	char *path = it->trail_path;
 	char *path_end = it->path + sizeof (it->path) - 4;
+	if (path >= path_end)
+		return 0;
 	const rarc_entry_t *entry = ri->entry + idx;
 
 	int stat;

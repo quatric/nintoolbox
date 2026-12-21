@@ -47,7 +47,7 @@ static enumError scan_strg (const u8 *data, uint size, const u8 *block, bool le,
 		return ERROR0 (ERR_INVALID_DATA, "ScanBFSAR: STRG has no string table\n");
 
 	const u8 *strtab = block + string_table_off + 8;
-	if ((u64)(strtab - base) + 4 > size)
+	if (strtab < base || (u64)(strtab - base) + 4 > size)
 		return ERROR0 (ERR_INVALID_DATA, "ScanBFSAR: STRG string table out of range\n");
 	u32 n_strings = rd_u32e (strtab, le);
 	if ((u64)(strtab - base) + 4 + 12ull * n_strings > size)
@@ -55,18 +55,27 @@ static enumError scan_strg (const u8 *data, uint size, const u8 *block, bool le,
 			"ScanBFSAR: STRG string table exceeds buffer (%u entries)\n", n_strings);
 
 	char **strings = n_strings ? CALLOC (n_strings, sizeof (*strings)) : 0;
+	if (n_strings && !strings)
+		return ERR_OUT_OF_MEMORY;
 	for (u32 i = 0; i < n_strings; i++)
 	{
 		const u8 *r = strtab + 4 + 12 * i;
 		s32 off = rd_s32e (r + 4, le);
 		u32 sz = rd_u32e (r + 8, le);
 		const u8 *s = block + off + 24;
-		if (!sz || (u64)(s - base) + sz > size)
+		if (s < base || !sz || (u64)(s - base) > size || sz > size - (u64)(s - base))
 		{
 			strings[i] = STRDUP ("");
 			continue;
 		}
 		char *str = MALLOC (sz);
+		if (!str)
+		{
+			for (u32 j = 0; j < i; j++)
+				FREE (strings[j]);
+			FREE (strings);
+			return ERR_OUT_OF_MEMORY;
+		}
 		memcpy (str, s, sz - 1);
 		str[sz - 1] = 0;
 		strings[i] = str;
@@ -77,15 +86,32 @@ static enumError scan_strg (const u8 *data, uint size, const u8 *block, bool le,
 	if (lookup_table_off != NULL_PTR)
 	{
 		const u8 *lookup = block + lookup_table_off + 8;
-		if ((u64)(lookup - base) + 8 > size)
+		if (lookup < base || (u64)(lookup - base) + 8 > size)
+		{
+			for (u32 j = 0; j < n_strings; j++)
+				FREE (strings[j]);
+			FREE (strings);
 			return ERROR0 (ERR_INVALID_DATA, "ScanBFSAR: STRG lookup table out of range\n");
+		}
 		u32 n_nodes = rd_u32e (lookup + 4, le);
 		const u8 *recs = lookup + 8;
 		if ((u64)(recs - base) + 20ull * n_nodes > size)
+		{
+			for (u32 j = 0; j < n_strings; j++)
+				FREE (strings[j]);
+			FREE (strings);
 			return ERROR0 (ERR_INVALID_DATA,
 				"ScanBFSAR: STRG lookup table exceeds buffer (%u nodes)\n", n_nodes);
+		}
 
 		leaves = n_nodes ? MALLOC (n_nodes * sizeof (*leaves)) : 0;
+		if (n_nodes && !leaves)
+		{
+			for (u32 j = 0; j < n_strings; j++)
+				FREE (strings[j]);
+			FREE (strings);
+			return ERR_OUT_OF_MEMORY;
+		}
 		for (u32 i = 0; i < n_nodes; i++)
 		{
 			const u8 *r = recs + 20 * i;
@@ -148,7 +174,10 @@ static enumError scan_info (const u8 *data, uint size, const u8 *block, bool le,
 	{
 		const u8 *ref = begin + 8 * r;
 		if ((u64)(ref - data) + 8 > size)
+		{
+			*out_n_table = n_table;
 			return ERROR0 (ERR_INVALID_DATA, "ScanBFSAR: INFO section table truncated\n");
+		}
 		const u16 ref_type = rd_u16e (ref, le);
 		uint s = 0;
 		while (s < sizeof (info_sections) / sizeof (*info_sections) && info_sections[s].ref_type != ref_type)
@@ -160,28 +189,42 @@ static enumError scan_info (const u8 *data, uint size, const u8 *block, bool le,
 			continue;
 
 		const u8 *table = begin + off;
-		if ((u64)(table - data) + 4 > size)
+		if (table < data || (u64)(table - data) + 4 > size)
+		{
+			*out_n_table = n_table;
 			return ERROR0 (ERR_INVALID_DATA, "ScanBFSAR: INFO section '%s' out of range\n",
 				info_sections[s].name);
+		}
 		u32 count = rd_u32e (table, le);
 		if ((u64)(table - data) + 4 + 8ull * count > size)
+		{
+			*out_n_table = n_table;
 			return ERROR0 (ERR_INVALID_DATA,
 				"ScanBFSAR: INFO section '%s' exceeds buffer (%u entries)\n", info_sections[s].name,
 				count);
+		}
+		if (n_table >= BFSAR_MAX_TABLE)
+			break;
 
 		bfsar_table_t *t = out_table + n_table++;
 		t->type = info_sections[s].type;
 		t->type_name = info_sections[s].name;
 		t->n_entry = count;
 		t->entry = count ? CALLOC (count, sizeof (*t->entry)) : 0;
+		if (count && !t->entry)
+		{
+			*out_n_table = n_table;
+			return ERR_OUT_OF_MEMORY;
+		}
 
 		for (u32 i = 0; i < count; i++)
 		{
 			const u8 *er = table + 4 + 8 * i;
 			s32 eoff = rd_s32e (er + 4, le);
 			bfsar_entry_t *e = t->entry + i;
-			e->present = eoff != NULL_PTR;
-			e->rec_off = e->present ? (u32)((table + eoff) - data) : 0;
+			const u8 *rec = table + eoff;
+			e->present = eoff != NULL_PTR && rec >= data && (u64)(rec - data) <= size;
+			e->rec_off = e->present ? (u32)(rec - data) : 0;
 			e->id = t->type != BFSAR_TYPE_NONE ? ((u32)t->type << 24 | i) : 0;
 			e->name = t->type != BFSAR_TYPE_NONE
 				? lookup_name (leaves, n_leaves, strings, n_strings, e->id)
@@ -192,7 +235,6 @@ static enumError scan_info (const u8 *data, uint size, const u8 *block, bool le,
 			// reference at +16/+20 (pool-relative offset + size).
 			if (t->type == BFSAR_TYPE_NONE && e->present && !strcmp (t->type_name, "File"))
 			{
-				const u8 *rec = table + eoff;
 				if ((u64)(rec - data) + 24 <= size)
 				{
 					e->file_off = rd_u32e (rec + 16, le);

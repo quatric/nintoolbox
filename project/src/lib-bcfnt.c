@@ -23,8 +23,12 @@ enumError EncodeBCFNT_RGBA (u8 **dest, uint *dest_size, const u8 *rgba, uint wid
 		rows = 1;
 	uint n_chars = cols * rows;
 
+	if (width > 16384 || height > 16384)
+		return ERR_INVALID_DATA;
 	uint tw = (width + 7) & ~7u;
 	uint th = (height + 7) & ~7u;
+	if ((u64)tw * th > (u64)(UINT32_MAX - 0x100) / 4)
+		return ERR_INVALID_DATA;
 	uint tex_size = tw * th * 4;
 	u8 *tex_data = CALLOC (1, tex_size);
 	if (!tex_data)
