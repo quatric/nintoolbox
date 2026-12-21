@@ -1536,6 +1536,11 @@ enumError LoadIMG (Image_t *img, // pointer to valid img
 		// use 'eszs' data structure to hold dynamic data
 		eszs.data_size = F.st.st_size;
 		eszs.data = MALLOC (eszs.data_size);
+		if (!eszs.data)
+		{
+			ResetFile (&F, 0);
+			return ERR_OUT_OF_MEMORY;
+		}
 		eszs.data_alloced = true;
 
 		memcpy (eszs.data, buf, read_stat);
@@ -1546,6 +1551,7 @@ enumError LoadIMG (Image_t *img, // pointer to valid img
 			if (read_stat != read_len)
 			{
 				ERROR1 (ERR_READ_FAILED, "Can't read file: %s\n", fname);
+				ResetExtractSZS (&eszs);
 				ResetFile (&F, 0);
 				return ERR_READ_FAILED;
 			}

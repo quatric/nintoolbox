@@ -595,6 +595,17 @@ enumError CreateXMSG (u8 **dest, size_t *dest_size, const xmsg_t *xmsg)
 	u32 *msg_name_offsets = CALLOC (xmsg->n_messages + 1, sizeof (u32));
 	u32 *msg_type_offsets = CALLOC (xmsg->n_messages + 1, sizeof (u32));
 	u32 *msg_text_offsets = CALLOC (xmsg->n_messages + 1, sizeof (u32));
+	if (!name_pool || !type_pool || !text_pool || !msg_name_offsets || !msg_type_offsets || !msg_text_offsets)
+	{
+		FREE (name_pool);
+		FREE (type_pool);
+		FREE (text_pool);
+		FREE (msg_name_offsets);
+		FREE (msg_type_offsets);
+		FREE (msg_text_offsets);
+		FREE (b.data);
+		return ERR_OUT_OF_MEMORY;
+	}
 
 	for (uint i = 0; i < xmsg->n_messages; i++)
 	{
@@ -658,7 +669,7 @@ enumError CreateXMSG (u8 **dest, size_t *dest_size, const xmsg_t *xmsg)
 			u8 *u16 = utf8_to_utf16be (tx, &u16_bytes);
 			if (u16)
 			{
-				dyn_append (&b, u16, u16_bytes + 2); // including \0\0
+				dyn_append (&b, u16, u16_bytes); // utf8_to_utf16be includes \0\0
 				FREE (u16);
 			}
 			else

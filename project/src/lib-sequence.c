@@ -3607,15 +3607,34 @@ struct my_midi_reader
 
 static void txt_append (struct my_midi_reader *my, const char *fmt, ...)
 {
-	if (my->txt_len + 256 >= my->txt_cap)
-	{
-		my->txt_cap *= 2;
-		my->txt = REALLOC (my->txt, my->txt_cap);
-	}
-	va_list args;
+	va_list args, args2;
 	va_start (args, fmt);
-	my->txt_len += vsnprintf (my->txt + my->txt_len, my->txt_cap - my->txt_len, fmt, args);
+	va_copy (args2, args);
+	int need = vsnprintf (NULL, 0, fmt, args);
 	va_end (args);
+	if (need < 0)
+	{
+		va_end (args2);
+		return;
+	}
+	if ((size_t)my->txt_len + (size_t)need + 1 > (size_t)my->txt_cap)
+	{
+		size_t new_cap = my->txt_cap ? (size_t)my->txt_cap : 256;
+		while (new_cap < (size_t)my->txt_len + (size_t)need + 1)
+			new_cap *= 2;
+		char *nt = REALLOC (my->txt, new_cap);
+		if (!nt)
+		{
+			va_end (args2);
+			return;
+		}
+		my->txt = nt;
+		my->txt_cap = (int)new_cap;
+	}
+	int wrote = vsnprintf (my->txt + my->txt_len, my->txt_cap - my->txt_len, fmt, args2);
+	va_end (args2);
+	if (wrote > 0)
+		my->txt_len += wrote;
 }
 
 static void my_handle_track (struct midi_reader *h, int number, int length)

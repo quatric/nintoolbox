@@ -2171,7 +2171,7 @@ enumError ExtractGFLXPackArchive (ccp arg, ccp basedir, uint depth)
 		u32 clen = rd_le32 (raw + ep + 8);
 		u64 doff = (u64)rd_le32 (raw + ep + 16) | (u64)rd_le32 (raw + ep + 20) << 32;
 		(void)id;
-		if (!dlen || dlen > 0x4000000 || !clen || clen > 0x4000000 || doff + clen > raw_size)
+		if (!dlen || dlen > 0x4000000 || !clen || clen > 0x4000000 || doff > raw_size || clen > raw_size - doff)
 			continue;
 		u8 *dec = MALLOC (dlen);
 		if (!dec)

@@ -484,8 +484,12 @@ enumError DecodeBZIP2bin (u8 **dest_ptr, // result: store destination buffer add
 	return ERROR0 (ERR_BZIP2, "BZIP2 compression not supported\n");
 #else // !NO_BZIP2
 
+	if (header_size > UINT_MAX - 2 * MiB)
+		return ERR_OUT_OF_MEMORY;
 	uint data_size = 2 * MiB + header_size;
 	u8 *data = MALLOC (data_size);
+	if (!data)
+		return ERR_OUT_OF_MEMORY;
 	memset (data, 0, header_size);
 	uint data_used = header_size;
 
@@ -501,10 +505,13 @@ enumError DecodeBZIP2bin (u8 **dest_ptr, // result: store destination buffer add
 	{
 		if (data_size - data_used < MiB)
 		{
-			data_size += 2 * MiB;
-			data = REALLOC (data, data_size);
-			if (!data)
+			if (data_size > UINT_MAX - 2 * MiB)
 				goto error;
+			data_size += 2 * MiB;
+			u8 *nd = REALLOC (data, data_size);
+			if (!nd)
+				goto error;
+			data = nd;
 		}
 
 		bzs.next_out = (char *)data + data_used;

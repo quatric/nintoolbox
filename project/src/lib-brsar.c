@@ -1004,11 +1004,14 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 		return ERROR0 (ERR_INVALID_DATA, "UnpackBRSAR: implausible table count\n");
 
 	// name maps: fileID -> name, for the two asset kinds that have one
-	ccp *file_name = MALLOC (file_count * sizeof (ccp));
-	memset (file_name, 0, file_count * sizeof (ccp));
-
-	// Banks first, so a bank-table index (a sound's bankID) resolves to a name.
+	ccp *file_name = CALLOC (file_count ? file_count : 1, sizeof (ccp));
 	ccp *bank_name = CALLOC (bank_count + 1, sizeof (ccp));
+	if (!file_name || !bank_name)
+	{
+		FREE (file_name);
+		FREE (bank_name);
+		return ERR_OUT_OF_MEMORY;
+	}
 	for (u32 i = 0; i < bank_count; i++)
 	{
 		u32 entry_offs = rd_u32_bound (info, info_limit, bank_tab_offs + 8 + (size_t)i * 8);
@@ -1026,6 +1029,12 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 		u32 fid, data_offset, bank_id, alloc_track;
 	} sound_rec_t;
 	sound_rec_t *snd = CALLOC (sound_count + 1, sizeof (sound_rec_t));
+	if (!snd)
+	{
+		FREE (file_name);
+		FREE (bank_name);
+		return ERR_OUT_OF_MEMORY;
+	}
 	u32 n_snd = 0;
 	for (u32 i = 0; i < sound_count; i++)
 	{
@@ -1062,6 +1071,13 @@ static enumError UnpackBrsarContent (const u8 *symb, const u8 *info, const u8 *f
 		mkdir (out_dir, 0755);
 
 	bool *extracted_fid = CALLOC (file_count + 1, sizeof (bool));
+	if (!extracted_fid)
+	{
+		FREE (snd);
+		FREE (file_name);
+		FREE (bank_name);
+		return ERR_OUT_OF_MEMORY;
+	}
 	uint extracted = 0;
 
 	for (u32 g = 0; g < group_count; g++)

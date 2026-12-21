@@ -291,13 +291,21 @@ enumError ScanXTX (xtx_t *xtx, const u8 *data, uint size)
 			break;
 		const s64 abs_payload = (s64)block_pos + data_offset;
 		if (abs_payload < 0 || (u64)abs_payload > size || data_size > size - (u64)abs_payload)
+		{
+			FREE (infos);
+			FREE (images);
 			return EINVAL;
+		}
 		if (block_type == 2 || block_type == 3)
 		{
 			xtx_blk_t **list = block_type == 2 ? &infos : &images;
 			uint *n = block_type == 2 ? &n_infos : &n_images;
 			if (*n >= XTX_MAX_TEXTURES)
+			{
+				FREE (infos);
+				FREE (images);
 				return EFBIG;
+			}
 			xtx_blk_t *grown = REALLOC (*list, (*n + 1) * sizeof (**list));
 			if (!grown)
 			{
@@ -362,7 +370,7 @@ enumError ScanXTX (xtx_t *xtx, const u8 *data, uint size)
 		t->data = images[i].payload;
 		t->data_size = images[i].payload_size;
 		uint map_fmt = 0, map_type = 1;
-		if (!t->width || !t->height || !t->mip_count || !t->slice_size
+		if (!t->width || !t->height || !t->mip_count || t->mip_count > 17 || !t->slice_size
 			|| hdr_datasize > t->data_size || t->mip_offsets[0] > t->data_size
 			|| t->block_height_log2 > 5 || !xtx_map_format (t->format, &map_fmt, &map_type))
 		{

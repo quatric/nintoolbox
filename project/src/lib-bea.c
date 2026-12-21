@@ -1138,9 +1138,17 @@ enumError create_bea_dir (ccp source, ccp dest)
 			char name_buf[PATH_MAX], type_buf[16];
 			unsigned unk1 = 2, unk2 = 12, unknown3 = 0, is_compr = 1;
 			unsigned long long fid1 = 0, fid2 = 0;
+			name_buf[0] = 0;
 			type_buf[0] = 0;
-			sscanf (rest, "%[^\t]\t%u\t%u\t%u\t%llx\t%llx\t%15[^\t]\t%u", name_buf, &unk1, &unk2,
-				&unknown3, &fid1, &fid2, type_buf, &is_compr);
+			size_t nlen = strcspn (rest, "\t");
+			if (nlen >= sizeof (name_buf))
+				nlen = sizeof (name_buf) - 1;
+			memcpy (name_buf, rest, nlen);
+			name_buf[nlen] = 0;
+			const char *after_name = rest + strcspn (rest, "\t");
+			if (*after_name == '\t')
+				sscanf (after_name + 1, "%u\t%u\t%u\t%llx\t%llx\t%15[^\t]\t%u", &unk1, &unk2, &unknown3, &fid1,
+					&fid2, type_buf, &is_compr);
 			sfe->name = STRDUP (name_buf);
 			sfe->unk1 = (u16)unk1;
 			sfe->unk2 = (u16)unk2;
@@ -1162,7 +1170,15 @@ enumError create_bea_dir (ccp source, ccp dest)
 			unsigned reference = 0, idx_left = 0, idx_right = 0;
 			char key_buf[PATH_MAX];
 			key_buf[0] = 0;
-			sscanf (rest, "%u\t%u\t%u\t%[^\t]", &reference, &idx_left, &idx_right, key_buf);
+			int kpos = 0;
+			if (sscanf (rest, "%u\t%u\t%u\t%n", &reference, &idx_left, &idx_right, &kpos) >= 3 && kpos > 0)
+			{
+				size_t klen = strcspn (rest + kpos, "\t");
+				if (klen >= sizeof (key_buf))
+					klen = sizeof (key_buf) - 1;
+				memcpy (key_buf, rest + kpos, klen);
+				key_buf[klen] = 0;
+			}
 			dict[n_dict].reference = reference;
 			dict[n_dict].idx_left = (u16)idx_left;
 			dict[n_dict].idx_right = (u16)idx_right;
