@@ -3250,8 +3250,8 @@ enumError ScanFlagFile (kcl_t *kcl, // pointer to valid KCL
 	DASSERT (kcl);
 	DASSERT (fname);
 
-	static u8 *data = 0;
-	static uint data_size = 0;
+	u8 *data = 0;
+	uint data_size = 0;
 	enumError err = OpenReadFILE (fname, 0, true, &data, &data_size, 0, 0);
 	if (!err)
 	{
@@ -4020,7 +4020,7 @@ enumError ScanRawKCL_V1 (kcl_t *kcl, // KCL data structure
 
 	double3 min, max; // min and max values of all incomming vertex points
 	min.x = min.y = min.z = -1000.0;
-	max.x = min.y = max.z = 1000.0;
+	max.x = max.y = max.z = 1000.0;
 
 	uint ti;
 	for (ti = 0; ti < n_tri; ti++, td++, tri++)

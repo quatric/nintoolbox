@@ -243,7 +243,7 @@ kmp_wim0_sect_t *AppendSectionWim0 (kmp_wim0_t *w0, // data structure
 	sect->words = htons (size2 / 2);
 	if (size2)
 	{
-		sect->data[size2 - 1] = 0;
+		((u8 *)sect->data)[size2 - 1] = 0;
 		memcpy (sect->data, data, size);
 	}
 	return sect;
@@ -325,7 +325,7 @@ static bool GetSectionHelperWim0 (kmp_wim0_info_t *info, // store result here (n
 		return false;
 
 	const u8 *max_ptr = (u8 *)min_ptr + kmp->wim0_size;
-	if ((u8 *)sect > max_ptr)
+	if ((size_t)(max_ptr - (u8 *)sect) < sizeof (kmp_wim0_sect_t))
 		return 0;
 
 	const uint words = ntohs (sect->words);
@@ -2711,7 +2711,7 @@ enumError ScanRawKMP (kmp_t *kmp, // KMP data structure
 		if (opt_wim0 >= 0)
 		{
 			kmp->wim0_import_size = sizeof (kmp_list_head_t) + n;
-			kmp->wim0_import_bz2 = ntohl (*(u32 *)wim0_data) != 0;
+			kmp->wim0_import_bz2 = n >= 4 && ntohl (*(u32 *)wim0_data) != 0;
 			kmp->wim0_export = 1;
 			kmp_wim0_t w0;
 			InitializeWim0 (&w0);
@@ -2741,8 +2741,9 @@ enumError ScanRawKMP (kmp_t *kmp, // KMP data structure
 		if (info_off < data_size)
 		{
 			ccp src = (ccp)kmp->max_scanned;
-			const int info_len = strlen (src);
-			if (info_off + info_len < data_size)
+			const u8 *nul = memchr (src, 0, data_size - info_off);
+			const int info_len = nul ? (int)(nul - (const u8 *)src) : (int)(data_size - info_off);
+			if (nul && info_off + info_len < data_size)
 			{
 				FreeString (kmp->info);
 				kmp->info = MALLOC (info_len + 1);

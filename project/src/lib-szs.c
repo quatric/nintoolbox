@@ -645,6 +645,8 @@ size_t GetDecompressedSizeYAZ (const void *data, // source data
 	{
 		if (!code_len--)
 		{
+			if (src >= src_end)
+				break;
 			code = *src++;
 			code_len = 7;
 		}
@@ -652,21 +654,27 @@ size_t GetDecompressedSizeYAZ (const void *data, // source data
 		if (code & 0x80)
 		{
 			// 1 byte direct
+			if (src >= src_end)
+				break;
+			src++;
 			total_size++;
 		}
 		else
 		{
 			// rle part
-
+			if (src >= src_end)
+				break;
 			int n = *src++ >> 4;
 			if (!n)
+			{
+				if (src >= src_end)
+					break;
 				n = *src++ + 0x12;
+			}
 			else
 				n += 2;
 			DASSERT (n >= 3 && n <= 0x111);
 
-			if (src > src_end)
-				break;
 			total_size += n;
 		}
 		code <<= 1;
@@ -2606,7 +2614,7 @@ enumError DecompressLZ (szs_file_t *szs, bool rm_compressed)
 		return ERR_OK;
 
 	const wlz_header_t *wh = (wlz_header_t *)szs->cdata;
-	if (memcmp (wh->magic, LZ_MAGIC, sizeof (wh->magic)))
+	if (szs->csize < sizeof (wh->magic) || memcmp (wh->magic, LZ_MAGIC, sizeof (wh->magic)))
 	{
 		const bool wrapped = szs->csize >= 4
 			&& (!memcmp (szs->cdata, "DSCP", 4) || !memcmp (szs->cdata, "CX00", 4));
@@ -2641,6 +2649,8 @@ enumError DecompressLZ (szs_file_t *szs, bool rm_compressed)
 	u8 *data;
 	uint size;
 	const uint delta = sizeof (wlz_header_t) + sizeof (u32);
+	if (szs->csize < delta)
+		return ERR_INVALID_DATA;
 	enumError err = DecodeLZMAbin (&data, &size, 0, szs->cdata + delta, szs->csize - delta);
 	if (err)
 		return err;
@@ -4015,13 +4025,18 @@ enumError ExtractSZS (szs_extract_t *eszs, // valid data structure
 
 		uint p1len = strlen (path);
 		uint p2len = strlen (eszs->found_path);
-		eszs->fname = MALLOC (p1len + p2len + 2);
-		sprintf ((char *)eszs->fname, "%s/%s", path, eszs->found_path);
+		if (eszs->found_offset > szs.size || eszs->found_size > szs.size - eszs->found_offset)
+			err = ERR_INVALID_DATA;
+		else
+		{
+			eszs->fname = MALLOC (p1len + p2len + 2);
+			sprintf ((char *)eszs->fname, "%s/%s", path, eszs->found_path);
 
-		eszs->data_alloced = true;
-		eszs->data_size = eszs->found_size;
-		eszs->data = MALLOC (eszs->found_size);
-		memcpy (eszs->data, szs.data + eszs->found_offset, eszs->found_size);
+			eszs->data_alloced = true;
+			eszs->data_size = eszs->found_size;
+			eszs->data = MALLOC (eszs->found_size);
+			memcpy (eszs->data, szs.data + eszs->found_offset, eszs->found_size);
+		}
 	}
 	else if (ignore_no_file)
 		err = ERR_NOT_EXISTS;
@@ -4663,7 +4678,10 @@ int IterateFilesLTA (struct szs_iterator_t *it, // iterator struct with all info
 	lta_node_t *node_buf = MALLOC (node_size);
 	enumError err = LoadFILE (szs->fname, 0, lta.node_off, node_buf, node_size, 0, 0, false);
 	if (err)
+	{
+		FREE (node_buf);
 		return 1;
+	}
 	// be32n( (u32*)&node_buf, (u32*)&node_buf, node_size/4 );
 
 	//----- load ext list
@@ -4725,7 +4743,10 @@ int IterateFilesLTA (struct szs_iterator_t *it, // iterator struct with all info
 
 		it->fix_extension = false;
 		if (ext_ptr < ext_end)
-			ext_ptr += strlen (ext_ptr) + 1;
+		{
+			size_t elen = strnlen (ext_ptr, (size_t)(ext_end - ext_ptr));
+			ext_ptr += elen + (ext_ptr + elen < ext_end ? 1 : 0);
+		}
 
 		if (!stat && node.std.lfl_size)
 		{
@@ -4751,7 +4772,10 @@ int IterateFilesLTA (struct szs_iterator_t *it, // iterator struct with all info
 
 		it->fix_extension = false;
 		if (ext_ptr < ext_end)
-			ext_ptr += strlen (ext_ptr) + 1;
+		{
+			size_t elen = strnlen (ext_ptr, (size_t)(ext_end - ext_ptr));
+			ext_ptr += elen + (ext_ptr + elen < ext_end ? 1 : 0);
+		}
 
 		if (!stat && node.d.lfl_size && node.d.lfl_off != node.std.lfl_off)
 		{
@@ -4891,10 +4915,14 @@ int IterateFilesLFL (struct szs_iterator_t *it, // iterator struct with all info
 	it->no_dirs = true;
 
 	int stat = 0;
-	while (!stat)
+	while (!stat && offset <= szs->size && szs->size - offset >= sizeof (lfl_node_t))
 	{
 		const lfl_node_t *node = (lfl_node_t *)(szs->data + offset);
-		StringCopyS (it->path, sizeof (it->path), node->file_name);
+		const size_t max_name = szs->size - offset - offsetof (lfl_node_t, file_name);
+		const size_t nlen = strnlen (node->file_name,
+			max_name < sizeof (it->path) - 1 ? max_name : sizeof (it->path) - 1);
+		memcpy (it->path, node->file_name, nlen);
+		it->path[nlen] = 0;
 		it->name = it->path;
 		it->off = offset + ntohl (node->data_offset);
 		it->size = ntohl (node->data_size);
@@ -4903,7 +4931,10 @@ int IterateFilesLFL (struct szs_iterator_t *it, // iterator struct with all info
 		stat = it->func_it (it, false);
 		it->index++;
 
-		offset += ntohl (node->next_offset);
+		const u32 next_off = ntohl (node->next_offset);
+		if (!next_off || next_off > szs->size - offset)
+			break;
+		offset += next_off;
 	}
 
 	// reset param
@@ -4916,7 +4947,7 @@ int IterateFilesLFL (struct szs_iterator_t *it, // iterator struct with all info
 
 static ccp fix_path_lfl (ccp path, bool rm_common)
 {
-	if (path[0] == '.' || path[1] == '/')
+	if (path[0] == '.' && path[1] == '/')
 		path += 2;
 	if (rm_common && !strncasecmp (path, "common/", 7))
 		path += 7;
