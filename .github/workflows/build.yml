@@ -69,6 +69,7 @@ jobs:
             cat <<'EOF' | sudo tee /etc/apt/sources.list.d/ports.list
           deb [arch=arm64,armhf] http://ports.ubuntu.com/ubuntu-ports jammy main universe
           deb [arch=arm64,armhf] http://ports.ubuntu.com/ubuntu-ports jammy-updates main universe
+          deb [arch=arm64,armhf] http://ports.ubuntu.com/ubuntu-ports jammy-security main universe
           EOF
           fi
           sudo apt-get update
