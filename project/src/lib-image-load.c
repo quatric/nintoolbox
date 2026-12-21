@@ -801,10 +801,10 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 							break;
 					}
 
-					const u32 tex_start = tex_data_offset + data_rel_off;
+					const uint64_t tex_start = (uint64_t)tex_data_offset + data_rel_off;
 					if (tex_start < data_size)
 					{
-						const uint avail = data_size - tex_start;
+						const uint avail = (uint)(data_size - tex_start);
 						const uint use_size = img_size <= avail ? img_size : avail;
 						enumError derr = DecodePicaTexture (&rgba, &width, &height,
 							data + tex_start, width, height, pica_fmt, use_size);
@@ -817,6 +817,8 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 				}
 			}
 			if (found_tex)
+				break;
+			if (sec_size > data_size - cur_chunk_off - 12)
 				break;
 			cur_chunk_off += 12 + sec_size;
 		}
