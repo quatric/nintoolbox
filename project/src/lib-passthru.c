@@ -2775,6 +2775,21 @@ static enumError passthru_archive (
 						snprintf (sub_capture, sizeof (sub_capture), "%s.hactool-prog.%d", stage,
 							(int)getpid ());
 						int sub_rc = run_program_capture (sub_argv, sub_capture);
+						if (sub_rc == 0 && *sub_tkey && capture_shows_corruption (sub_capture))
+						{
+							char alt_tkey[64] = "";
+							if (find_nca_titlekey_from_titlekeys_file (
+									nca_path, alt_tkey, sizeof (alt_tkey))
+								&& strcasecmp (alt_tkey, sub_tkey) != 0)
+							{
+								snprintf (
+									sub_tkey_opt, sizeof (sub_tkey_opt), "--titlekey=%s", alt_tkey);
+								precreate_romfs_dirs (
+									tool, prod_keys, alt_tkey, nca_path, romfs2_path);
+								unlink (sub_capture);
+								sub_rc = run_program_capture (sub_argv, sub_capture);
+							}
+						}
 						dump_capture (sub_capture);
 						unlink (sub_capture);
 						if (sub_rc != 0)
@@ -2817,6 +2832,21 @@ static enumError passthru_archive (
 						snprintf (sub_capture, sizeof (sub_capture), "%s.hactool-ctrl.%d", stage,
 							(int)getpid ());
 						int sub_rc = run_program_capture (sub_argv, sub_capture);
+						if (sub_rc == 0 && *sub_tkey && capture_shows_corruption (sub_capture))
+						{
+							char alt_tkey[64] = "";
+							if (find_nca_titlekey_from_titlekeys_file (
+									nca_path, alt_tkey, sizeof (alt_tkey))
+								&& strcasecmp (alt_tkey, sub_tkey) != 0)
+							{
+								snprintf (
+									sub_tkey_opt2, sizeof (sub_tkey_opt2), "--titlekey=%s", alt_tkey);
+								precreate_romfs_dirs (
+									tool, prod_keys, alt_tkey, nca_path, control_path);
+								unlink (sub_capture);
+								sub_rc = run_program_capture (sub_argv, sub_capture);
+							}
+						}
 						dump_capture (sub_capture);
 						unlink (sub_capture);
 						if (sub_rc != 0)
@@ -3598,7 +3628,7 @@ static enumError passthru_wiiu_disc (
 	fclose (ck);
 
 	char temp_wud[PATH_MAX] = "";
-	if (is_ext (src, ".wux"))
+	if (is_wux)
 	{
 		snprintf (temp_wud, sizeof (temp_wud), "%s/temp_disc_%d.wud", abs_stage, (int)getpid ());
 		if (!wux_decompress (src, temp_wud))
