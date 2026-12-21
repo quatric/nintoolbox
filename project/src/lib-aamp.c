@@ -351,7 +351,8 @@ static enumError aamp_scan_v1_entry (
 	switch (entry->type)
 	{
 		case AAMP_TYPE_BOOL:
-			entry->b = data[payload_off] != 0;
+			if (payload_len >= 1)
+				entry->b = data[payload_off] != 0;
 			break;
 		case AAMP_TYPE_FLOAT:
 			if (payload_len >= 4)
@@ -467,19 +468,80 @@ static enumError aamp_scan_v1_object (
 	obj->hash = read_u32 (data + offset + 8, le);
 	obj->group_hash = read_u32 (data + offset + 12, le);
 
-	if (offset + obj_size > size)
+	if (offset + obj_size > size || entry_count > obj_size / 12)
 		return ERR_INVALID_DATA;
 
 	obj->entry_count = entry_count;
-	obj->entries = CALLOC (entry_count, sizeof (aamp_param_entry_t));
+	obj->entries = entry_count ? CALLOC (entry_count, sizeof (aamp_param_entry_t)) : 0;
+	if (entry_count && !obj->entries)
+		return ERR_OUT_OF_MEMORY;
 	size_t cur = offset + 16;
 	for (u32 i = 0; i < entry_count; i++)
 	{
-		if (cur >= offset + obj_size)
+		if (cur + 4 > offset + obj_size)
 			break;
 		u32 esize = read_u32 (data + cur, le);
+		if (esize < 12 || esize > offset + obj_size - cur)
+			break;
 		aamp_scan_v1_entry (&obj->entries[i], data, size, cur, le);
 		cur += esize;
+	}
+	return ERR_OK;
+}
+
+static enumError aamp_scan_v1_list_depth (
+	aamp_param_list_t *list, const u8 *data, size_t size, size_t offset, bool le, int depth)
+{
+	if (depth > 64 || offset + 16 > size)
+		return ERR_INVALID_DATA;
+	u32 list_size = read_u32 (data + offset, le);
+	list->hash = read_u32 (data + offset + 4, le);
+	u32 child_list_count = read_u32 (data + offset + 8, le);
+	u32 object_count = read_u32 (data + offset + 12, le);
+
+	if (list_size < 16 || offset + list_size > size || child_list_count > list_size / 16
+		|| object_count > list_size / 16)
+		return ERR_INVALID_DATA;
+
+	list->list_count = child_list_count;
+	if (child_list_count)
+	{
+		list->lists = CALLOC (child_list_count, sizeof (aamp_param_list_t));
+		if (!list->lists)
+			return ERR_OUT_OF_MEMORY;
+	}
+	list->object_count = object_count;
+	if (object_count)
+	{
+		list->objects = CALLOC (object_count, sizeof (aamp_param_object_t));
+		if (!list->objects)
+			return ERR_OUT_OF_MEMORY;
+	}
+
+	size_t cur = offset + 16;
+	for (u32 i = 0; i < child_list_count; i++)
+	{
+		if (cur + 4 > offset + list_size)
+			break;
+		u32 csize = read_u32 (data + cur, le);
+		if (csize < 16 || csize > offset + list_size - cur)
+			break;
+		enumError err = aamp_scan_v1_list_depth (&list->lists[i], data, size, cur, le, depth + 1);
+		if (err)
+			return err;
+		cur += csize;
+	}
+	for (u32 i = 0; i < object_count; i++)
+	{
+		if (cur + 4 > offset + list_size)
+			break;
+		u32 osize = read_u32 (data + cur, le);
+		if (osize < 16 || osize > offset + list_size - cur)
+			break;
+		enumError err = aamp_scan_v1_object (&list->objects[i], data, size, cur, le);
+		if (err)
+			return err;
+		cur += osize;
 	}
 	return ERR_OK;
 }
@@ -487,41 +549,7 @@ static enumError aamp_scan_v1_object (
 static enumError aamp_scan_v1_list (
 	aamp_param_list_t *list, const u8 *data, size_t size, size_t offset, bool le)
 {
-	if (offset + 16 > size)
-		return ERR_INVALID_DATA;
-	u32 list_size = read_u32 (data + offset, le);
-	list->hash = read_u32 (data + offset + 4, le);
-	u32 child_list_count = read_u32 (data + offset + 8, le);
-	u32 object_count = read_u32 (data + offset + 12, le);
-
-	if (offset + list_size > size)
-		return ERR_INVALID_DATA;
-
-	list->list_count = child_list_count;
-	if (child_list_count)
-		list->lists = CALLOC (child_list_count, sizeof (aamp_param_list_t));
-	list->object_count = object_count;
-	if (object_count)
-		list->objects = CALLOC (object_count, sizeof (aamp_param_object_t));
-
-	size_t cur = offset + 16;
-	for (u32 i = 0; i < child_list_count; i++)
-	{
-		if (cur >= offset + list_size)
-			break;
-		u32 csize = read_u32 (data + cur, le);
-		aamp_scan_v1_list (&list->lists[i], data, size, cur, le);
-		cur += csize;
-	}
-	for (u32 i = 0; i < object_count; i++)
-	{
-		if (cur >= offset + list_size)
-			break;
-		u32 osize = read_u32 (data + cur, le);
-		aamp_scan_v1_object (&list->objects[i], data, size, cur, le);
-		cur += osize;
-	}
-	return ERR_OK;
+	return aamp_scan_v1_list_depth (list, data, size, offset, le, 0);
 }
 
 // V2 Scanners
@@ -550,15 +578,23 @@ static enumError aamp_scan_v2_entry (
 	switch (entry->type)
 	{
 		case AAMP_TYPE_BOOL:
+			if (abs_off + 4 > size)
+				return ERR_INVALID_DATA;
 			entry->b = read_u32 (data + abs_off, le) != 0;
 			break;
 		case AAMP_TYPE_FLOAT:
+			if (abs_off + 4 > size)
+				return ERR_INVALID_DATA;
 			entry->f = read_f32 (data + abs_off, le);
 			break;
 		case AAMP_TYPE_INT:
+			if (abs_off + 4 > size)
+				return ERR_INVALID_DATA;
 			entry->i = (s32)read_u32 (data + abs_off, le);
 			break;
 		case AAMP_TYPE_UINT:
+			if (abs_off + 4 > size)
+				return ERR_INVALID_DATA;
 			entry->u = read_u32 (data + abs_off, le);
 			break;
 		case AAMP_TYPE_VEC2:
@@ -668,17 +704,25 @@ static enumError aamp_scan_v2_object (
 	if (child_count && child_offset)
 	{
 		size_t abs_off = offset + (size_t)child_offset * 4;
+		if (abs_off > size || (size_t)child_count * 8 > size - abs_off)
+			return ERR_INVALID_DATA;
 		obj->entries = CALLOC (child_count, sizeof (aamp_param_entry_t));
+		if (!obj->entries)
+			return ERR_OUT_OF_MEMORY;
 		for (u16 i = 0; i < child_count; i++)
-			aamp_scan_v2_entry (&obj->entries[i], data, size, abs_off + i * 8, le);
+		{
+			enumError err = aamp_scan_v2_entry (&obj->entries[i], data, size, abs_off + i * 8, le);
+			if (err)
+				return err;
+		}
 	}
 	return ERR_OK;
 }
 
-static enumError aamp_scan_v2_list (
-	aamp_param_list_t *list, const u8 *data, size_t size, size_t offset, bool le)
+static enumError aamp_scan_v2_list_depth (
+	aamp_param_list_t *list, const u8 *data, size_t size, size_t offset, bool le, int depth)
 {
-	if (offset + 12 > size)
+	if (depth > 64 || offset + 12 > size)
 		return ERR_INVALID_DATA;
 	list->hash = read_u32 (data + offset, le);
 	u16 child_list_offset = read_u16 (data + offset + 4, le);
@@ -690,20 +734,43 @@ static enumError aamp_scan_v2_list (
 	if (child_list_count && child_list_offset)
 	{
 		size_t abs_off = offset + (size_t)child_list_offset * 4;
+		if (abs_off > size || (size_t)child_list_count * 12 > size - abs_off)
+			return ERR_INVALID_DATA;
 		list->lists = CALLOC (child_list_count, sizeof (aamp_param_list_t));
+		if (!list->lists)
+			return ERR_OUT_OF_MEMORY;
 		for (u16 i = 0; i < child_list_count; i++)
-			aamp_scan_v2_list (&list->lists[i], data, size, abs_off + i * 12, le);
+		{
+			enumError err = aamp_scan_v2_list_depth (
+				&list->lists[i], data, size, abs_off + i * 12, le, depth + 1);
+			if (err)
+				return err;
+		}
 	}
 
 	list->object_count = obj_count;
 	if (obj_count && obj_offset)
 	{
 		size_t abs_off = offset + (size_t)obj_offset * 4;
+		if (abs_off > size || (size_t)obj_count * 8 > size - abs_off)
+			return ERR_INVALID_DATA;
 		list->objects = CALLOC (obj_count, sizeof (aamp_param_object_t));
+		if (!list->objects)
+			return ERR_OUT_OF_MEMORY;
 		for (u16 i = 0; i < obj_count; i++)
-			aamp_scan_v2_object (&list->objects[i], data, size, abs_off + i * 8, le);
+		{
+			enumError err = aamp_scan_v2_object (&list->objects[i], data, size, abs_off + i * 8, le);
+			if (err)
+				return err;
+		}
 	}
 	return ERR_OK;
+}
+
+static enumError aamp_scan_v2_list (
+	aamp_param_list_t *list, const u8 *data, size_t size, size_t offset, bool le)
+{
+	return aamp_scan_v2_list_depth (list, data, size, offset, le, 0);
 }
 
 enumError ScanAAMP (aamp_file_t *aamp, const u8 *data, size_t size)

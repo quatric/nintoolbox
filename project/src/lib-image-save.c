@@ -539,7 +539,8 @@ enumError encode_image_from_png (ccp png_path, ccp dest_path)
 	{
 		const bool bclim = !strcasecmp (dot, ".bclim");
 		Transform2XIMG (&img);
-		if (img.iform == IMG_X_RGB)
+		err = ExecTransformIMG (&img);
+		if (!err && img.iform == IMG_X_RGB)
 		{
 			const uint rgba_size = img.width * img.height * 4;
 			u8 *rgba = MALLOC (rgba_size);
@@ -567,7 +568,8 @@ enumError encode_image_from_png (ccp png_path, ccp dest_path)
 	else if (!strcasecmp (dot, ".ncgr"))
 	{
 		Transform2XIMG (&img);
-		if (img.iform == IMG_X_RGB)
+		err = ExecTransformIMG (&img);
+		if (!err && img.iform == IMG_X_RGB)
 		{
 			const uint rgba_size = img.width * img.height * 4;
 			u8 *rgba = MALLOC (rgba_size);
@@ -595,7 +597,8 @@ enumError encode_image_from_png (ccp png_path, ccp dest_path)
 	else if (!strcasecmp (dot, ".nclr"))
 	{
 		Transform2XIMG (&img);
-		if (img.iform == IMG_X_RGB)
+		err = ExecTransformIMG (&img);
+		if (!err && img.iform == IMG_X_RGB)
 		{
 			const uint rgba_size = img.width * img.height * 4;
 			u8 *rgba = MALLOC (rgba_size);

@@ -463,16 +463,19 @@ static enumError byml_parse_str_table (
 	uint count = byml_u24 (p + 1, ctx->is_le);
 	if (!count)
 		return ERR_OK;
-	if (off + 4 + (count + 1) * 4 > ctx->size)
+	if ((u64)off + 4 + ((u64)count + 1) * 4 > ctx->size)
 		return ERR_INVALID_DATA;
 
 	const char **table = CALLOC (count, sizeof (char *));
+	if (!table)
+		return ERR_OUT_OF_MEMORY;
 	for (uint i = 0; i < count; i++)
 	{
 		u32 st_off = byml_u32 (p + 4 + i * 4, ctx->is_le);
-		if (off + st_off >= ctx->size)
+		u64 so = (u64)off + st_off;
+		if (so >= ctx->size || !memchr (ctx->data + so, 0, ctx->size - so))
 			continue;
-		table[i] = (const char *)(ctx->data + off + st_off);
+		table[i] = (const char *)(ctx->data + so);
 	}
 	*table_out = table;
 	*count_out = count;
@@ -483,7 +486,7 @@ static enumError byml_parse_path_table (byml_ctx_t *ctx, u32 off)
 {
 	if (!off)
 		return ERR_OK;
-	if (off + 4 > ctx->size)
+	if ((u64)off + 4 > ctx->size)
 		return ERR_INVALID_DATA;
 	const u8 *p = ctx->data + off;
 	if (p[0] != BYML_T_PATH_ARRAY)
@@ -491,7 +494,7 @@ static enumError byml_parse_path_table (byml_ctx_t *ctx, u32 off)
 	uint count = byml_u24 (p + 1, ctx->is_le);
 	if (!count)
 		return ERR_OK;
-	if (off + 4 + (count + 1) * 4 > ctx->size)
+	if ((u64)off + 4 + ((u64)count + 1) * 4 > ctx->size)
 		return ERR_INVALID_DATA;
 
 	ctx->paths = CALLOC (count, sizeof (byml_path_raw_t));
@@ -501,7 +504,7 @@ static enumError byml_parse_path_table (byml_ctx_t *ctx, u32 off)
 	{
 		u32 start_rel = byml_u32 (p + 4 + i * 4, ctx->is_le);
 		u32 end_rel = byml_u32 (p + 4 + (i + 1) * 4, ctx->is_le);
-		if (end_rel < start_rel || off + end_rel > ctx->size)
+		if (end_rel < start_rel || (u64)off + end_rel > ctx->size)
 			continue;
 		uint byte_len = end_rel - start_rel;
 		uint n_pts = byte_len / 28;
@@ -566,21 +569,21 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 		case BYML_T_INT64:
 		{
 			byml_node_t *n = byml_node_new (BYML_T_INT64);
-			n->u.i64 = (val + 8 <= ctx->size) ? (int64_t)byml_u64 (ctx->data + val, ctx->is_le) : 0;
+			n->u.i64 = ((u64)val + 8 <= ctx->size) ? (int64_t)byml_u64 (ctx->data + val, ctx->is_le) : 0;
 			return n;
 		}
 
 		case BYML_T_UINT64:
 		{
 			byml_node_t *n = byml_node_new (BYML_T_UINT64);
-			n->u.u64 = (val + 8 <= ctx->size) ? byml_u64 (ctx->data + val, ctx->is_le) : 0;
+			n->u.u64 = ((u64)val + 8 <= ctx->size) ? byml_u64 (ctx->data + val, ctx->is_le) : 0;
 			return n;
 		}
 
 		case BYML_T_DOUBLE:
 		{
 			byml_node_t *n = byml_node_new (BYML_T_DOUBLE);
-			if (val + 8 <= ctx->size)
+			if ((u64)val + 8 <= ctx->size)
 			{
 				u64 uv = byml_u64 (ctx->data + val, ctx->is_le);
 				memcpy (&n->u.d, &uv, 8);
@@ -606,10 +609,10 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 				return n;
 			}
 			byml_node_t *n = byml_node_new (BYML_T_BINARY);
-			if (val + 4 <= ctx->size)
+			if ((u64)val + 4 <= ctx->size)
 			{
 				u32 len = byml_u32 (ctx->data + val, ctx->is_le);
-				if (val + 4 + len <= ctx->size)
+				if ((u64)val + 4 + len <= ctx->size)
 				{
 					n->u.bin.size = len;
 					n->u.bin.data = MALLOC (len + 1);
@@ -623,12 +626,12 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 		case BYML_T_BINARY_ALIGNED:
 		{
 			byml_node_t *n = byml_node_new (BYML_T_BINARY_ALIGNED);
-			if (val + 8 <= ctx->size)
+			if ((u64)val + 8 <= ctx->size)
 			{
 				u32 len = byml_u32 (ctx->data + val, ctx->is_le);
 				u32 align = byml_u32 (ctx->data + val + 4, ctx->is_le);
 				n->u.bin.align = align;
-				if (val + 8 + len <= ctx->size)
+				if ((u64)val + 8 + len <= ctx->size)
 				{
 					n->u.bin.size = len;
 					n->u.bin.data = MALLOC (len + 1);
@@ -643,13 +646,13 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 		{
 			byml_node_t *n = byml_node_new (BYML_T_ARRAY);
 			u32 off = val;
-			if (off + 4 > ctx->size || ctx->data[off] != BYML_T_ARRAY || byml_is_visited (ctx, off))
+			if ((u64)off + 4 > ctx->size || ctx->data[off] != BYML_T_ARRAY || byml_is_visited (ctx, off))
 				return n;
 			uint count = byml_u24 (ctx->data + off + 1, ctx->is_le);
-			if (off + 4 + count > ctx->size)
+			if ((u64)off + 4 + count > ctx->size)
 				count = 0;
-			u32 val_start = off + 4 + ((count + 3) & ~3);
-			if (val_start + count * 4 > ctx->size)
+			u64 val_start = (u64)off + 4 + (((u64)count + 3) & ~3ULL);
+			if (val_start + (u64)count * 4 > ctx->size)
 				count = 0;
 
 			if (ctx->visited_depth < 256)
@@ -673,10 +676,10 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 		{
 			byml_node_t *n = byml_node_new (BYML_T_MAP);
 			u32 off = val;
-			if (off + 4 > ctx->size || ctx->data[off] != BYML_T_MAP || byml_is_visited (ctx, off))
+			if ((u64)off + 4 > ctx->size || ctx->data[off] != BYML_T_MAP || byml_is_visited (ctx, off))
 				return n;
 			uint count = byml_u24 (ctx->data + off + 1, ctx->is_le);
-			if (off + 4 + count * 8 > ctx->size)
+			if ((u64)off + 4 + (u64)count * 8 > ctx->size)
 				count = 0;
 
 			if (ctx->visited_depth < 256)
@@ -708,10 +711,10 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 		{
 			byml_node_t *n = byml_node_new (BYML_T_HASHMAP32);
 			u32 off = val;
-			if (off + 4 > ctx->size || byml_is_visited (ctx, off))
+			if ((u64)off + 4 > ctx->size || byml_is_visited (ctx, off))
 				return n;
 			uint count = byml_u24 (ctx->data + off + 1, ctx->is_le);
-			if (off + 4 + count * 8 + count > ctx->size)
+			if ((u64)off + 4 + (u64)count * 9 > ctx->size)
 				count = 0;
 
 			if (ctx->visited_depth < 256)
@@ -739,10 +742,10 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 		{
 			byml_node_t *n = byml_node_new (BYML_T_HASHMAP64);
 			u32 off = val;
-			if (off + 4 > ctx->size || byml_is_visited (ctx, off))
+			if ((u64)off + 4 > ctx->size || byml_is_visited (ctx, off))
 				return n;
 			uint count = byml_u24 (ctx->data + off + 1, ctx->is_le);
-			if (off + 4 + count * 12 + count > ctx->size)
+			if ((u64)off + 4 + (u64)count * 13 > ctx->size)
 				count = 0;
 
 			if (ctx->visited_depth < 256)
@@ -769,16 +772,18 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 		{
 			byml_node_t *n = byml_node_new (BYML_T_ARRAY);
 			u32 off = val;
-			if (off + 4 <= ctx->size)
+			if ((u64)off + 4 <= ctx->size)
 			{
 				uint count = byml_u24 (ctx->data + off + 1, ctx->is_le);
-				const u8 *p = ctx->data + off;
-				for (uint i = 0; i < count; i++)
+				if ((u64)off + 4 + ((u64)count + 1) * 4 <= ctx->size)
 				{
-					u32 start_rel = byml_u32 (p + 4 + i * 4, ctx->is_le);
-					u32 end_rel = byml_u32 (p + 4 + (i + 1) * 4, ctx->is_le);
-					if (end_rel < start_rel || off + end_rel > ctx->size)
-						continue;
+					const u8 *p = ctx->data + off;
+					for (uint i = 0; i < count; i++)
+					{
+						u32 start_rel = byml_u32 (p + 4 + i * 4, ctx->is_le);
+						u32 end_rel = byml_u32 (p + 4 + (i + 1) * 4, ctx->is_le);
+						if (end_rel < start_rel || (u64)off + end_rel > ctx->size)
+							continue;
 					uint byte_len = end_rel - start_rel;
 					uint n_pts = byte_len / 28;
 					byml_node_t *path_node = byml_node_new (BYML_T_PATH_ARRAY);
@@ -796,6 +801,7 @@ static byml_node_t *byml_parse_binary_node (byml_ctx_t *ctx, u8 type, u32 val, i
 						byml_path_add (path_node, pt);
 					}
 					byml_arr_add (n, path_node);
+					}
 				}
 			}
 			return n;
@@ -1076,8 +1082,8 @@ enumError DecodeBYML_YAML (FILE *out, const u8 *data, size_t size)
 	{
 		u32 third = byml_u32 (data + 12, is_le);
 		u32 fourth = byml_u32 (data + 16, is_le);
-		if ((third == 0 || (third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
-			&& fourth + 4 <= size
+		if ((third == 0 || ((u64)third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
+			&& (u64)fourth + 4 <= size
 			&& (data[fourth] == BYML_T_ARRAY || data[fourth] == BYML_T_MAP
 				|| data[fourth] == BYML_T_HASHMAP32 || data[fourth] == BYML_T_HASHMAP64
 				|| data[fourth] == BYML_T_RELOC_HASHMAP32
@@ -1352,8 +1358,8 @@ enumError DecodeBYML_XML (FILE *out, const u8 *data, size_t size)
 	{
 		u32 third = byml_u32 (data + 12, is_le);
 		u32 fourth = byml_u32 (data + 16, is_le);
-		if ((third == 0 || (third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
-			&& fourth + 4 <= size
+		if ((third == 0 || ((u64)third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
+			&& (u64)fourth + 4 <= size
 			&& (data[fourth] == BYML_T_ARRAY || data[fourth] == BYML_T_MAP
 				|| data[fourth] == BYML_T_HASHMAP32 || data[fourth] == BYML_T_HASHMAP64
 				|| data[fourth] == BYML_T_RELOC_HASHMAP32
@@ -1630,8 +1636,8 @@ enumError DecodeBYML_JSON (FILE *out, const u8 *data, size_t size)
 	{
 		u32 third = byml_u32 (data + 12, is_le);
 		u32 fourth = byml_u32 (data + 16, is_le);
-		if ((third == 0 || (third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
-			&& fourth + 4 <= size
+		if ((third == 0 || ((u64)third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
+			&& (u64)fourth + 4 <= size
 			&& (data[fourth] == BYML_T_ARRAY || data[fourth] == BYML_T_MAP
 				|| data[fourth] == BYML_T_HASHMAP32 || data[fourth] == BYML_T_HASHMAP64
 				|| data[fourth] == BYML_T_RELOC_HASHMAP32
@@ -3552,8 +3558,8 @@ enumError SearchBYML (FILE *out, const u8 *data, size_t size, ccp pattern, uint 
 	{
 		u32 third = byml_u32 (data + 12, is_le);
 		u32 fourth = byml_u32 (data + 16, is_le);
-		if ((third == 0 || (third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
-			&& fourth + 4 <= size
+		if ((third == 0 || ((u64)third + 4 <= size && data[third] == BYML_T_PATH_ARRAY))
+			&& (u64)fourth + 4 <= size
 			&& (data[fourth] == BYML_T_ARRAY || data[fourth] == BYML_T_MAP
 				|| data[fourth] == BYML_T_HASHMAP32 || data[fourth] == BYML_T_HASHMAP64
 				|| data[fourth] == BYML_T_RELOC_HASHMAP32

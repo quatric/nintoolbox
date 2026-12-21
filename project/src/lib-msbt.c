@@ -707,9 +707,9 @@ enumError ScanMSBT (msbt_file_t *msbt, const u8 *data, uint data_size, ccp fname
 		u32 item_size = r32 (atr1_data + 4, be);
 		msbt->attr_item_size = item_size;
 
-		if (item_size > 0 && attr_count > 0 && 8 + attr_count * item_size <= atr1_size)
+		if (item_size > 0 && attr_count > 0 && 8 + (u64)attr_count * item_size <= atr1_size)
 		{
-			uint table_end = 8 + attr_count * item_size;
+			u64 table_end = 8 + (u64)attr_count * item_size;
 			bool has_strings = (atr1_size > table_end);
 			msbt->uses_attr_strings = has_strings;
 			for (uint i = 0; i < attr_count && i < msbt->num_entries; i++)

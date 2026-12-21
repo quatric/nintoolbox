@@ -266,6 +266,11 @@ int DecodeNUTTextureToRGBA (
 	{
 		uint32_t bw = (w + 3) / 4;
 		uint32_t bh = (h + 3) / 4;
+		if ((u64)bw * bh * 8 > tex->data_size)
+		{
+			FREE (rgba);
+			return 0;
+		}
 		const uint8_t *src = tex->data;
 		for (uint32_t by = 0; by < bh; by++)
 		{
@@ -289,6 +294,11 @@ int DecodeNUTTextureToRGBA (
 	else if (tex->pixel_format == 8 || tex->pixel_format == 14
 		|| tex->pixel_format == 0x0014) // RGBA8
 	{
+		if ((u64)w * h * 4 > tex->data_size)
+		{
+			FREE (rgba);
+			return 0;
+		}
 		memcpy (rgba, tex->data, (size_t)w * h * 4);
 	}
 	else

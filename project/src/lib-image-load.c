@@ -651,7 +651,12 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 		if (err)
 			return ERROR0 (ERR_INVALID_IFORM, "Failed decoding CTPK texture: %s\n", fname);
 		const uint xwidth = EXPAND8 (width), xheight = EXPAND8 (height);
-		u8 *padded = xwidth == width && xheight == height ? rgba : CALLOC (1, xwidth * xheight * 4);
+		u8 *padded = xwidth == width && xheight == height ? rgba : CALLOC (1, (size_t)xwidth * xheight * 4);
+		if (!padded)
+		{
+			FREE (rgba);
+			return ERR_OUT_OF_MEMORY;
+		}
 		if (padded != rgba)
 		{
 			for (uint y = 0; y < height; y++)
@@ -827,7 +832,12 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 			return ERROR0 (ERR_INVALID_IFORM, "Failed decoding CTXB texture: %s\n", fname);
 
 		const uint xwidth = EXPAND8 (width), xheight = EXPAND8 (height);
-		u8 *padded = xwidth == width && xheight == height ? rgba : CALLOC (1, xwidth * xheight * 4);
+		u8 *padded = xwidth == width && xheight == height ? rgba : CALLOC (1, (size_t)xwidth * xheight * 4);
+		if (!padded)
+		{
+			FREE (rgba);
+			return ERR_OUT_OF_MEMORY;
+		}
 		if (padded != rgba)
 		{
 			for (uint y = 0; y < height; y++)
@@ -865,7 +875,13 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 				const uint xwidth = EXPAND8 (width), xheight = EXPAND8 (height);
 				u8 *padded = (xwidth == width && xheight == height)
 					? rgba
-					: CALLOC (1, xwidth * xheight * 4);
+					: CALLOC (1, (size_t)xwidth * xheight * 4);
+				if (!padded)
+				{
+					FREE (rgba);
+					ResetNUT (&nut);
+					return ERR_OUT_OF_MEMORY;
+				}
 				if (padded != rgba)
 				{
 					for (uint y = 0; y < height; y++)
@@ -1169,11 +1185,11 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 		{
 			// RGBA8 linear: the encoder stores 4 bytes/pixel row-major without any
 			// hardware tile swizzle, so we copy directly into an xwidth-strided slab.
-			if (bsheet_sz < bwidth * bheight * 4u)
+			if ((uint64_t)bsheet_sz < (uint64_t)bwidth * bheight * 4u)
 				return ERROR0 (
 					ERR_INVALID_IFORM, "Truncated RGBA8 sheet in BCFNT/BFFNT: %s\n", fname);
 			const uint bxw = EXPAND8 (bwidth), bxh = EXPAND8 (bheight);
-			u8 *padded = CALLOC (1, bxw * bxh * 4);
+			u8 *padded = CALLOC (1, (size_t)bxw * bxh * 4);
 			if (!padded)
 				return ERROR0 (ERR_OUT_OF_MEMORY, "Out of memory: BCFNT/BFFNT RGBA8: %s\n", fname);
 			for (uint y = 0; y < bheight; y++)
@@ -1299,11 +1315,13 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 		case FF_TEX_CT: // ??? [[CTCODE]] add ctcode info
 		{
 			const brsub_header_t *bh = (brsub_header_t *)data;
-			const uint n_grp = GetSectionNumBRSUB (data, data_size, endian);
-			const tex_info_t *ti = (tex_info_t *)(bh->grp_offset + n_grp);
+			const int n_grp = GetSectionNumBRSUB (data, data_size, endian);
+			if (n_grp < 0 || n_grp > 0x100)
+				break;
+			const tex_info_t *ti = (tex_info_t *)(bh->grp_offset + (uint)n_grp);
 			uint grp_off = endian->rd32 (&bh->grp_offset);
 
-			if (grp_off < data_size)
+			if (grp_off < data_size && (size_t)((const u8 *)(ti + 1) - data) <= data_size)
 			{
 				iform = endian->rd32 (&ti->iform);
 				width = endian->rd16 (&ti->width);
@@ -1413,6 +1431,11 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 		{
 			uint img_size;
 			CalcImageGeometry (iform, width, height, 0, 0, 0, 0, &img_size);
+			if (idata < data || idata > data + data_size || img_size > (size_t)(data + data_size - idata))
+			{
+				idata = 0;
+				break;
+			}
 			idata += img_size;
 			width /= 2;
 			height /= 2;
@@ -1427,10 +1450,10 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 		return ERR_INVALID_IFORM;
 	}
 
-	uint delta = idata - data;
-	if (!idata || delta >= data_size)
+	if (!idata || idata < data || (size_t)(idata - data) >= data_size)
 		return ERROR0 (ERR_INVALID_IFORM, "Invalid image format [file type=%s]: %s\n",
 			GetNameFF (0, fform), fname);
+	const size_t delta = (size_t)(idata - data);
 
 	img->width = width;
 	img->height = height;

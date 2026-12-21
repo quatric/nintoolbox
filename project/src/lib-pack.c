@@ -82,12 +82,12 @@ int IterateFilesPACK (struct szs_iterator_t *it, // iterator struct with all inf
 		it->func_it (it, false);
 
 		it->off = sizeof (pack_header_t);
-		it->size = offset_metric;
+		it->size = offset_metric - sizeof (pack_header_t);
 		StringCopyS (it->path, sizeof (it->path), ".PACK.filenames");
 		it->func_it (it, false);
 
 		it->off = offset_metric;
-		it->size = offset_metric + n_files * sizeof (pack_metric_t);
+		it->size = n_files * sizeof (pack_metric_t);
 		StringCopyS (it->path, sizeof (it->path), ".PACK.metric");
 		it->func_it (it, false);
 	}

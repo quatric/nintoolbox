@@ -186,7 +186,8 @@ enumError EncodeASTCFile_RGBA (
 enumError SaveASTC (Image_t *img, ccp dest, ccp source)
 {
 	Transform2XIMG (img);
-	if (img->iform != IMG_X_RGB)
+	enumError err = ExecTransformIMG (img);
+	if (err || img->iform != IMG_X_RGB)
 		return ERROR0 (ERR_INVALID_DATA, "Can't convert image to RGBA: %s\n", source);
 
 	const uint rgba_size = img->width * img->height * 4;
@@ -199,7 +200,7 @@ enumError SaveASTC (Image_t *img, ccp dest, ccp source)
 
 	u8 *data = 0;
 	uint size = 0;
-	enumError err = EncodeASTCFile_RGBA (&data, &size, rgba, img->width, img->height, 4, 4);
+	err = EncodeASTCFile_RGBA (&data, &size, rgba, img->width, img->height, 4, 4);
 	FREE (rgba);
 	if (err)
 		return ERROR0 (ERR_INVALID_DATA, "Can't encode ASTC image: %s\n", source);
@@ -216,7 +217,8 @@ enumError SaveASTC (Image_t *img, ccp dest, ccp source)
 enumError SaveASTCFile (Image_t *img, FILE *fo, ccp path, bool overwrite)
 {
 	Transform2XIMG (img);
-	if (img->iform != IMG_X_RGB)
+	enumError err = ExecTransformIMG (img);
+	if (err || img->iform != IMG_X_RGB)
 		return ERROR0 (ERR_INVALID_DATA, "Can't convert image to RGBA: %s\n", path);
 
 	const uint rgba_size = img->width * img->height * 4;
@@ -229,7 +231,7 @@ enumError SaveASTCFile (Image_t *img, FILE *fo, ccp path, bool overwrite)
 
 	u8 *data = 0;
 	uint size = 0;
-	enumError err = EncodeASTCFile_RGBA (&data, &size, rgba, img->width, img->height, 4, 4);
+	err = EncodeASTCFile_RGBA (&data, &size, rgba, img->width, img->height, 4, 4);
 	FREE (rgba);
 	if (err)
 		return err;

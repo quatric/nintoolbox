@@ -292,15 +292,31 @@ enumError DecodeDDS_RGBA (u8 **dest, uint *width, uint *height, const u8 *data, 
 			case 94: // BC6H_TYPELESS
 			case 95: // BC6H_UF16
 			case 96: // BC6H_SF16
+			{
+				const u64 need = (u64)((w + 3) / 4) * ((h + 3) / 4) * 16;
+				if (need > payload_size)
+				{
+					FREE (rgba);
+					return ERR_INVALID_DATA;
+				}
 				szs_decode_bc6 (payload, w, h, dxgi_fmt == 96, rgba);
 				break;
+			}
 
 			// BC7
 			case 97: // BC7_TYPELESS
 			case 98: // BC7_UNORM
 			case 99: // BC7_UNORM_SRGB
+			{
+				const u64 need = (u64)((w + 3) / 4) * ((h + 3) / 4) * 16;
+				if (need > payload_size)
+				{
+					FREE (rgba);
+					return ERR_INVALID_DATA;
+				}
 				szs_decode_bc7 (payload, w, h, rgba);
 				break;
+			}
 
 			// ASTC
 			case 134:
@@ -406,6 +422,11 @@ enumError DecodeDDS_RGBA (u8 **dest, uint *width, uint *height, const u8 *data, 
 
 				const uint bw = (w + blk_w - 1) / blk_w;
 				const uint bh = (h + blk_h - 1) / blk_h;
+				if ((u64)bw * bh * 16 > payload_size)
+				{
+					FREE (rgba);
+					return ERR_INVALID_DATA;
+				}
 				u8 blk_rgba[12 * 12 * 4];
 
 				for (uint by = 0; by < bh; by++)
@@ -922,7 +943,8 @@ enumError EncodeDDS_RGBA (
 enumError SaveDDS (Image_t *img, ccp dest, ccp source)
 {
 	Transform2XIMG (img);
-	if (img->iform != IMG_X_RGB)
+	enumError err = ExecTransformIMG (img);
+	if (err || img->iform != IMG_X_RGB)
 		return ERROR0 (ERR_INVALID_DATA, "Can't convert image to RGBA: %s\n", source);
 
 	const uint rgba_size = img->width * img->height * 4;
@@ -935,7 +957,7 @@ enumError SaveDDS (Image_t *img, ccp dest, ccp source)
 
 	u8 *data = 0;
 	uint size = 0;
-	enumError err = EncodeDDS_RGBA (&data, &size, rgba, img->width, img->height, 0);
+	err = EncodeDDS_RGBA (&data, &size, rgba, img->width, img->height, 0);
 	FREE (rgba);
 	if (err)
 		return ERROR0 (ERR_INVALID_DATA, "Can't encode DDS image: %s\n", source);
@@ -952,7 +974,8 @@ enumError SaveDDS (Image_t *img, ccp dest, ccp source)
 enumError SaveDDSFile (Image_t *img, FILE *fo, ccp path, bool overwrite)
 {
 	Transform2XIMG (img);
-	if (img->iform != IMG_X_RGB)
+	enumError err = ExecTransformIMG (img);
+	if (err || img->iform != IMG_X_RGB)
 		return ERROR0 (ERR_INVALID_DATA, "Can't convert image to RGBA: %s\n", path);
 
 	const uint rgba_size = img->width * img->height * 4;
@@ -965,7 +988,7 @@ enumError SaveDDSFile (Image_t *img, FILE *fo, ccp path, bool overwrite)
 
 	u8 *data = 0;
 	uint size = 0;
-	enumError err = EncodeDDS_RGBA (&data, &size, rgba, img->width, img->height, 0);
+	err = EncodeDDS_RGBA (&data, &size, rgba, img->width, img->height, 0);
 	FREE (rgba);
 	if (err)
 		return err;
