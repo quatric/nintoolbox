@@ -781,10 +781,12 @@ static int mdl_iter_func (brsub_cut_t *bcut, // pointer to data structure
 			//--- MDL bone table
 
 			u32 off = be32 (&head->bone_offset);
-			if (off && !stat)
+			const u64 table = (u64)it->off + off; // offset in bcut->data
+			if (off && !stat && table + 4 <= bcut->size
+				&& table + 4 + (u64)be32 (bcut->data + table) * 4 <= bcut->size)
 			{
-				u8 *d = (u8 *)head + off;
-				it->off = d - bcut->data;
+				const u8 *d = bcut->data + table;
+				it->off = table;
 				it->size = be32 (d) * 4 + 4;
 				it->entry = 1;
 				snprintf (it->path, sizeof (it->path), "%s.bone-table.bin", bcut->id);

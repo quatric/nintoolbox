@@ -113,6 +113,8 @@ static char *decompression_extension (char *path)
 static enumError decompress_nintendo_file3 (
 	ccp arg, char *dest_out, uint dest_out_size, bool *is_final_out, bool report_error);
 
+static bool rlebang_block (const u8 *src, size_t n, u8 **out, size_t *outn); // extract/rlebang.inc
+
 static enumError decompress_nintendo_file (ccp arg)
 {
 	return decompress_nintendo_file3 (arg, 0, 0, 0, false);
@@ -184,6 +186,7 @@ static enumError decompress_nintendo_file3 (
 	// that skips it instead of each decoder needing to know about wrappers.
 	const u8 *pdata = info.payload_offset < size ? data + info.payload_offset : data;
 	const uint psize = info.payload_offset < size ? size - info.payload_offset : size;
+	ccp type_name = GetNintendoFormatName (info.type);
 	switch (info.type)
 	{
 		case NFMT_LZE:
@@ -253,6 +256,20 @@ static enumError decompress_nintendo_file3 (
 			break;
 
 		default:
+			// A file that is one "RLE!" block, as written by COMPRESS. Only for an
+			// explicit DECOMPRESS: extract_rlebang_file() does the recursive
+			// extraction, which also knows files with several blocks.
+			if (report_error && size >= 16 && !memcmp (data, "RLE!", 4))
+			{
+				size_t used;
+				if (rlebang_block (data, size, &decoded, &used) && size - used < 4)
+				{
+					decoded_size = rd_le32 (data + 4);
+					type_name = "RLE!";
+					break;
+				}
+				FREE (decoded);
+			}
 			FREE (data);
 			return ERR_NOTHING_TO_DO;
 	}
@@ -262,7 +279,7 @@ static enumError decompress_nintendo_file3 (
 		// Recursive extraction probes arbitrary files, so a failed candidate
 		// is quiet there. An explicit DECOMPRESS must report a codec failure.
 		return report_error ? ERROR0 (ERR_INVALID_DATA, "Can't decompress %s data: %s\n",
-								  GetNintendoFormatName (info.type), arg)
+								  type_name, arg)
 							: ERR_NOTHING_TO_DO;
 	}
 
@@ -372,7 +389,7 @@ static enumError decompress_nintendo_file3 (
 
 	if (verbose >= 0 || testmode)
 		fprintf (stdlog, "%s%sDECOMPRESS %s:%s -> RAW:%s\n", verbose > 0 ? "\n" : "",
-			testmode ? "WOULD " : "", GetNintendoFormatName (info.type), arg, dest);
+			testmode ? "WOULD " : "", type_name, arg, dest);
 
 	if (!testmode)
 	{

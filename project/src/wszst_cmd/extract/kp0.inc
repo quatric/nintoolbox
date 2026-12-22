@@ -41,8 +41,9 @@ static enumError extract_kp0_file (ccp arg, ccp basedir, uint depth)
 		{
 			const u8 *e = raw + 16 + 24 * i;
 			const u64 no = (u64)nt + rd_le32 (e);
-			if (no >= st || (rd_le32 (e + 12) & 0xffff) < 1 || (rd_le32 (e + 12) & 0xffff) > 0x1fff
-				|| ((rd_le32 (e + 12) & 0xffff) < 2 && st + (u64)rd_le32 (e + 8) + rd_le32 (e + 4) > sz))
+			const uint kind = rd_le32 (e + 12) & 0xffff;
+			if (no >= st || kind < 1 || kind > 0x1fff
+				|| (kind != 2 && kind != 3 && st + (u64)rd_le32 (e + 8) + rd_le32 (e + 4) > sz))
 				goto done;
 			if (!memchr (raw + no, 0, st - no))
 				goto done;

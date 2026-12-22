@@ -421,7 +421,8 @@ u32 ScanUTF8Char (ccp *p_str)
 			break;
 
 		case DC_UTF8_CONT_ANY:
-			if (CheckUTF8Mode ((uchar)*ptr) && CheckUTF8Mode ((uchar) * ++ptr))
+			// the terminating NUL counts as a character too: never step over it
+			if (*ptr && CheckUTF8Mode ((uchar)*ptr) && *++ptr && CheckUTF8Mode ((uchar)*ptr))
 				ptr++;
 			*p_str = ptr;
 			return S32_MIN;
@@ -545,7 +546,8 @@ u32 ScanUTF8CharInc (ccp *p_str)
 			break;
 
 		case DC_UTF8_CONT_ANY:
-			if (CheckUTF8Mode ((uchar)*ptr) && CheckUTF8Mode ((uchar) * ++ptr))
+			// the terminating NUL counts as a character too: never step over it
+			if (*ptr && CheckUTF8Mode ((uchar)*ptr) && *++ptr && CheckUTF8Mode ((uchar)*ptr))
 				ptr++;
 			*p_str = ptr;
 			return S32_MIN;

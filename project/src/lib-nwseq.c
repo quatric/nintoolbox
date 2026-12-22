@@ -1370,6 +1370,29 @@ static void player_update (player_t *pl)
 			track_update_channel_param (pl, pl->tr + i);
 }
 
+// True if every open track waits for the end of a note that never ends: no
+// length, and a looped wave. In a game the caller stops such a sound.
+static bool player_is_held (const player_t *pl)
+{
+	bool any = false;
+	for (int i = 0; i < TRACK_NUM; i++)
+	{
+		const track_t *t = pl->tr + i;
+		if (!t->allocated || !t->opened)
+			continue;
+		if (!t->note_finish_wait)
+			return false;
+		bool held = false;
+		for (int ci = t->head; ci >= 0 && !held; ci = pl->ch[ci].next)
+			held = pl->ch[ci].length < 0 && pl->ch[ci].env.status != ENV_RELEASE && pl->ch[ci].wave
+				&& pl->ch[ci].wave->loop;
+		if (!held)
+			return false;
+		any = true;
+	}
+	return any;
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // voice rendering
 
@@ -1964,6 +1987,7 @@ static int render_pass (const nws_params_t *p, float gain, int16_t **out, size_t
 	bool aux_used[3] = { false, false, false }, aux_live[3] = { false, false, false };
 	size_t fx_tail = 0; // frames the effects still ring after the last voice
 	size_t tail_frames = 0;
+	size_t held_frames = 0;
 	int rc = 0;
 
 	for (size_t f = 0; f < max_frames; f++)
@@ -1998,7 +2022,8 @@ static int render_pass (const nws_params_t *p, float gain, int16_t **out, size_t
 				if (pl->tr[i].allocated && pl->tr[i].opened && pl->tr[i].loops > 0)
 					if (mn < 0 || pl->tr[i].loops < mn)
 						mn = pl->tr[i].loops;
-			if (mn >= loops)
+			held_frames = player_is_held (pl) ? held_frames + 1 : 0;
+			if (mn >= loops || held_frames * FRAME_MS >= 10 * 1000)
 				fade_total = fade_left = (long)(fade_sec * NWS_RATE);
 		}
 		if (fade_left < 0 && f + (size_t)(fade_sec * 1000 / FRAME_MS) >= max_frames)

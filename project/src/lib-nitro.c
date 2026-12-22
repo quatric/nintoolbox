@@ -647,6 +647,8 @@ static bool parse_g3d_dict (dict_entry_t *dict, const u8 *base, uint avail, uint
 
 	if (pos + item_size * n_entries > base + avail)
 		return false;
+	if (ofs_entry + dict->ofs_name + 16u * n_entries > avail)
+		return false;
 	dict->data_ptr = pos;
 	dict->names_ptr = (const char *)(base + ofs_entry + dict->ofs_name);
 	dict->n_entries = n_entries;
@@ -760,24 +762,27 @@ enumError ScanNitroTEX0 (nitro_tex0_t *tex0, const u8 *data, uint size)
 
 			if (t->format == NITRO_TEXFMT_TEX4x4)
 			{
-				if (comp_data_ofs + (uint)offset * 8 <= tex0_avail)
+				const uint texels_size = (t->width * t->height) / 4;
+				if ((u64)comp_data_ofs + (uint)offset * 8 + texels_size <= tex0_avail)
 				{
 					t->texels = tex0_hdr + comp_data_ofs + (uint)offset * 8;
-					t->texels_size = (t->width * t->height) / 2;
+					t->texels_size = texels_size;
 				}
-				if (comp_pltt_idx_ofs + (uint)offset * 4 <= tex0_avail)
+				const uint comp_idx_size = (t->width * t->height) / 8;
+				if ((u64)comp_pltt_idx_ofs + (uint)offset * 4 + comp_idx_size <= tex0_avail)
 				{
 					t->comp_idx = tex0_hdr + comp_pltt_idx_ofs + (uint)offset * 4;
-					t->comp_idx_size = (t->width * t->height) / 8;
+					t->comp_idx_size = comp_idx_size;
 				}
 			}
 			else
 			{
-				if (tex_data_ofs + (uint)offset * 8 <= tex0_avail)
+				static const u8 bpps[] = { 0, 8, 2, 4, 8, 2, 8, 16 };
+				const uint texels_size = (t->width * t->height * bpps[fmt_id]) / 8;
+				if ((u64)tex_data_ofs + (uint)offset * 8 + texels_size <= tex0_avail)
 				{
 					t->texels = tex0_hdr + tex_data_ofs + (uint)offset * 8;
-					static const u8 bpps[] = { 0, 8, 2, 4, 8, 2, 8, 16 };
-					t->texels_size = (t->width * t->height * bpps[fmt_id <= 7 ? fmt_id : 0]) / 8;
+					t->texels_size = texels_size;
 				}
 			}
 		}
@@ -802,7 +807,7 @@ enumError ScanNitroTEX0 (nitro_tex0_t *tex0, const u8 *data, uint size)
 			const u16 offset = nrd16 (entry + 0);
 			const u16 flag = nrd16 (entry + 2);
 
-			if (pltt_data_ofs + (uint)offset * 8 <= tex0_avail)
+			if ((u64)pltt_data_ofs + (uint)offset * 8 <= tex0_avail)
 			{
 				p->raw_data = tex0_hdr + pltt_data_ofs + (uint)offset * 8;
 				// Calculate palette color count (up to next palette or end of section)

@@ -13,7 +13,7 @@ static enumError extract_pmdpack_file (ccp arg, ccp basedir, uint depth)
 		return ERR_NOTHING_TO_DO;
 	enumError err = ERR_NOTHING_TO_DO;
 	const size_t n = sz >= 16 ? rd_le32 (raw + 4) : 0, tab = 8 + 8 * n;
-	if (rd_le32 (raw) || n < 2 || n > 100000 || tab + 8 > sz || rd_le32 (raw + tab) || rd_le32 (raw + tab + 4))
+	if (n < 2 || rd_le32 (raw) || n > 100000 || tab + 8 > sz || rd_le32 (raw + tab) || rd_le32 (raw + tab + 4))
 		goto done;
 	for (size_t i = 0, prev = tab + 8; i < n; i++)
 	{

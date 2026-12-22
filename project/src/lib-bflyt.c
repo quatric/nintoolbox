@@ -4248,7 +4248,7 @@ static bool is_text_data (const u8 *data, uint size)
 	uint lim = size < 64 ? size : 64;
 	for (uint i = 0; i < lim; i++)
 	{
-		if (!memcmp (data + i, "byte-order", 10))
+		if (size - i >= 10 && !memcmp (data + i, "byte-order", 10))
 			return true;
 		if (data[i] == '\n' || data[i] == '\r' || data[i] == ' ' || data[i] == '\t'
 			|| data[i] == '#')

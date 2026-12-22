@@ -924,7 +924,7 @@ static enumError cmd_convert (int cmd_id, ccp cmd_name, ccp def_path)
 		const bool is_glb_input = (arg_len > 4 && !strcasecmp (arg + arg_len - 4, ".glb"))
 			|| (raw.data_size > 12 && !memcmp (raw.data, "glTF", 4));
 		const bool is_dae_input = (arg_len > 4 && !strcasecmp (arg + arg_len - 4, ".dae"))
-			|| (raw.data_size > 10 && strstr ((const char *)raw.data, "<COLLADA"));
+			|| (raw.data_size > 10 && memmem (raw.data, raw.data_size, "<COLLADA", 8));
 		if (is_dae_input || is_glb_input)
 		{
 			if (cmd_id == CMD_ENCODE)

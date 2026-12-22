@@ -197,11 +197,14 @@ static char *byml_sjis_to_utf8 (const char *sjis)
 
 	while (*ptr)
 	{
+		cucp start = ptr;
 		int code = ScanShiftJISChar (&ptr);
 		if (code < 0)
 		{
-			// Fallback: copy byte as Latin-1 or skip
-			*dest++ = *ptr++;
+			// Not Shift-JIS either: take the one byte as Latin-1. The scan may have
+			// moved ptr up to the end of the string, so go on from where it began.
+			dest = PrintUTF8Char (dest, *start);
+			ptr = start + 1;
 		}
 		else if (code > 0)
 		{
@@ -861,6 +864,19 @@ static int byml_yaml_string (yaml_document_t *doc, const char *str)
 	int node = yaml_document_add_scalar (doc, (yaml_char_t *)YAML_STR_TAG,
 		(const yaml_char_t *)(utf8 ? utf8 : ""), -1, YAML_PLAIN_SCALAR_STYLE);
 	FREE (utf8);
+	if (!node)
+	{
+		// libyaml is stricter about UTF-8 than byml_is_valid_utf8() and stops the
+		// program when a failed node is added to a map: take every byte as Latin-1.
+		utf8 = MALLOC (strlen (str) * 2 + 1);
+		char *dest = utf8;
+		for (cucp ptr = (cucp)str; *ptr; ptr++)
+			dest = PrintUTF8Char (dest, *ptr);
+		*dest = 0;
+		node = yaml_document_add_scalar (doc, (yaml_char_t *)YAML_STR_TAG,
+			(const yaml_char_t *)utf8, -1, YAML_PLAIN_SCALAR_STYLE);
+		FREE (utf8);
+	}
 	return node;
 }
 

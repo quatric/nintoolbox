@@ -1770,16 +1770,17 @@ enumError OpenReadFile (ccp path1, // NULL or part #1 of path
 	if (!F.is_seekable)
 		data_size = limit;
 	noPRINT ("OpenReadFile() fsize=%u, seekable=%d\n", data_size, F.is_seekable);
-	u8 *data = MALLOC (data_size + 1);
+	const uint pad = 0x100; // as in LoadFileAlloc()
+	u8 *data = MALLOC ((size_t)data_size + pad);
 
 	size_t read_size = fread (data, 1, data_size, F.f);
 	if (read_size && !F.is_seekable)
 	{
 		PRINT ("non seekable read: %zu\n", read_size);
 		data_size = read_size;
-		data = REALLOC (data, data_size + 1);
+		data = REALLOC (data, (size_t)data_size + pad);
 	}
-	data[data_size] = 0; // termination for text files
+	memset (data + data_size, 0, pad); // termination for text files
 
 	if (read_size != data_size)
 	{
@@ -1914,7 +1915,10 @@ enumError LoadFileAlloc (ccp path1, // NULL or part #1 of path
 		return ERR_INVALID_FILE;
 	}
 
-	u8 *data = MALLOC (size + 1);
+	// Zeros after the end: many format checks look at a header before they
+	// look at the file size.
+	const size_t pad = 0x100;
+	u8 *data = MALLOC (size + pad);
 	enumError err = LoadFile (path, 0, skip, data, size, silent, fatt, fatt_max);
 	if (err)
 	{
@@ -1924,7 +1928,7 @@ enumError LoadFileAlloc (ccp path1, // NULL or part #1 of path
 
 	if (res_data)
 	{
-		data[size] = 0;
+		memset (data + size, 0, pad);
 		*res_data = data;
 	}
 	else

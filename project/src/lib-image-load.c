@@ -110,7 +110,7 @@ void AssignDecodedRGBA (Image_t *img, // pointer to valid img
 	img->seq_num = ++image_seq_num;
 }
 
-enumError AssignIMG (Image_t *img, // pointer to valid img
+static enumError assign_img (Image_t *img, // pointer to valid img
 	int init_img, // <0:none, =0:reset, >0:init
 	const u8 *data, // source data
 	uint data_size, // size of 'data'
@@ -1455,6 +1455,12 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 			GetNameFF (0, fform), fname);
 	const size_t delta = (size_t)(idata - data);
 
+	// in 64 bits: the size of 65535x65535 does not fit into the 32 of data_size
+	if (geo
+		&& (u64)ALIGN32 (width, geo->block_width) * ALIGN32 (height, geo->block_height) * geo->bits_per_pixel / 8
+			> data_size - delta)
+		return ERROR0 (ERR_INVALID_DATA, "Image data exceeds the file size: %s\n", fname);
+
 	img->width = width;
 	img->height = height;
 	img->xwidth = geo ? ALIGN32 (width, geo->block_width) : EXPAND8 (width);
@@ -1493,6 +1499,41 @@ enumError AssignIMG (Image_t *img, // pointer to valid img
 	}
 
 	return PatchListIMG (img);
+}
+
+// Whether [ptr, ptr + size) lies inside [data, data + data_size).
+static bool img_part_inside (const u8 *ptr, uint size, const u8 *data, uint data_size)
+{
+	return ptr >= data && ptr <= data + data_size && size <= (size_t)(data + data_size - ptr);
+}
+
+// Most formats point into 'data' and take the size from the image's own
+// header, so a damaged header can claim more than there is.
+enumError AssignIMG (Image_t *img, // pointer to valid img
+	int init_img, // <0:none, =0:reset, >0:init
+	const u8 *data, // source data
+	uint data_size, // size of 'data'
+	uint img_index, // index of sub image, 0:main, >0:mipmaps
+	bool mipmaps, // true: assign mipmaps
+	const endian_func_t *endian, // endian functions to read data
+	ccp fname // object name, assigned
+)
+{
+	const enumError err = assign_img (img, init_img, data, data_size, img_index, mipmaps, endian, fname);
+	if (err || img->container)
+		return err;
+
+	for (const Image_t *part = img; part; part = part->mipmap)
+	{
+		if ((part->data && !part->data_alloced && !img_part_inside (part->data, part->data_size, data, data_size))
+			|| (part->pal && !part->pal_alloced && !img_part_inside (part->pal, part->pal_size, data, data_size)))
+		{
+			ERROR0 (ERR_INVALID_DATA, "Image data exceeds the file size: %s\n", fname);
+			ResetIMG (img);
+			return ERR_INVALID_DATA;
+		}
+	}
+	return ERR_OK;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

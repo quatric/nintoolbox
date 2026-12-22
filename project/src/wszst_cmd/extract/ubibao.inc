@@ -165,7 +165,7 @@ static enumError extract_ubibao_file (ccp arg, ccp basedir, uint depth)
 	for (uint bi = 0; entries && bi < idxsize / 8; o += rd_le32 (raw + 0x40 + 8 * (size_t)bi + 4), bi++)
 	{
 		const size_t bs = rd_le32 (raw + 0x40 + 8 * (size_t)bi + 4);
-		if (o + bs > sz || bs < 0x80 || rd_be32 (raw + o + 0x20) != 0x20000000 || rd_be32 (raw + o + 0x2c) != 1)
+		if (o + bs > sz || bs < 0x80 || o + 0xa4 > sz || rd_be32 (raw + o + 0x20) != 0x20000000 || rd_be32 (raw + o + 0x2c) != 1)
 			continue;
 		const u8 *h = raw + o + 0x28;
 		const uint hid = rd_be32 (h), ssize = rd_be32 (h + 8), sid = rd_be32 (h + 0x1c), ch = rd_be32 (h + 0x44),
@@ -188,7 +188,7 @@ static enumError extract_ubibao_file (ccp arg, ccp basedir, uint depth)
 			continue;
 
 		// gather the audio data: memory part and external stream part
-		u8 *data = MALLOC (ssize + 0x100);
+		u8 *data = MALLOC ((size_t)ssize + 0x100);
 		size_t have = 0;
 		bool ok = data != 0;
 		const bool load_mem = prefetch || !stream, load_str = (stream && !prefetch) || (prefetch && ssize > pre);
@@ -200,6 +200,8 @@ static enumError extract_ubibao_file (ccp arg, ccp basedir, uint depth)
 			ok = ubibao_find_bao (raw, sz, idxsize, sid, &ro, &rs) && rs >= skip;
 			if (ok && !prefetch && want > rs - skip)
 				want = rs - skip;
+			if (want > rs - skip || want > ssize)
+				ok = false; // a damaged prefetch size
 			if (ok)
 			{
 				memcpy (data, raw + ro + skip, want);
@@ -219,7 +221,7 @@ static enumError extract_ubibao_file (ccp arg, ccp basedir, uint depth)
 				snprintf (path, sizeof (path), "%s%s", dir, raw + ext + 8 + no);
 				FILE *f = fopen (path, "rb");
 				const size_t want = ssize - (prefetch ? pre : 0);
-				if (f && !fseeko (f, (off_t)rd_le32 (e + 8) + 0x28, SEEK_SET) && have + want <= ssize + 0x100)
+				if (f && !fseeko (f, (off_t)rd_le32 (e + 8) + 0x28, SEEK_SET) && have + want <= (size_t)ssize + 0x100)
 					ok = fread (data + have, 1, want, f) == want;
 				if (f)
 					fclose (f);

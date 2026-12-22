@@ -3030,15 +3030,16 @@ enumError ScanBMG (bmg_t *bmg, // pointer to valid bmg
 
 	const bmg_header_t *bh = (bmg_header_t *)bmg->data;
 
-	if (!memcmp (bh->magic, BMG_MAGIC, sizeof (bh->magic)))
+	if (bmg->data_size >= sizeof (bh->magic) && !memcmp (bh->magic, BMG_MAGIC, sizeof (bh->magic)))
 	{
 		bmg->endian = get_endian_by_bh (bh, bmg->data_size);
 		if (bmg->endian)
 			return ScanRawBMG (bmg);
 	}
 
-	ccp ptr = (ccp)bmg->data + GetTextBOMLen (bmg->data, bmg->data_size);
-	if (!memcmp (ptr, BMG_TEXT_MAGIC, 4))
+	const uint bom_len = GetTextBOMLen (bmg->data, bmg->data_size);
+	ccp ptr = (ccp)bmg->data + bom_len;
+	if (bmg->data_size >= bom_len + 4 && !memcmp (ptr, BMG_TEXT_MAGIC, 4))
 		return ScanTextBMG (bmg);
 
 	return ERROR0 (ERR_INVALID_DATA, "No BMG file: %s\n", bmg->fname);

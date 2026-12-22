@@ -168,7 +168,7 @@ static enumError extract_imaginewiz_file (ccp arg, ccp basedir, uint depth)
 		uint ntex = 0;
 		if (offt)
 		{
-			const u32 tsz = rd_be32 (raw + R + offt - 4);
+			const u32 tsz = offt >= 4 && wiz_ok (raw, sz, R + offt - 4, 4) ? rd_be32 (raw + R + offt - 4) : 0;
 			ntex = tsz / 8;
 			if (!tsz || !wiz_ok (raw, sz, R + offt, tsz))
 			{

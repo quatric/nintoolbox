@@ -14,7 +14,7 @@ static enumError extract_alar2_file (ccp arg, ccp basedir, uint depth)
 		return ERR_NOTHING_TO_DO;
 	}
 	const uint count = sz >= 0x20 ? rd_be16 (raw + 6) : 0;
-	bool ok = !memcmp (raw, "ALAR", 4) && raw[4] == 2 && count && 0x10 + 16 * (size_t)count <= sz;
+	bool ok = count && !memcmp (raw, "ALAR", 4) && raw[4] == 2 && 0x10 + 16 * (size_t)count <= sz;
 	for (uint i = 0; ok && i < count; i++)
 	{
 		const u8 *r = raw + 0x10 + 16 * i;
