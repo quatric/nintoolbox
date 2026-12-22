@@ -79,11 +79,21 @@ int midi_file_write (
 	return 0;
 }
 
+// Make room for one more track. On failure the file is left unchanged.
+static int midi_file_grow_tracks (struct midi_file *f)
+{
+	struct midi_track *tracks
+		= realloc (f->tracks, (f->num_tracks + 1) * sizeof (struct midi_track));
+	if (!tracks)
+		return 0;
+	f->tracks = tracks;
+	f->num_tracks++;
+	return 1;
+}
+
 struct midi_track *midi_file_append_empty_track (struct midi_file *f)
 {
-	f->num_tracks++;
-	f->tracks = realloc (f->tracks, f->num_tracks * sizeof (struct midi_track));
-	if (!f->tracks)
+	if (!midi_file_grow_tracks (f))
 		return 0;
 	struct midi_track *track = &f->tracks[f->num_tracks - 1];
 	midi_track_init (track);
@@ -92,9 +102,7 @@ struct midi_track *midi_file_append_empty_track (struct midi_file *f)
 
 struct midi_track *midi_file_prepend_empty_track (struct midi_file *f)
 {
-	f->num_tracks++;
-	f->tracks = realloc (f->tracks, f->num_tracks * sizeof (struct midi_track));
-	if (!f->tracks)
+	if (!midi_file_grow_tracks (f))
 		return 0;
 	memmove (f->tracks + 1, f->tracks, (f->num_tracks - 1) * sizeof (struct midi_track));
 	struct midi_track *track = &f->tracks[0];
@@ -104,9 +112,7 @@ struct midi_track *midi_file_prepend_empty_track (struct midi_file *f)
 
 int midi_file_append_track (struct midi_file *f, struct midi_track *t)
 {
-	f->num_tracks++;
-	f->tracks = realloc (f->tracks, f->num_tracks * sizeof (struct midi_track));
-	if (!f->tracks)
+	if (!midi_file_grow_tracks (f))
 		return -1;
 	memcpy (f->tracks + f->num_tracks - 1, t, sizeof (*t));
 	return 0;
@@ -114,9 +120,7 @@ int midi_file_append_track (struct midi_file *f, struct midi_track *t)
 
 int midi_file_prepend_track (struct midi_file *f, struct midi_track *t)
 {
-	f->num_tracks++;
-	f->tracks = realloc (f->tracks, f->num_tracks * sizeof (struct midi_track));
-	if (!f->tracks)
+	if (!midi_file_grow_tracks (f))
 		return -1;
 	memmove (f->tracks + 1, f->tracks, (f->num_tracks - 1) * sizeof (struct midi_track));
 	memcpy (f->tracks, t, sizeof (*t));

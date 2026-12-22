@@ -23,6 +23,18 @@ typedef struct
 	char *path;
 } dae_texture_entry_t;
 
+// realloc() for the GLB binary chunk. Running out of memory is fatal.
+static uint8_t *grow_bin (uint8_t *data, size_t size)
+{
+	uint8_t *mem = realloc (data, size);
+	if (!mem)
+	{
+		fputs ("Out of memory while building the GLB buffer.\n", stderr);
+		exit (EXIT_FAILURE);
+	}
+	return mem;
+}
+
 static const char b64_alphabet[]
 	= "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -1327,14 +1339,14 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 						if (bin_size >= bin_cap)
 						{
 							bin_cap = bin_cap ? bin_cap * 2 : 1024;
-							bin_data = realloc (bin_data, bin_cap);
+							bin_data = grow_bin (bin_data, bin_cap);
 						}
 						bin_data[bin_size++] = 0;
 					}
 					if (bin_size + fsz > bin_cap)
 					{
 						bin_cap = (bin_size + fsz + 4096) * 2;
-						bin_data = realloc (bin_data, bin_cap);
+						bin_data = grow_bin (bin_data, bin_cap);
 					}
 
 					cgltf_buffer_view *bv = &data.buffer_views[data.buffer_views_count++];
@@ -1464,7 +1476,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -1472,7 +1484,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 
 			cgltf_buffer_view *bv = &data.buffer_views[data.buffer_views_count++];
@@ -1546,7 +1558,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size >= bin_cap)
 			{
 				bin_cap = bin_cap ? bin_cap * 2 : 1024;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			bin_data[bin_size++] = 0;
 		}
@@ -1554,7 +1566,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 		if (bin_size + fsz > bin_cap)
 		{
 			bin_cap = (bin_size + fsz + 4096) * 2;
-			bin_data = realloc (bin_data, bin_cap);
+			bin_data = grow_bin (bin_data, bin_cap);
 		}
 		cgltf_buffer_view *bv = &data.buffer_views[data.buffer_views_count++];
 		bv->buffer = &data.buffers[0];
@@ -1614,7 +1626,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 					if (bin_size >= bin_cap)
 					{
 						bin_cap = bin_cap ? bin_cap * 2 : 1024;
-						bin_data = realloc (bin_data, bin_cap);
+						bin_data = grow_bin (bin_data, bin_cap);
 					}
 					bin_data[bin_size++] = 0;
 				}
@@ -1622,7 +1634,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size + fsz > bin_cap)
 				{
 					bin_cap = (bin_size + fsz + 4096) * 2;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bv = &data.buffer_views[data.buffer_views_count++];
 				bv->buffer = &data.buffers[0];
@@ -1662,7 +1674,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -1670,7 +1682,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			bv = &data.buffer_views[data.buffer_views_count++];
 			bv->buffer = &data.buffers[0];
@@ -1706,7 +1718,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -1714,7 +1726,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			cgltf_buffer_view *bv = &data.buffer_views[data.buffer_views_count++];
 			bv->buffer = &data.buffers[0];
@@ -1750,7 +1762,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -1758,7 +1770,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			cgltf_buffer_view *bv = &data.buffer_views[data.buffer_views_count++];
 			bv->buffer = &data.buffers[0];
@@ -1797,7 +1809,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 					if (bin_size >= bin_cap)
 					{
 						bin_cap = bin_cap ? bin_cap * 2 : 1024;
-						bin_data = realloc (bin_data, bin_cap);
+						bin_data = grow_bin (bin_data, bin_cap);
 					}
 					bin_data[bin_size++] = 0;
 				}
@@ -1805,7 +1817,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size + fsz > bin_cap)
 				{
 					bin_cap = (bin_size + fsz + 4096) * 2;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				cgltf_buffer_view *bv = &data.buffer_views[data.buffer_views_count++];
 				bv->buffer = &data.buffers[0];
@@ -1846,7 +1858,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -1854,7 +1866,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			cgltf_buffer_view *bv = &data.buffer_views[data.buffer_views_count++];
 			bv->buffer = &data.buffers[0];
@@ -1914,7 +1926,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -1922,7 +1934,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			cgltf_buffer_view *bv_jnt = &data.buffer_views[data.buffer_views_count++];
 			bv_jnt->buffer = &data.buffers[0];
@@ -1948,7 +1960,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -1956,7 +1968,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			cgltf_buffer_view *bv_wt = &data.buffer_views[data.buffer_views_count++];
 			bv_wt->buffer = &data.buffers[0];
@@ -1984,7 +1996,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size >= bin_cap)
 			{
 				bin_cap = bin_cap ? bin_cap * 2 : 1024;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			bin_data[bin_size++] = 0;
 		}
@@ -2004,7 +2016,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			bv_idx->size = fsz;
 			acc_idx->component_type = cgltf_component_type_r_16u;
@@ -2021,7 +2033,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			bv_idx->size = fsz;
 			acc_idx->component_type = cgltf_component_type_r_32u;
@@ -2076,7 +2088,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -2084,7 +2096,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			cgltf_buffer_view *bv_in = &data.buffer_views[data.buffer_views_count++];
 			bv_in->buffer = &data.buffers[0];
@@ -2108,7 +2120,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 				if (bin_size >= bin_cap)
 				{
 					bin_cap = bin_cap ? bin_cap * 2 : 1024;
-					bin_data = realloc (bin_data, bin_cap);
+					bin_data = grow_bin (bin_data, bin_cap);
 				}
 				bin_data[bin_size++] = 0;
 			}
@@ -2116,7 +2128,7 @@ int ExportModelToGLB (const model_t *model, const char *out_glb_file)
 			if (bin_size + fsz > bin_cap)
 			{
 				bin_cap = (bin_size + fsz + 4096) * 2;
-				bin_data = realloc (bin_data, bin_cap);
+				bin_data = grow_bin (bin_data, bin_cap);
 			}
 			cgltf_buffer_view *bv_out = &data.buffer_views[data.buffer_views_count++];
 			bv_out->buffer = &data.buffers[0];
