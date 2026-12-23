@@ -250,7 +250,16 @@ async function viewDirect() {
   if (!f) return true;
   const ext = f.name.split(".").pop().toLowerCase();
   if (VIEW_DECODE.some(([re]) => re.test(ext))) return false;
-  const o = { name: f.name, data: new Uint8Array(await f.arrayBuffer()) };
+  let data;
+  try {
+    data = new Uint8Array(await f.arrayBuffer());
+  } catch (e) {
+    // Moved, changed or deleted after it was chosen.
+    status("Could not read the file; choose it again.", "fail");
+    print(String(e), "err");
+    return true;
+  }
+  const o = { name: f.name, data };
   showOutputs([o]);
   status(`Opened ${f.name}`, "ok");
   openOutput(o, [o]);
@@ -314,7 +323,7 @@ function runJob(job) {
       else if (data.type === "done") finish(data);
     };
     worker.onerror = (e) => {
-      try { window.Sentry?.captureMessage(`Worker failed: ${e.message || "unknown"}`, "error"); } catch {}
+      try { window.Sentry?.captureMessage(`Worker failed: ${e.message ? `${e.message} (${e.filename}:${e.lineno})` : "its script did not load"}`, "error"); } catch {}
       print(`runner: ${e.message}`, "err"); finish({ code: 1, files: [] });
     };
     worker.postMessage({ type: "run", argv: job.argv, cwd: OUT, inputs: job.inputs || [], copy: job.copy || [], dirs: job.mkdir ? [job.mkdir] : [] });
