@@ -2819,7 +2819,7 @@ const file_type_t FileTypeTab[FF_N + 1] = {
 	// FF_FLIPNOTE = 486
 	{ FF_FLIPNOTE, FF_FLIPNOTE, 0, "FLIPNOTE", ".ppm", ".ppm", ".ppm",
 		FFT_VALID, 0, { 0 }, 0, MinusString, MinusString,
-		"Flipnote Studio movie (.ppm / PARA, Nintendo DSi; .kwz / KFH, Nintendo 3DS; the thumbnail preview is decoded to PNG / JPG, the animation is passed through unchanged)" },
+		"Flipnote Studio movie (.ppm / PARA, Nintendo DSi; .kwz / KFH, Nintendo 3DS; identified only, passed through unchanged; mobipeg converts them)" },
 
 	// FF_FVDS = 487
 	{ FF_FVDS, FF_FVDS, 0, "FVDS", ".fv", ".fv", ".fv",
