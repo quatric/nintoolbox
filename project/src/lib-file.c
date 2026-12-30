@@ -1037,6 +1037,8 @@ static file_format_t GetVideoFF (const u8 *d, uint n, uint file_size)
 		return FF_BPK;
 	if (!memcmp (d, "PARA", 4) && file_size > 0x6a0 && VID_LE32 (d + 4) < file_size)
 		return FF_FLIPNOTE;
+	if (!memcmp (d, "KFH", 3) && file_size > 0x100 && VID_LE32 (d + 4) < file_size)
+		return FF_FLIPNOTE;
 	if (!memcmp (d, "FVDS", 4) && VID_LE32 (d + 8) > 0 && VID_LE32 (d + 8) <= 1024 && VID_LE32 (d + 12) > 0 && VID_LE32 (d + 12) <= 1024)
 		return FF_FVDS;
 	if (!memcmp (d, "VXDS", 4))
