@@ -296,6 +296,8 @@ build_site() {
   cp -R "$WEB/site/." "$DIST/"
   cp "$ROOT/logo.png" "$DIST/logo.png"
   cp "$ROOT/logo.ico" "$DIST/favicon.ico"
+  # a page per format in docs/FORMATS.md, for people searching for one; rewrites sitemap.xml
+  python3 "$WEB/formats.py" "$DIST"
   git -C "$ROOT" rev-parse --short HEAD > "$DIST/version.txt" 2>/dev/null || echo dev > "$DIST/version.txt"
   # The CDN keeps scripts for hours: give each build's scripts their own URLs,
   # so a page never mixes one build's scripts (or a tool's glue) with another's.
