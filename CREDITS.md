@@ -264,3 +264,10 @@ We acknowledge and credit the following tools and authors whose research, format
 - **twltool** by WulfyStylez (v1.7; repository maintained by WinterMute, CaitSith2 credited): the reference for the DSi AES-CCM "ES block" construction, the `F_XY` key scrambler, the fixed/console key derivation and the modcrypt key handling behind `project/src/lib-twl.c`. It ships without a license file, so nothing was copied: the crypto was reimplemented in C from its behaviour and cross-checked byte for byte against a local build. DSi `.tad` and SD export layouts follow GBATEK (Martin Korth) and DSiBrew; the `.tad` common keys are the publicly documented DSi keys.
 - **Mackiloha** by PikminGuts92 ([PikminGuts92/Mackiloha](https://github.com/PikminGuts92/Mackiloha), MIT): the Harmonix Ark version/encryption survey behind this repo's Guitar Hero / Rock Band `.hdr` + `_N.ark` support (versions 2-7, 9 and 10). Nothing was copied: the streaming extractor was reimplemented in C and verified byte-identical against retail Wii headers and parts.
 - **vgmstream** by bnnm and contributors ([vgmstream/vgmstream](https://github.com/vgmstream/vgmstream)): the `wsi.c` block layout behind the Eden Games blocked stereo DSP-ADPCM `.wsi` streams (*Alone in the Dark*, *Aladdin Magic Racer*, Wii). Its [permission notice](docs/licenses/vgmstream.txt) is retained. The decoder here reuses this repo's existing DSP-ADPCM path rather than porting vgmstream code.
+
+---
+
+## Pokémon text
+
+* **pret/pokediamond**: the Generation IV character table (`charmap.txt`) behind `project/src/gen4text-chars.inc`, regenerated with `scripts/gen_gen4text_chars.py`. <https://github.com/pret/pokediamond>
+* **loadingNOW (thenewpoketext, poketext)** and the Project Pokémon wiki: the layout of the Diamond / Pearl / Platinum message banks. <https://projectpokemon.org/wiki/Thenewpoketext>

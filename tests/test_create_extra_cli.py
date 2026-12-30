@@ -193,3 +193,70 @@ class XmdBank(unittest.TestCase):
             self.assertEqual(struct.unpack('>I', new[0x14:0x18])[0], 0x20 + 0x40)
             self.assertEqual(new[0x20:0x20 + len(a) + 3], a + b'xyz')
             self.assertEqual(new[0x60:], b)
+
+
+class Gen4Text(unittest.TestCase):
+    CHARS = {'H': 0x12f + 3, 'e': 0x145 + 4, 'l': 0x145 + 11, 'o': 0x145 + 14, ' ': 0x1de, '!': 0x1ab}
+
+    @classmethod
+    def build(cls, strings, seed=0x58e6):
+        # strings: list of (codes, compressed)
+        k1 = (seed * 0x2fd) & 0xffff
+        tab, body, off = b'', b'', 4 + 8 * len(strings)
+        for i, (codes, comp) in enumerate(strings):
+            if comp:
+                words, acc, bits = [0xf100], 0, 0
+                for c in codes:
+                    acc |= c << bits
+                    bits += 9
+                    while bits >= 15:
+                        words.append(acc & 0x7fff)
+                        acc >>= 15
+                        bits -= 15
+                if bits:
+                    words.append((acc | (0x7fff << bits)) & 0x7fff)
+                words.append(0xffff)
+            else:
+                words = list(codes) + [0xffff]
+            key = (0x91bd3 * (i + 1)) & 0xffff
+            enc = b''
+            for w in words:
+                enc += struct.pack('<H', w ^ key)
+                key = (key + 0x493d) & 0xffff
+            k2 = (k1 * (i + 1)) & 0xffff
+            k2 |= k2 << 16
+            tab += struct.pack('<II', off ^ k2, len(words) ^ k2)
+            body += enc
+            off += len(enc)
+        return struct.pack('<HH', len(strings), seed) + tab + body
+
+    def test_roundtrip(self):
+        c = self.CHARS
+        hello = [c['H'], c['e'], c['l'], c['l'], c['o'], c['!']]
+        raw = self.build([
+            (hello, False),
+            (hello + [c[' ']] + hello, True),
+            ([0xfffe, 0x0101, 1, 0, c[' ']] + hello + [0x25bc, 0xf0f0], False),
+            ([], False),
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp, 'file_0000.bin')
+            f.write_bytes(raw)
+            run('xx', str(f), '--decode', '-o')
+            t = Path(tmp, 'file_0000.bin.gen4.txt')
+            text = t.read_text()
+            self.assertIn('#gen4text seed=58e6', text)
+            self.assertIn('0\tHello!', text)
+            self.assertIn('1:c\tHello! Hello!', text)
+            self.assertIn('2\t{@0101:0000} Hello!\\r\\uf0f0', text)
+            run('create', str(t), '--dest', str(Path(tmp, 'same.bin')), '-o')
+            self.assertEqual(Path(tmp, 'same.bin').read_bytes(), raw)
+            t.write_text(text.replace('0\tHello!', '0\tHello Hello!'))
+            run('create', str(t), '--dest', str(Path(tmp, 'new.bin')), '-o')
+            new = self.build([
+                (hello[:5] + [c[' ']] + hello, False),
+                (hello + [c[' ']] + hello, True),
+                ([0xfffe, 0x0101, 1, 0, c[' ']] + hello + [0x25bc, 0xf0f0], False),
+                ([], False),
+            ])
+            self.assertEqual(Path(tmp, 'new.bin').read_bytes(), new)

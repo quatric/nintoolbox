@@ -5,6 +5,7 @@
 #include "lib-archive-util.h"
 #include "lib-create-extra.h"
 #include "lib-gen5text.h"
+#include "lib-gen4text.h"
 #include "lib-aal.h"
 #include "lib-ctrres.h"
 #include "lib-rstb.h"
@@ -295,6 +296,28 @@ enumError create_gen5_text_file (ccp src, ccp dest)
 	if (err)
 		return err;
 	err = EncodeGen5Text ((ccp)raw, size, &bin, &bin_size);
+	FREE (raw);
+	if (!err && !testmode)
+	{
+		File_t F;
+		err = CreateFileOpt (&F, true, dest, false, src);
+		if (F.f && fwrite (bin, 1, bin_size, F.f) != bin_size)
+			err = FILEERROR1 (&F, ERR_WRITE_FAILED, "Writing %zu bytes failed: %s\n", bin_size, dest);
+		ResetFile (&F, opt_preserve);
+	}
+	FREE (bin);
+	return err;
+}
+
+// "<name>.gen4.txt" -> Pokemon Gen 4 message archive
+enumError create_gen4_text_file (ccp src, ccp dest)
+{
+	u8 *raw = 0, *bin = 0;
+	size_t size = 0, bin_size = 0;
+	enumError err = LoadFileAlloc (src, 0, 0, &raw, &size, 0, 0, 0, false);
+	if (err)
+		return err;
+	err = EncodeGen4Text ((ccp)raw, size, &bin, &bin_size);
 	FREE (raw);
 	if (!err && !testmode)
 	{
