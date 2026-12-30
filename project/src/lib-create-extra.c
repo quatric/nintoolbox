@@ -330,3 +330,36 @@ enumError create_gen4_text_file (ccp src, ccp dest)
 	FREE (bin);
 	return err;
 }
+
+// "<name>.txt.decrypted.txt" -> Wii setting.txt (the text padded with NULs to 256 bytes, then encrypted)
+enumError create_settingtxt_file (ccp src, ccp dest)
+{
+	u8 *raw = 0;
+	size_t size = 0;
+	enumError err = LoadFileAlloc (src, 0, 0, &raw, &size, 0, 0, 0, false);
+	if (err)
+		return err;
+	u8 bin[256] = { 0 };
+	if (size > sizeof (bin))
+		err = ERROR0 (ERR_INVALID_DATA, "setting.txt text is %zu bytes, the file holds 256\n", size);
+	else
+	{
+		memcpy (bin, raw, size);
+		u32 key = 0x73b5dbfa;
+		for (size_t i = 0; i < sizeof (bin); i++)
+		{
+			bin[i] ^= (u8)key;
+			key = key << 1 | key >> 31;
+		}
+	}
+	FREE (raw);
+	if (!err && !testmode)
+	{
+		File_t F;
+		err = CreateFileOpt (&F, true, dest, false, src);
+		if (F.f && fwrite (bin, 1, sizeof (bin), F.f) != sizeof (bin))
+			err = FILEERROR1 (&F, ERR_WRITE_FAILED, "Writing %zu bytes failed: %s\n", sizeof (bin), dest);
+		ResetFile (&F, opt_preserve);
+	}
+	return err;
+}

@@ -680,6 +680,7 @@
 #include "extract/rhgroove.inc"
 #include "extract/gen5text.inc"
 #include "extract/gen4text.inc"
+#include "extract/settingtxt.inc"
 #include "extract/xlnk.inc"
 #include "extract/asb.inc"
 #include "extract/bphcl.inc"

@@ -14,5 +14,6 @@ enumError create_rstb_text_file (ccp src, ccp dest);
 ccp create_extra_match (ccp ext, ccp source);
 enumError create_gen5_text_file (ccp src, ccp dest);
 enumError create_gen4_text_file (ccp src, ccp dest);
+enumError create_settingtxt_file (ccp src, ccp dest);
 
 #endif

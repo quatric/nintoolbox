@@ -260,3 +260,34 @@ class Gen4Text(unittest.TestCase):
                 ([], False),
             ])
             self.assertEqual(Path(tmp, 'new.bin').read_bytes(), new)
+
+
+class WiiSettingTxt(unittest.TestCase):
+    @staticmethod
+    def crypt(data):
+        key, out = 0x73b5dbfa, bytearray()
+        for b in data:
+            out.append(b ^ (key & 255))
+            key = ((key << 1) | (key >> 31)) & 0xffffffff
+        return bytes(out)
+
+    def test_roundtrip(self):
+        text = b'AREA=EUR\r\nMODEL=RVL-001(EU)\r\nDVD=0\r\nCODE=LEH\r\nSERNO=123456789\r\n'
+        enc = self.crypt(text.ljust(256, b'\0'))
+        self.assertEqual(enc[:4], bytes([0xbb, 0xa6, 0xac, 0x92]))
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp, 'setting.txt')
+            f.write_bytes(enc)
+            run('xx', str(f), '-o')
+            dec = Path(tmp, 'setting.txt.decrypted.txt')
+            self.assertEqual(dec.read_bytes(), text)
+            dec.write_bytes(text.replace(b'EUR', b'USA'))
+            run('create', str(dec), '--dest', str(Path(tmp, 'new.txt')), '-o')
+            self.assertEqual(Path(tmp, 'new.txt').read_bytes(), self.crypt(text.replace(b'EUR', b'USA').ljust(256, b'\0')))
+            # plain NUL padding (rom-properties reads it this way too)
+            g = Path(tmp, 'sub', 'setting.txt')
+            g.parent.mkdir()
+            g.write_bytes(self.crypt(text) + b'\0' * (256 - len(text)))
+            run('xx', str(g), '-o')
+            self.assertEqual(Path(tmp, 'sub', 'setting.txt.decrypted.txt').read_bytes(), text)
+
