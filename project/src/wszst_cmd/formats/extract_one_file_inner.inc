@@ -1116,6 +1116,9 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 	err = extract_settingtxt_file (arg, basedir, depth);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
+	err = extract_zarchive_file (arg, basedir, depth);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
 	err = extract_xlnk_file (arg, basedir, depth);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
