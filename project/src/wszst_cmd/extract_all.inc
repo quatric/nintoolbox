@@ -253,6 +253,7 @@
 #include "extract/dkapbig.inc"
 #include "extract/fbnd.inc"
 #include "extract/atluspak.inc"
+#include "extract/fspack.inc"
 #include "extract/pakb.inc"
 #include "extract/ws49pak.inc"
 #include "extract/gwb.inc"

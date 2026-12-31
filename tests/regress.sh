@@ -4691,6 +4691,35 @@ else
 fi
 rm -rf "$RD"
 
+echo "== Nintendo DS FileSystemPacked (FileSystem.pak): synthetic two-member archive =="
+# Built from bytes, not from the game: member 0 is one compressed bank whose
+# stream is a single literal zero, member 1 is one stored bank holding "abc".
+FSP=$(mktemp -d)
+printf '\x02\x00\x00\x00' > "$FSP/FileSystem.pak"
+printf '\x78\x56\x34\x12\x24\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00' >> "$FSP/FileSystem.pak"
+printf '\xf0\xde\xbc\x9a\x34\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00' >> "$FSP/FileSystem.pak"
+printf '\x34\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x80' >> "$FSP/FileSystem.pak"
+printf '\x44\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00abc\x00' >> "$FSP/FileSystem.pak"
+if "$B/wszst" FILETYPE "$FSP/FileSystem.pak" 2>/dev/null | grep -q "FSPACK"; then
+  ok "FileSystem.pak classified as FSPACK"
+else
+  no "FileSystem.pak classified as FSPACK" "not detected"
+fi
+printf 'hello world, not an archive\n' > "$FSP/notes.txt"
+if "$B/wszst" FILETYPE "$FSP/notes.txt" 2>/dev/null | grep -q "FSPACK"; then
+  no "plain text not classified as FSPACK" "misdetected"
+else
+  ok "plain text not classified as FSPACK"
+fi
+( cd "$FSP" && "$PWD_PROJECT/bin/wszst" xx FileSystem.pak >/dev/null 2>&1 )
+printf '\x00' > "$FSP/want0"; printf 'abc' > "$FSP/want1"
+if cmp -s "$FSP/FileSystem.pak.d/0000_12345678.bin" "$FSP/want0" && cmp -s "$FSP/FileSystem.pak.d/0001_9abcdef0.bin" "$FSP/want1"; then
+  ok "FSPACK members decoded (compressed + stored banks)"
+else
+  no "FSPACK members decoded (compressed + stored banks)" "member bytes differ or missing under $FSP/FileSystem.pak.d"
+fi
+rm -rf "$FSP"
+
 echo "== external pass-through extraction (wit/ndstool/ctrtool/sharpii) =="
 # Find one real .nds and one real .wad under SEARCH; a plain PATH lookup for
 # the external tool decides skip vs. pass/fail, same convention as t_model.
