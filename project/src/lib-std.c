@@ -4260,6 +4260,9 @@ enumError cmd_filetype ()
 					fform1 = FF_BFMA;
 				else if (fform1 == FF_DARC && ext && !strcasecmp (ext, ".bcma"))
 					fform1 = FF_BCMA;
+				else if (ext && !strcasecmp (ext, ".t3x")
+					&& IsTex3DS ((const u8 *)buf1, bufsize, fatt.size))
+					fform1 = FF_TEX3DS;
 				else if (ext && !strcasecmp (ext, ".bag")
 					&& IsBotbBag ((const u8 *)buf1, bufsize, fatt.size))
 					// Battle of the Bands .bag has no binary magic of its

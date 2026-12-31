@@ -49,6 +49,7 @@
 #include "lib-nut.h"
 #include "lib-retro-txtr.h"
 #include "lib-ctpk.h"
+#include "lib-t3x.h"
 #include "lib-cmab.h"
 #include "lib-brres.h"
 #include "lib-breff.h"
@@ -592,6 +593,23 @@ static enumError assign_img (Image_t *img, // pointer to valid img
 			img->info_fform = serr_fform;
 			return PatchListIMG (img);
 		}
+	}
+
+	ccp t3x_ext = fname ? strrchr (fname, '.') : 0;
+	t3x_t t3x;
+	if (t3x_ext
+		&& (!strcasecmp (t3x_ext, ".t3x")
+			|| !strcasecmp (t3x_ext, ".tex") && !ScanT3X (&t3x, data, data_size)))
+	{
+		u8 *raw = 0, *rgba = 0;
+		if (ScanT3X (&t3x, data, data_size) || DecompressT3X (&raw, &t3x))
+			return ERROR0 (ERR_INVALID_IFORM, "Invalid or unsupported T3X texture: %s\n", fname);
+		const enumError err = DecodeT3XFace_RGBA (&rgba, &t3x, raw, 0);
+		FREE (raw);
+		if (err)
+			return ERROR0 (ERR_INVALID_IFORM, "Failed decoding T3X texture: %s\n", fname);
+		AssignDecodedRGBA (img, rgba, t3x.width, t3x.height, &le_func, fname);
+		return PatchListIMG (img);
 	}
 
 	const nfmt_info_t nfmt = DetectNintendoFormat (data, data_size, fname);

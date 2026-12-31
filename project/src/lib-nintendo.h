@@ -334,6 +334,7 @@ typedef struct nintendo_sarc_entry_t
 #include "lib-flim.h"
 #include "lib-nutexb.h"
 #include "lib-ctpk.h"
+#include "lib-t3x.h"
 
 typedef struct nintendo_sarc_t
 {

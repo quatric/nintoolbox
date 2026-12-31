@@ -164,42 +164,37 @@ static bool hsd_bundle_chain (const u8 *d, size_t size)
 	return n > 1;
 }
 
-// devkitPro/tex3ds ".t3x"/".tex" container has no magic bytes at all, so it
-// was previously claimed for *any* ".tex" file >= 0x80 bytes -- misfiring on
-// unrelated ".tex" files from other games (e.g. Mercury Meltdown Revolution's
-// PSP-style "#TEX FILE ..." text asset, Excite Truck/Bots's GC texture dumps)
-// and routing them into a DECODE path with no real TEX3DS decoder behind it,
-// so the tool just failed silently. Validate the real T3X header structure
-// instead of trusting the extension alone:
-//   u16 numSubTextures; u8 widthLog2:4,type:4; u8 heightLog2:4,format:4;
-//   u8 mipmapLevels; u8 reserved (always 0 in genuine tex3ds output);
-//   followed by numSubTextures * 20-byte subtexture records.
+// devkitPro/tex3ds ".t3x" (sometimes named ".tex") has no magic bytes, so the
+// header is validated instead of trusting the extension alone, which is shared
+// with many unrelated texture formats. Layout (packed):
+//   u16 numSubTextures; u8 widthLog2:3,heightLog2:3,type:1; u8 format;
+//   u8 mipmapLevels; numSubTextures * 12 byte records; compressed pixels,
+//   starting with a u8 compression type and the u24 uncompressed size.
 bool IsTex3DS (const u8 *d, u32 avail, u32 total_size)
 {
-	if (avail < 6)
+	if (avail < 5)
 		return false;
 
 	const uint n_sub = d[0] | d[1] << 8;
-	const uint type = d[2] & 0x0f;
-	const uint width_log2 = d[2] >> 4;
-	const uint format = d[3] & 0x0f;
-	const uint height_log2 = d[3] >> 4;
+	const uint format = d[3];
 	const uint mipmaps = d[4];
-	const uint reserved = d[5];
-
-	if (reserved != 0)
-		return false;
-	if (!n_sub || n_sub > 4096)
-		return false;
-	if (type > 6 || format > 13)
-		return false;
-	if (width_log2 < 3 || width_log2 > 10 || height_log2 < 3 || height_log2 > 10)
-		return false;
-	if (mipmaps > 11)
+	if (!n_sub || n_sub > T3X_MAX_SUB || (d[2] & 0x80) || format > 13 || mipmaps > 7)
 		return false;
 
-	const u64 need = 6ull + (u64)n_sub * 20;
-	return need <= total_size;
+	const u32 head = 5 + n_sub * 12;
+	if (head + 4 > total_size)
+		return false;
+	if (avail < head + 4)
+		return true;
+
+	t3x_t t3x;
+	const u8 type = d[head];
+	const uint len = d[head + 1] | d[head + 2] << 8 | d[head + 3] << 16;
+	// the pixel data may be cut off here, so only the two headers are checked
+	if (type == 0x00)
+		return avail < total_size ? len <= total_size - head - 4
+								  : !ScanT3X (&t3x, d, total_size);
+	return (type == 0x10 || type == 0x11 || type == 0x24 || type == 0x28 || type == 0x30) && len;
 }
 
 nfmt_info_t DetectNintendoFormat (const void *vdata, uint size, ccp filename)
@@ -502,7 +497,7 @@ nfmt_info_t DetectNintendoFormat (const void *vdata, uint size, ccp filename)
 				|| !strcasecmp (ext, ".ctb.zs") || !strcasecmp (ext, ".ctb.zstd"))
 			&& IsCTB (d, size))
 			return make_info (NFMT_CTB, false, false, 0);
-		if (ext && !strcasecmp (ext, ".tex") && size >= 0x80 && IsTex3DS (d, size, size))
+		if (ext && (!strcasecmp (ext, ".t3x") || !strcasecmp (ext, ".tex")) && IsTex3DS (d, size, size))
 			return make_info (NFMT_TEX3DS, false, false, 0);
 
 		// WarioWare: D.I.Y. Showcase / "WarioWare Snapped!" (DSiWare, NTR-KUWE)
@@ -809,7 +804,7 @@ nfmt_info_t DetectNintendoFormat (const void *vdata, uint size, ccp filename)
 				return make_info (NFMT_GFBMDL, false, false, 0);
 			if (!strcasecmp (ext, ".gfbanm"))
 				return make_info (NFMT_GFBANM, false, false, 0);
-			if (!strcasecmp (ext, ".tex") && IsTex3DS (d, size, size))
+			if ((!strcasecmp (ext, ".t3x") || !strcasecmp (ext, ".tex")) && IsTex3DS (d, size, size))
 				return make_info (NFMT_TEX3DS, false, false, 0);
 		}
 	}

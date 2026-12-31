@@ -20508,6 +20508,21 @@ PY
 }
 t_ds_dat_misc
 
+t_t3x() {
+  local d
+  d=$(mktemp -d)
+  python3 "$(dirname "$0")/mk_t3x.py" "$d"
+  "$B/wszst" XX "$d/raw.t3x" "$d/lz10.t3x" "$d/rle.t3x" >/dev/null 2>&1
+  if [ -s "$d/raw.png" ] && cmp -s "$d/raw.png" "$d/lz10.png" && cmp -s "$d/raw.png" "$d/rle.png" \
+     && "$B/wszst" filetype "$d/raw.t3x" | grep -q '^TEX3DS'; then
+    fok "Tex3DS .t3x decode (raw, LZ10, RLE)"
+  else
+    fno "Tex3DS .t3x" "wrong or missing output under $d"
+  fi
+  rm -rf "$d"
+}
+t_t3x
+
 echo "PASS=$PASS FAIL=$FAIL SKIP=$SKIP BYTE_PASS=$BYTE_PASS BYTE_FAIL=$BYTE_FAIL FIXED_PASS=$FIXED_PASS FIXED_FAIL=$FIXED_FAIL"
 [ "$FAIL" -eq 0 ]
 

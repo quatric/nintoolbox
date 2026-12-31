@@ -443,7 +443,7 @@ static enumError decode_image_if_possible (ccp arg)
 			&& (gvr_format <= 6 || gvr_format == 0x0e || gvr_ci);
 	}
 	else if (nfmt.type == NFMT_BFLIM || nfmt.type == NFMT_BCLIM || is_ext (arg, ".bflim")
-		|| is_ext (arg, ".bclim"))
+		|| is_ext (arg, ".bclim") || is_ext (arg, ".t3x"))
 		is_image = true;
 	else if (fform == FF_TPL || is_ext (arg, ".tpl"))
 		is_image = true;

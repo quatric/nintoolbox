@@ -386,7 +386,7 @@ XOBJ_IMAGE	= lib-image-core.o lib-image-convert.o lib-image-load.o lib-image-gen
 			lib-quicklz.o qlz120.o qlz140.o src/ajpg/odh_core.o lib-bflyt.o \
 			src/astc/astc_decomp.o src/astc/astc_wrapper.o lib-at7.o lib-ash0.o lib-camelot.o lib-rnc.o \
 			lib-lz10.o lib-huff.o lib-nintendo-rl.o lib-blz.o lib-yay0.o lib-lzh8.o lib-ncer.o \
-			lib-flim.o lib-nutexb.o lib-astc-file.o lib-ctpk.o lib-cmab.o lib-nut.o lib-xtx.o lib-mpt.o
+			lib-flim.o lib-nutexb.o lib-astc-file.o lib-ctpk.o lib-t3x.o lib-cmab.o lib-nut.o lib-xtx.o lib-mpt.o
 XOBJ_PARSER	= lib-parser.o lib-parser-func.o
 XOBJ_OBJECT	= lib-object.o db-object.o db-file.o lib-bmg.o
 XOBJ_KCL	= lib-kcl.o lib-kcl-v2.o db-kcl.o

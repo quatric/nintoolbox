@@ -2831,6 +2831,10 @@ file_format_t GetFileTypeByMagic (
 		if (ext && !strcasecmp (ext, ".hd")
 			&& IsHdVoice ((const u8 *)buf, sizeof (buf), fatt->size))
 			return FF_HDVOICE;
+		// Tex3DS: magic-less, and its usual "01 00" start passes the CNMT probe.
+		if (ext && !strcasecmp (ext, ".t3x")
+			&& IsTex3DS ((const u8 *)buf, sizeof (buf), fatt->size))
+			return FF_TEX3DS;
 		file_format_t ff = GetByMagicFF (buf, sizeof (buf), fatt->size);
 		if (ff == FF_SARC && ext && !strcasecmp (ext, ".bfma"))
 			return FF_BFMA;

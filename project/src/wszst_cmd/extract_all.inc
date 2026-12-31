@@ -52,6 +52,7 @@
 #include "extract/xbin.inc"
 #include "extract/parc.inc"
 #include "extract/ctxb.inc"
+#include "extract/t3x.inc"
 #include "extract/bntx.inc"
 #include "extract/gsh.inc"
 #include "extract/rflres.inc"
