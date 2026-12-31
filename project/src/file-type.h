@@ -603,6 +603,7 @@ typedef enum file_format_t
 	FF_VXDS, // 488 - VX video (.vx)
 	FF_NMCR,	 // 489 - Nintendo DS Multi Cell resource (.nmcr / RCMN)
 	FF_NMAR,	 // 490 - Nintendo DS Multi Animation resource (.nmar / RAMN)
+	FF_FSPACK,	 // 491 - Nintendo DS FileSystemPacked archive (FileSystem.pak; American Girl: Julie Finds a Way)
 
 	//--- number of elements
 

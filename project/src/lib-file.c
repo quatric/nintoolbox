@@ -2347,6 +2347,13 @@ file_format_t GetByMagicFF (const void *data, // pointer to data
 	if (IsMphModel (data8, data_size))
 		return FF_MPH_MODEL;
 
+	// Nintendo DS FileSystemPacked archive (FileSystem.pak; American Girl: Julie Finds a Way).
+	// Magic-less, but its bank table is strict enough to run before the SPICA gates below,
+	// which otherwise claim it as GF1MOT.
+	bool IsFsPack (const u8 *data, uint data_size, u64 file_size);
+	if (IsFsPack (data8, data_size, file_size))
+		return FF_FSPACK;
+
 	// Magic-less SPICA-family containers: the structural gates (validated
 	// offset tables plus a skeleton/probe byte) are specific enough to run
 	// ahead of the looser NFMT walkers below (e.g. ScanWWRSC, which also
