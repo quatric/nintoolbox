@@ -2786,6 +2786,7 @@ static const KeywordTab_t CommandTab[] =
     { CMD_ANALYZE,	"ANALYZE",	"ANA",		0 },
     { CMD_ANALYZE,	"ANALYSE",	0,		0 },
     { CMD_SPLIT,	"SPLIT",	0,		0 },
+    { CMD_CARVE,	"CARVE",	0,		0 },
     { CMD_IS_TEXTURE,	"IS-TEXTURE",	"ISTEXTURE",	0 },
     { CMD_FEATURES,	"FEATURES",	0,		0 },
     { CMD_DISTRIBUTION,	"DISTRIBUTION",	"DIS",		0 },
@@ -9562,6 +9563,23 @@ static const InfoCommand_t CommandInfo[CMD__N+1] =
 	20,
 	option_tab_cmd_SPLIT,
 	option_allowed_cmd_SPLIT
+    },
+
+    {	CMD_CARVE,
+	false,
+	false,
+	false,
+	"CARVE",
+	0,
+	"wszst CARVE [arm9.bin]...",
+	"Carve the embedded Nitro assets (NARC, RLCN, RGCN, NCGR, SDAT, ...)"
+	" out of a Nintendo DS ARM9 binary. Each asset is written to"
+	" <name>.assets/ next to the input, or to DIR/<name>.assets/ with"
+	" --dest DIR. NARC archives are also expanded into their members.",
+	0,
+	79,
+	option_tab_cmd_DECOMPRESS,
+	option_allowed_cmd_DECOMPRESS
     },
 
     {	CMD_IS_TEXTURE,

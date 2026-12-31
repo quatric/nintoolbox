@@ -1097,6 +1097,9 @@ static enumError CheckCommand (int argc, char **argv)
 		case CMD_SPLIT:
 			err = cmd_split ();
 			break;
+		case CMD_CARVE:
+			err = cmd_carve ();
+			break;
 		case CMD_IS_TEXTURE:
 			err = cmd_is_texture ();
 			break;
