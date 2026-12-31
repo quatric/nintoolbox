@@ -945,16 +945,16 @@ static bool pica_encode (uint fmt, const u8 *rgba, uint pw, uint ph, u8 *out, si
 			uint c;
 			switch (fmt)
 			{
-			case 0: p[0] = s[0], p[1] = s[1], p[2] = s[2], p[3] = s[3]; break;
-			case 1: p[0] = s[0], p[1] = s[1], p[2] = s[2]; break;
+			case 0: p[0] = s[3], p[1] = s[2], p[2] = s[1], p[3] = s[0]; break;
+			case 1: p[0] = s[2], p[1] = s[1], p[2] = s[0]; break;
 			case 2: c = ((s[0] * 31 + 127) / 255) << 11 | ((s[1] * 31 + 127) / 255) << 6 | ((s[2] * 31 + 127) / 255) << 1 | (s[3] >= 128); p[0] = (u8)c, p[1] = (u8)(c >> 8); break;
 			case 3: c = ((s[0] * 31 + 127) / 255) << 11 | ((s[1] * 63 + 127) / 255) << 5 | ((s[2] * 31 + 127) / 255); p[0] = (u8)c, p[1] = (u8)(c >> 8); break;
 			case 4: c = ((s[0] + 8) / 17) << 12 | ((s[1] + 8) / 17) << 8 | ((s[2] + 8) / 17) << 4 | (s[3] + 8) / 17; p[0] = (u8)c, p[1] = (u8)(c >> 8); break;
-			case 5: p[0] = (u8)lum, p[1] = s[3]; break;
-			case 6: p[0] = s[0], p[1] = s[1]; break;
+			case 5: p[0] = s[3], p[1] = (u8)lum; break;
+			case 6: p[0] = s[1], p[1] = s[0]; break;
 			case 7: p[0] = (u8)lum; break;
 			case 8: p[0] = s[3]; break;
-			default: p[0] = (u8)((lum + 8) / 17 | (s[3] + 8) / 17 << 4); break;
+			default: p[0] = (u8)((s[3] + 8) / 17 | (lum + 8) / 17 << 4); break;
 			}
 		}
 	return true;

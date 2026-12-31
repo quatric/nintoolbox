@@ -36,10 +36,10 @@ enumError SaveCTXB (Image_t *img, FILE *fo, ccp path, bool overwrite)
 			const uint pos = ((y / 8) * (tw / 8) + (x / 8)) * 64 + morton8 (x & 7, y & 7);
 			const u8 *s = src + (y * img->xwidth + x) * 4;
 			u8 *d = img_data + 4 * pos;
-			d[0] = s[0];
-			d[1] = s[1];
-			d[2] = s[2];
-			d[3] = s[3];
+			d[0] = s[3]; // stored A,B,G,R
+			d[1] = s[2];
+			d[2] = s[1];
+			d[3] = s[0];
 		}
 	}
 

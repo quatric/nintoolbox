@@ -36,7 +36,7 @@ def pica_tile_rgba8(w, h, px):
     for y in range(h):
         for x in range(w):
             pos = ((y // 8) * (tw // 8) + (x // 8)) * 64 + morton8(x & 7, y & 7)
-            out[pos * 4:pos * 4 + 4] = bytes(px[y * w + x])
+            out[pos * 4:pos * 4 + 4] = bytes(px[y * w + x][::-1])  # stored A,B,G,R
     return bytes(out)
 
 

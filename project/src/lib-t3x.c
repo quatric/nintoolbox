@@ -152,35 +152,8 @@ enumError DecodeT3XFace_RGBA (u8 **dest, const t3x_t *t3x, const u8 *raw, uint f
 	if (face >= (t3x->is_cube ? 6u : 1u))
 		return ERR_INVALID_DATA;
 	uint w, h;
-	enumError err = DecodePicaTexture (dest, &w, &h, raw + face * t3x->face_size, t3x->width,
-		t3x->height, t3x->format, t3x->face_size);
-	if (err)
-		return err;
-
-	// The GPU stores multi byte texels little endian (RGBA8 is A,B,G,R in
-	// memory), while DecodePicaTexture() takes the bytes in file order.
-	for (u8 *p = *dest, *end = p + (size_t)w * h * 4; p < end; p += 4)
-	{
-		u8 t;
-		switch (t3x->format)
-		{
-			case 0: // RGBA8
-				t = p[0], p[0] = p[3], p[3] = t;
-				t = p[1], p[1] = p[2], p[2] = t;
-				break;
-			case 1: // RGB8
-				t = p[0], p[0] = p[2], p[2] = t;
-				break;
-			case 5: // LA8
-			case 9: // LA4
-				t = p[0], p[0] = p[1] = p[2] = p[3], p[3] = t;
-				break;
-			case 6: // HILO8
-				t = p[0], p[0] = p[1], p[1] = t;
-				break;
-		}
-	}
-	return ERR_OK;
+	return DecodePicaTexture (dest, &w, &h, raw + face * t3x->face_size, t3x->width, t3x->height,
+		t3x->format, t3x->face_size);
 }
 
 // Copy one sub texture out of the sheet. UV v=1 is the first row. A sub texture

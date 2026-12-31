@@ -12,7 +12,7 @@ W = H = 8
 def pica_rgba(r, g, b, a=255):
     # An 8x8 texture is one complete Morton tile.  A solid colour makes the
     # wrapper fixture concise while still exercising every byte of the tile.
-    return bytes((r, g, b, a)) * (W * H)
+    return bytes((a, b, g, r)) * (W * H)
 
 
 def btga():

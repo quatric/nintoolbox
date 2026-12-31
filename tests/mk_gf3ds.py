@@ -45,7 +45,7 @@ def gftex(name='tex0', w=8, h=8, fmt=0x04):
         for x in range(w):
             pos = ((y // 8) * (tw // 8) + (x // 8)) * 64 + morton8(x & 7, y & 7)
             red = ((x // 2) + (y // 2)) % 2 == 0
-            px[pos * 4:pos * 4 + 4] = bytes((255, 0, 0, 255)) if red else bytes((0, 255, 0, 255))
+            px[pos * 4:pos * 4 + 4] = bytes((255, 0, 0, 255)) if red else bytes((255, 0, 255, 0))  # A,B,G,R
     body = struct.pack('<I', len(px)) + b'\0' * 12
     body += name.encode('ascii') + b'\0' * (0x40 - len(name))
     body += struct.pack('<HHHH', w, h, fmt, 1) + b'\xff' * 16 + bytes(px)

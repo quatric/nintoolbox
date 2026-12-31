@@ -170,19 +170,21 @@ enumError DecodePicaTexture (
 				continue;
 			}
 
+			// Multi byte texels are little endian: the first channel of the
+			// format name is in the last byte.
 			const u8 *p = src + pos * bpp;
-			if (fmt == 0) // RGBA8888
+			if (fmt == 0) // RGBA8888, stored A,B,G,R
 			{
-				d[0] = p[0];
-				d[1] = p[1];
-				d[2] = p[2];
-				d[3] = p[3];
+				d[0] = p[3];
+				d[1] = p[2];
+				d[2] = p[1];
+				d[3] = p[0];
 			}
-			else if (fmt == 1) // RGB888
+			else if (fmt == 1) // RGB888, stored B,G,R
 			{
-				d[0] = p[0];
+				d[0] = p[2];
 				d[1] = p[1];
-				d[2] = p[2];
+				d[2] = p[0];
 				d[3] = 255;
 			}
 			else if (fmt == 2) // RGBA5551
@@ -209,15 +211,15 @@ enumError DecodePicaTexture (
 				d[2] = (u8)(((c >> 4) & 15) * 17);
 				d[3] = (u8)((c & 15) * 17);
 			}
-			else if (fmt == 5) // LA88
+			else if (fmt == 5) // LA88, stored A,L
 			{
-				d[0] = d[1] = d[2] = p[0];
-				d[3] = p[1];
+				d[0] = d[1] = d[2] = p[1];
+				d[3] = p[0];
 			}
-			else if (fmt == 6) // HILO8
+			else if (fmt == 6) // HILO8, stored G,R
 			{
-				d[0] = p[0];
-				d[1] = p[1];
+				d[0] = p[1];
+				d[1] = p[0];
 				d[2] = 0;
 				d[3] = 255;
 			}
@@ -231,10 +233,10 @@ enumError DecodePicaTexture (
 				d[0] = d[1] = d[2] = 255;
 				d[3] = p[0];
 			}
-			else if (fmt == 9) // LA44
+			else if (fmt == 9) // LA44, luminance in the high nibble
 			{
-				d[0] = d[1] = d[2] = (u8)((p[0] & 0xF) * 17);
-				d[3] = (u8)((p[0] >> 4) * 17);
+				d[0] = d[1] = d[2] = (u8)((p[0] >> 4) * 17);
+				d[3] = (u8)((p[0] & 0xF) * 17);
 			}
 		}
 
@@ -276,10 +278,10 @@ enumError EncodeCTPK (u8 **dest, uint *dest_size, const u8 *rgba, uint width, ui
 			const uint pos = ((y / 8) * (tw / 8) + (x / 8)) * 64 + morton8 (x & 7, y & 7);
 			const u8 *s = rgba + 4 * (y * width + x);
 			u8 *d = tex_data + 4 * pos;
-			d[0] = s[0];
-			d[1] = s[1];
-			d[2] = s[2];
-			d[3] = s[3]; // RGBA8888
+			d[0] = s[3]; // RGBA8888, stored A,B,G,R
+			d[1] = s[2];
+			d[2] = s[1];
+			d[3] = s[0];
 		}
 	}
 
@@ -554,10 +556,10 @@ enumError create_ctpk_dir (ccp source, ccp dest)
 								= ((y / 8) * (tw / 8) + (x / 8)) * 64 + morton8_swz (x & 7, y & 7);
 							const u8 *s = rgba + 4 * (y * img.xwidth + x);
 							u8 *d = tex_data + 4 * pos;
-							d[0] = s[0];
-							d[1] = s[1];
-							d[2] = s[2];
-							d[3] = s[3];
+							d[0] = s[3]; // stored A,B,G,R
+							d[1] = s[2];
+							d[2] = s[1];
+							d[3] = s[0];
 						}
 					items[i].tex_data = tex_data;
 					items[i].data_size = image_size;

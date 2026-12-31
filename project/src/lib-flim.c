@@ -498,15 +498,15 @@ enumError DecodeFLIM_RGBA (u8 **dest, uint *width, uint *height, const u8 *src, 
 			const u8 *p = src + pos * bpp;
 			if (fmt == 0 || fmt == 1)
 				d[0] = d[1] = d[2] = d[3] = p[0];
-			else if (fmt == 2) // LA4: low nibble = luminance, high nibble = alpha
+			else if (fmt == 2) // LA4. CTR: luminance in the high nibble, else in the low one
 			{
-				d[0] = d[1] = d[2] = (u8)((p[0] & 0xF) * 17);
-				d[3] = (u8)((p[0] >> 4) * 17);
+				d[0] = d[1] = d[2] = (u8)((ctr_clim ? p[0] >> 4 : p[0] & 0xF) * 17);
+				d[3] = (u8)((ctr_clim ? p[0] & 0xF : p[0] >> 4) * 17);
 			}
-			else if (fmt == 3) // LA8: byte0 = luminance, byte1 = alpha
+			else if (fmt == 3) // LA8. CTR stores A,L, else L,A
 			{
-				d[0] = d[1] = d[2] = p[0];
-				d[3] = p[1];
+				d[0] = d[1] = d[2] = p[ctr_clim];
+				d[3] = p[!ctr_clim];
 			}
 			else if (fmt == 5)
 			{

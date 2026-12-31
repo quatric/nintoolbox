@@ -184,7 +184,9 @@ static enumError CreatePica3DSRGBA8 (Image_t *img, bool flip_y, u8 **dest, uint 
 		{
 			const uint py = flip_y ? img->height - 1 - y : y;
 			const uint pos = ((y / 8) * (tw / 8) + x / 8) * 64 + morton8 (x & 7, y & 7);
-			memcpy (raw + 4 * pos, img->data + (py * img->xwidth + x) * 4, 4);
+			const u8 *s = img->data + (py * img->xwidth + x) * 4;
+			u8 *d = raw + 4 * pos; // PICA RGBA8 is stored A,B,G,R
+			d[0] = s[3], d[1] = s[2], d[2] = s[1], d[3] = s[0];
 		}
 
 	*dest = raw;

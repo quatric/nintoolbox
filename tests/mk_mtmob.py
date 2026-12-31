@@ -25,7 +25,7 @@ def pica_rgba8(w, h):
         for x in range(w):
             pos = ((y // 8) * (tw // 8) + (x // 8)) * 64 + morton8(x & 7, y & 7)
             red = ((x // 2) + (y // 2)) % 2 == 0
-            px[pos * 4:pos * 4 + 4] = bytes((255, 0, 0, 255)) if red else bytes((0, 255, 0, 255))
+            px[pos * 4:pos * 4 + 4] = bytes((255, 0, 0, 255)) if red else bytes((255, 0, 255, 0))  # A,B,G,R
     return bytes(px)
 
 
