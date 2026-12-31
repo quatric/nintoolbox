@@ -40,6 +40,21 @@ void szs_sentry_init (void)
 	atexit (szs_sentry_shutdown);
 }
 
+// Say in crash reports which command ran. Only a bare command word is sent:
+// anything that could be a file name or path is left out.
+void szs_sentry_set_command (ccp arg)
+{
+	if (!sentry_initialized || !arg)
+		return;
+
+	const size_t len = strlen (arg);
+	if (!len || len > 32
+		|| strspn (arg, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != len)
+		return;
+
+	sentry_set_tag ("command", arg);
+}
+
 void szs_sentry_shutdown (void)
 {
 	if (!sentry_initialized)
@@ -63,6 +78,10 @@ void szs_sentry_capture_message (ccp message)
 
 void szs_sentry_init (void)
 {
+}
+void szs_sentry_set_command (ccp arg)
+{
+	(void)arg;
 }
 void szs_sentry_shutdown (void)
 {

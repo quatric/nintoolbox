@@ -577,6 +577,7 @@ void SetupLib (int argc, char **argv, ccp tname, ccp tvers, ccp ttitle)
 	SetupStandardSZS ();
 
 	szs_sentry_init ();
+	szs_sentry_set_command (argc > 1 ? argv[1] : 0);
 
 #if LOG_PROGINFO
 	PRINT1 ("PROG2: %s | %s | %s\n", ProgInfo.progname, ProgInfo.progdir, ProgInfo.progpath);

@@ -303,6 +303,11 @@ else
     SENTRY_LIBS := $(SENTRY_LIBDIR)/libsentry.a $(SENTRY_LIBDIR)/vendor/libunwind/libunwind.a -lcurl -lz -lpthread -ldl
   endif
   LIBS += $(SENTRY_LIBS)
+  # Crash reports name functions from the symbol table: keep it (the tool rule
+  # strips debug info only) and, on Linux, export it for dladdr().
+  ifeq ($(SYSTEM),linux)
+    XLDFLAGS_SENTRY := -rdynamic
+  endif
 endif
 
 # tools
@@ -703,7 +708,7 @@ $(ALL_TOOLS_X): %: %.o $(ALL_OBJECTS) $(TOBJ_ALL) Makefile | $(HELPER_TOOLS) $(U
 	@printf "$(LOGFORMAT_TOOL)" tool "$@" "$(MODE) $(TOPT_$@)"
 	@$(CC) $(CFLAGS) $(DEFINES) $(LDFLAGS) $@.o \
 		$(ALL_OBJECTS) $(filter-out $(ALL_OBJECTS),$(TOBJ_$@)) $(LIBS) $(TOPT_$@) -o $@
-	@if test -f $@.exe; then $(STRIP) $@.exe; else $(STRIP) $@; fi
+	@if test -f $@.exe; then $(STRIP) -S $@.exe; else $(STRIP) -S $@; fi
 	@# stripping invalidates the linker-embedded ad-hoc code signature; on
 	@# macOS this can be taskgated ("Code Signature Invalid") for a binary
 	@# linking certain frameworks unless it is re-signed after stripping.
