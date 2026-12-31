@@ -96,7 +96,8 @@ enumError ScanSoundArchive (sound_archive_t *sar, const u8 *data, size_t size)
 		u32 boff = sar_r32 (bp + 4, be);
 		u32 bsz = sar_r32 (bp + 8, be);
 
-		if (boff + bsz <= size)
+		// 64-bit: a damaged offset must not wrap; the tags below read 4 bytes
+		if ((u64)boff + bsz <= size && (u64)boff + 4 <= size)
 		{
 			if (type_id == 0x2000 || !memcmp (data + boff, "STRG", 4))
 			{

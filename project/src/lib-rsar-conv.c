@@ -135,13 +135,13 @@ typedef struct rs_t
 
 static void rs_free (rs_t *r)
 {
-	for (uint i = 0; i < r->n_strings; i++)
+	for (uint i = 0; r->strings && i < r->n_strings; i++)
 		FREE (r->strings[i]);
 	FREE (r->strings);
 	FREE (r->sounds);
 	FREE (r->banks);
 	FREE (r->files);
-	for (uint i = 0; i < r->n_groups; i++)
+	for (uint i = 0; r->groups && i < r->n_groups; i++)
 		FREE (r->groups[i].items);
 	FREE (r->groups);
 }

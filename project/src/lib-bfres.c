@@ -1254,7 +1254,7 @@ model_t *ParseBFRES (const uint8_t *data, size_t size)
 		}
 	}
 	const size_t m = REL (d, e + 12);
-	if (m + 0x30 > size || memcmp (d + m, "FMDL", 4))
+	if (m > size || size - m < 0x30 || memcmp (d + m, "FMDL", 4)) // m + 0x30 could wrap
 		return NULL;
 
 	const uint16_t n_fvtx = rb16 (d + m + 0x20);

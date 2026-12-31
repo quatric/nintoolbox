@@ -458,7 +458,7 @@ static enumError byml_parse_str_table (
 	*count_out = 0;
 	if (!off)
 		return ERR_OK;
-	if (off + 4 > ctx->size)
+	if ((u64)off + 4 > ctx->size)
 		return ERR_INVALID_DATA;
 	const u8 *p = ctx->data + off;
 	if (p[0] != BYML_T_STRING_TABLE)

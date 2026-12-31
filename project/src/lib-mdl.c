@@ -799,13 +799,19 @@ static int mdl_iter_func (brsub_cut_t *bcut, // pointer to data structure
 		case 0:
 		{
 			mdl_sect0_t ms0;
-			InitializeMDLs0 (&ms0, bcut->data + it->off, bcut->size - it->off);
-			it->size = ms0.data_size;
+			// a damaged file can place the section past the end of the data
+			if (it->off < bcut->size)
+			{
+				InitializeMDLs0 (&ms0, bcut->data + it->off, bcut->size - it->off);
+				it->size = ms0.data_size;
+			}
+			else
+				it->size = 0;
 		}
 		break;
 
 		case 11:
-			if (entry >= 0)
+			if (entry >= 0 && (u64)it->off + 4 <= bcut->size)
 				it->size = it->endian->rd32 (bcut->data + it->off) * 8 + 4;
 			break;
 	}
@@ -2554,7 +2560,7 @@ bool CheckMDLs0 (mdl_sect0_t *ms)
 		case 3: // weighting (code,u16,N=u8,6*N)
 			ms->sub_size = 6;
 			ms->sub_ptr = ms->cur + 4;
-			ms->sub_n = ms->cur[3];
+			ms->sub_n = ms->cur + 4 <= ms->data_end ? ms->cur[3] : 0;
 			ms->cur_size = 4 + 6 * ms->sub_n;
 			break;
 

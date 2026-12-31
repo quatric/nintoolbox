@@ -1984,13 +1984,13 @@ static enumError readpane (bf_rctx_t *ctx, const u8 *d, uint size, uint *ptr, bf
 	bf_node_t *orignode = BFNodeSetNode (node, "origin");
 	if (!orignode)
 		return ERR_OUT_OF_MEMORY;
-	BFE (BFNodeSetStr (orignode, "x", ORIG_X[mainorigin % 4]));
-	BFE (BFNodeSetStr (orignode, "y", ORIG_Y[mainorigin / 4]));
+	BFE (BFNodeSetStr (orignode, "x", ORIG_X[mainorigin % 4 % 3]));
+	BFE (BFNodeSetStr (orignode, "y", ORIG_Y[mainorigin / 4 % 3]));
 	orignode = BFNodeSetNode (node, "parent-origin");
 	if (!orignode)
 		return ERR_OUT_OF_MEMORY;
-	BFE (BFNodeSetStr (orignode, "x", ORIG_X[parentorigin % 4]));
-	BFE (BFNodeSetStr (orignode, "y", ORIG_Y[parentorigin / 4]));
+	BFE (BFNodeSetStr (orignode, "x", ORIG_X[parentorigin % 4 % 3]));
+	BFE (BFNodeSetStr (orignode, "y", ORIG_Y[parentorigin / 4 % 3]));
 	BFE (BFNodeSetInt (node, "alpha", d[p + 2]));
 	BFE (BFNodeSetInt (node, "part-scale", d[p + 3]));
 
@@ -3336,8 +3336,8 @@ static enumError r_txt1 (bf_rctx_t *ctx, const u8 *d, uint size)
 		bf_node_t *an = BFNodeSetNode (node, "alignment");
 		if (!an)
 			return ERR_OUT_OF_MEMORY;
-		BFE (BFNodeSetStr (an, "x", ORIG_X[align % 4]));
-		BFE (BFNodeSetStr (an, "y", ORIG_Y[align / 4]));
+		BFE (BFNodeSetStr (an, "x", ORIG_X[align % 4 % 3]));
+		BFE (BFNodeSetStr (an, "y", ORIG_Y[align / 4 % 3]));
 		p += 1;
 		u8 la = d[p];
 		if (la >= 4)
@@ -3454,8 +3454,8 @@ static enumError r_txt1 (bf_rctx_t *ctx, const u8 *d, uint size)
 	bf_node_t *an = BFNodeSetNode (node, "alignment");
 	if (!an)
 		return ERR_OUT_OF_MEMORY;
-	BFE (BFNodeSetStr (an, "x", ORIG_X[align % 4]));
-	BFE (BFNodeSetStr (an, "y", ORIG_Y[align / 4]));
+	BFE (BFNodeSetStr (an, "x", ORIG_X[align % 4 % 3]));
+	BFE (BFNodeSetStr (an, "y", ORIG_Y[align / 4 % 3]));
 	p += 1;
 	u8 la = d[p];
 	if (la >= 4)
@@ -4227,7 +4227,7 @@ static enumError parse_binary (bflyt_t *bflyt, const u8 *data, uint data_size)
 		u32 smagic = ((u32)data[pos] << 24) | ((u32)data[pos + 1] << 16) | ((u32)data[pos + 2] << 8)
 			| (u32)data[pos + 3];
 		u32 chunk_size = rd32 (data + pos + 4, be);
-		if (chunk_size < 8 || pos + chunk_size > data_size)
+		if (chunk_size < 8 || chunk_size > data_size - pos) // no 32-bit wrap
 			return ERR_INVALID_DATA;
 		enumError err = r_section (&ctx, smagic, data + pos, chunk_size);
 		if (err)

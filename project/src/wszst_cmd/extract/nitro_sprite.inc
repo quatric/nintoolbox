@@ -97,6 +97,12 @@ static enumError extract_nitro_sprite_manifest (ccp arg)
 			for (uint j = 0; !err && j < n_frames; j++, frames += 8)
 			{
 				const uint off = le32 (frames);
+				// a damaged file can point a frame outside the data
+				if ((u64)(nanr.frame_data - data) + off + 2 > file_size)
+				{
+					err = ERR_INVALID_DATA;
+					break;
+				}
 				if (fprintf (F.f, "    <frame cell=\"%u\" duration=\"%u\" data-offset=\"0x%x\"/>\n",
 						le16 (nanr.frame_data + off), le16 (frames + 4), off)
 					< 0)

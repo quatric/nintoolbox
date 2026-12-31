@@ -2518,6 +2518,11 @@ enumError ScanRawBMG (bmg_t *bmg)
 	const u8 *raw_inf = (u8 *)pinf->list;
 	const uint src_inf_size = bmg->endian->n2hs (pinf->inf_size);
 	AssignInfSizeBMG (bmg, src_inf_size);
+	{
+		const uint avail = src_inf_size && raw_inf < buf_end ? (buf_end - raw_inf) / src_inf_size : 0;
+		if (max_item > avail)
+			max_item = avail;
+	}
 
 	//--- find default attributes
 
@@ -2526,7 +2531,11 @@ enumError ScanRawBMG (bmg_t *bmg)
 		uint idx;
 		for (idx = 0; idx < bmg->attrib_used; idx += 4)
 		{
-			const u32 major = FindMajority32 (raw_inf + idx + 4, max_item, src_inf_size);
+			const u8 *first = raw_inf + idx + 4;
+			uint n = 0; // entries whose attribute word lies inside the file
+			if (first + 4 <= buf_end)
+				n = (buf_end - first - 4) / src_inf_size + 1;
+			const u32 major = FindMajority32 (first, n < max_item ? n : max_item, src_inf_size);
 			noPRINT ("-> IDX: %2u -> %8x\n", idx, bmg->endian->n2hl (major));
 			memcpy (bmg->attrib + idx, &major, 4);
 		}
