@@ -1,3 +1,4 @@
+#include "lib-huff.h"
 // "TKLT" tile sets (".atk" of the Battle of Giants engine, about 40 DS games): {char "TKLT", u16 4 bit tile count, u16 8 bit tile count, u8 flag, u8 mode..., u32 length + palette path
 // ("2d/palette/..."), tiles}, ending exactly after the 8x8 4 bit tiles (32 bytes each) and then the 8 bit ones (64 bytes each) in this layout; "VNKT" (Battle of Giants: Dragons) has the same header and then {u32 size, Nintendo LZ10 stream of count * 32 bytes}.
 // The TTLP palette is found under the "2d" folder of the file's own path. Written as a 16 tiles wide sheet "<name>.png".
@@ -136,10 +137,12 @@ done:
 // {u8 1, u8 kind, u8 1, u16 width, u16 height (tiles), ...}}. Kind 5 is a BG layer {u8 layer, u8 0, u8 flag, u32 size, Nintendo LZ10 stream of width * height u16 map entries
 // (tile | 0x400 h-flip | 0x800 v-flip | palette bank << 12)}; kind 1 {u32 size, stream in a codec not identified yet (also used by the older "D2FP" playfields)} ends the walk.
 // Each BG layer is drawn with the tile set and its TTLP palette to "<name>_bgN.png".
+// "D2FP" playfields (same engine, older games) have the same head and {u8 1, u16 width, u16 height, u8 0[3], u8 0x10, u8 0, u8 1, u8 1, u8 0, u32 size, stream} (17 bytes of head) records; the stream is Nintendo 8 bit Huffman around the LZ10 packed map.
 static enumError extract_vnfp_file (ccp arg, ccp basedir, uint depth)
 {
 	(void)depth;
-	if (!is_ext (arg, ".apl") || !file_has_magic (arg, "VNFP", 4))
+	const bool d2 = file_has_magic (arg, "D2FP", 4);
+	if (!is_ext (arg, ".apl") || (!d2 && !file_has_magic (arg, "VNFP", 4)))
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *tiles = 0, *pal = 0;
 	size_t sz = 0, n4 = 0, n8 = 0;
@@ -149,7 +152,12 @@ static enumError extract_vnfp_file (ccp arg, ccp basedir, uint depth)
 		goto done;
 	const size_t pl = rd_le32 (raw + 8);
 	char tp[PATH_MAX];
-	if (pl < 8 || pl > 200 || 12 + pl + 5 > sz || !tklt_path (tp, sizeof (tp), arg, raw + 12, pl))
+	if (pl < 8 || pl > 200 || 12 + pl + 5 > sz)
+		goto done;
+	for (size_t i = 12; i < 12 + pl; i++)
+		if (raw[i] == '\\') // the older games write DOS paths
+			raw[i] = '/';
+	if (!tklt_path (tp, sizeof (tp), arg, raw + 12, pl))
 		goto done;
 	if (!tklt_load (tp, &tiles, &n4, &n8, &pal, &ncol))
 		goto done;
@@ -159,7 +167,40 @@ static enumError extract_vnfp_file (ccp arg, ccp basedir, uint depth)
 	char *e = strrchr (name, '.');
 	if (e)
 		*e = 0;
-	for (size_t o = 12 + pl + 5; o + 14 <= sz && raw[o] == 1 && raw[o + 1] == 5 && raw[o + 2] == 1;)
+	for (size_t p = 12 + pl + 17, layer_no = 0; d2 && p + 8 < sz; p++)
+	{
+		// the records are found by their stream: 17 bytes of record head, then the Huffman header
+		const u32 len = rd_le32 (raw + p - 4);
+		if (raw[p] != 0x28 || len < 8 || len > sz - p || raw[p - 17] != 1)
+			continue;
+		const uint w = rd_le16 (raw + p - 16), h = rd_le16 (raw + p - 14);
+		u8 *lz = 0, *map = 0;
+		uint lzn = 0;
+		size_t n = 0;
+		if (!w || !h || w > 256 || h > 256 || DecodeNintendoHuff (&lz, &lzn, raw + p, len) || !lz || lzn < 4 || !tklt_lz10 (lz, lzn, &map, &n)
+			|| n < (size_t)w * h * 2)
+		{
+			FREE (lz);
+			FREE (map);
+			continue;
+		}
+		FREE (lz);
+		u8 *rgba = CALLOC (4, (size_t)w * 8 * h * 8);
+		for (uint i = 0; rgba && i < w * h; i++)
+		{
+			const uint v = rd_le16 (map + 2 * i), t = v & 0x3ff;
+			if (t >= 1)
+				tklt_draw (rgba, w * 8, i % w * 8, i / w * 8, tiles, n4, n8, t - 1, pal, ncol, v >> 12, v & 0x400, v & 0x800);
+		}
+		FREE (map);
+		char nm[PATH_MAX];
+		snprintf (nm, sizeof (nm), "%s_bg%u", name, (uint)layer_no++);
+		if (rgba && !kyl_write_rgba_png (arg, basedir, nm, (uint)-1, w * 8, h * 8, rgba))
+			wrote++;
+		FREE (rgba);
+		p += len - 1;
+	}
+	for (size_t o = 12 + pl + 5; !d2 && o + 14 <= sz && raw[o] == 1 && raw[o + 1] == 5 && raw[o + 2] == 1;)
 	{
 		const uint w = rd_le16 (raw + o + 3), h = rd_le16 (raw + o + 5), layer = raw[o + 7], b8 = raw[o + 9] == 1;
 		const size_t len = rd_le32 (raw + o + 10);

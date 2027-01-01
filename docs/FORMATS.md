@@ -349,6 +349,7 @@ This document contains detailed technical notes, reverse-engineering findings, a
 | **`NTTX` (.5tx)** | DS / Texture | ✅ | ❌ | Moto eXtreme and other DS titles; written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`TXTB` (.textbin)** | DS / Text | ✅ | ❌ | DS/DSiWare string tables (99 Bullets and others), written as text. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`VTIX` (.tix)** | DS / Texture | ✅ | ❌ | 4/8 bit paletted and 32 bit textures (Imagine: Fashion Model and others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
+| **`D2FP` (.apl)** | DS / 2D Graphics | ✅ | ❌ | Tile map playfields (Surf's Up, Combat of Giants and others), drawn to PNG with their TKLT tile sets. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`NGR1` (.ngr)** | DS / Sprite | ✅ | ❌ | Hidden object game sprites (Mystery Quest and others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **DS `FARC` (.bin)** | DS / Archive | ✅ | ❌ | LZ packed multi-file archives (Motto! Shunkan Jump Kentei and others). Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`ST10` (.bin)** | DS / Text | ✅ | ❌ | Hashed UTF-8 string tables (Mario vs. Donkey Kong: Minis March Again!), written as text. Layout in [DS_FORMATS.md](DS_FORMATS.md) |

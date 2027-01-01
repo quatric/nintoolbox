@@ -150,3 +150,9 @@ Sprites in *Mystery Quest: Curse of the Ancient Spirits* and about a dozen simil
 | 0x24 | u16, u16 | image width and height |
 
 The piece table has one 12 byte entry per hardware sprite: `s16` x, `s16` y, `u16` width, `u16` height, `u32` offset into the pixel data. Each piece is 8 bit 8x8 tiles, row by row; colour 0 is transparent.
+
+## D2FP (`.apl`)
+
+Playfields of the engine behind *Combat of Giants*, *Surf's Up* and others (the older form of `VNFP`).
+
+`"D2FP"`, `u32` flags, `u32` path length, path of the `.atk` (TKLT) tile set (backslashes or slashes), then records. Each record has a 17 byte head `{u8 1, u16 width, u16 height (tiles), u8[3] 0, u8 0x10, u8 0, u8 1, u8 1, u8 0, u32 stream size}` followed by the stream: Nintendo 8 bit Huffman (`0x28`) around an LZ10 stream of `width * height` `u16` map entries (tile | 0x400 h-flip | 0x800 v-flip | palette << 12; tile 0 blank, tile n is tile set entry n - 1).
