@@ -1,4 +1,4 @@
-// "TNOF" bitmap fonts (46 DS titles, for example Surf's Up; no extension or ".font"): {"TNOF", u32 version, u16 height (up to 16), u16 data size}, u8 width[256], u16 offset[256] into the data, then per glyph the columns from the left, each 2 x version bytes: version is the bits per pixel (1 or 4), top pixel in the low bits; colour 0 is transparent. Drawn into "<name>.png" as a 16 x 16 character grid.
+// "TNOF" bitmap fonts (149 DS titles, for example Surf's Up; no extension or ".font"): {"TNOF", u32 version, u16 height (up to 16), u16 data size}, u8 width[256], u16 offset[256] into the data, then per glyph the columns from the left, each 2 x version bytes: version is the bits per pixel (1 or 4), top pixel in the low bits; colour 0 is transparent. Drawn into "<name>.png" as a 16 x 16 character grid.
 static enumError extract_tnof_file (ccp arg)
 {
 	u8 head[12];

@@ -1,4 +1,4 @@
-// "VTIX" textures (".tix", 24 DS titles, for example Imagine: Fashion Model and Ener-G: Horse Riders): 40 byte header {"VTIX", u8[4] version, u32 width, u32 height, u32 bits per pixel (4, 8 or 32), u32 format (1 direct, 2 paletted), u32 texel bytes, u32 palette bytes, u32[2] unused}, texels, BGR555 palette. 32 bit texels are R,G,B,A. Written as "<name>.png"; colour 0 is kept opaque (the key is set by the game, not the file).
+// "VTIX" textures (".tix", 20 DS titles, for example Imagine: Fashion Model and Ener-G: Horse Riders): 40 byte header {"VTIX", u8[4] version, u32 width, u32 height, u32 bits per pixel (4, 8 or 32), u32 format (1 direct, 2 paletted), u32 texel bytes, u32 palette bytes, u32[2] unused}, texels, BGR555 palette. 32 bit texels are R,G,B,A. Written as "<name>.png"; colour 0 is kept opaque (the key is set by the game, not the file).
 static enumError extract_vtix_file (ccp arg)
 {
 	u8 head[40];

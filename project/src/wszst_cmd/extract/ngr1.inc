@@ -1,4 +1,4 @@
-// "NGR1" sprites (".ngr" of about a dozen DS hidden object games, for example Mystery Quest: Curse of the Ancient Spirits), little endian: {"NGR1", u32 pixel offset, u32 pixel size, u32 ?, u32 0, u32 palette offset, u32 palette size, u32 piece table offset, u32 piece table size, u16 width, u16 height}, 8 bit pixels, BGR555 palette, then one 12 byte {s16 x, s16 y, u16 width, u16 height, u32 pixel offset} per hardware sprite, each stored as 8x8 tiles. Colour 0 is transparent. Written as "<name>.png".
+// "NGR1" sprites (".ngr" of 51 DS games, for example Mystery Quest: Curse of the Ancient Spirits), little endian: {"NGR1", u32 pixel offset, u32 pixel size, u32 ?, u32 0, u32 palette offset, u32 palette size, u32 piece table offset, u32 piece table size, u16 width, u16 height}, 8 bit pixels, BGR555 palette, then one 12 byte {s16 x, s16 y, u16 width, u16 height, u32 pixel offset} per hardware sprite, each stored as 8x8 tiles. Colour 0 is transparent. Written as "<name>.png".
 static enumError extract_ngr1_file (ccp arg)
 {
 	u8 head[40];

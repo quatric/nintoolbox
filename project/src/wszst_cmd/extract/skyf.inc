@@ -1,4 +1,4 @@
-// "SKYF" bitmap fonts (".sft", 39 DS titles, for example Wiffle Ball): {"SKYF", u32 glyphs, u32 glyph offset[glyphs], u32 ?, u16 colours, u16 ?, BGR555 palette}, then per glyph 40 bytes {u32 character, u32 advance, s32 -1, u32 ?, u16 storage width, u16 storage height, u16 ?, u16 ?, u32 size, u32 0, u16 width, u16 height, u16 ?, u16 ?} followed by 8 bit pixels. Colour 0 is transparent. All glyphs are drawn into "<name>.png", 16 per row.
+// "SKYF" bitmap fonts (".sft", 9 DS titles, for example Wiffle Ball): {"SKYF", u32 glyphs, u32 glyph offset[glyphs], u32 ?, u16 colours, u16 ?, BGR555 palette}, then per glyph 40 bytes {u32 character, u32 advance, s32 -1, u32 ?, u16 storage width, u16 storage height, u16 ?, u16 ?, u32 size, u32 0, u16 width, u16 height, u16 ?, u16 ?} followed by 8 bit pixels. Colour 0 is transparent. All glyphs are drawn into "<name>.png", 16 per row.
 static enumError extract_skyf_file (ccp arg)
 {
 	u8 head[8];

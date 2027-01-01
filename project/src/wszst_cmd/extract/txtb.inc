@@ -1,4 +1,4 @@
-// "TXTB" string tables (".textbin", 33 DS/DSiWare titles, for example 99 Bullets): {"TXTB", u32 size, <size> bytes of NUL terminated UTF-8 strings, "OFFT", u32 table size, u32 offset of string 1, 2, ...}. Written as "<name>.txt", one string per line with newlines and backslashes escaped.
+// "TXTB" string tables (".textbin", 31 DS/DSiWare titles, for example 99 Bullets): {"TXTB", u32 size, <size> bytes of NUL terminated UTF-8 strings, "OFFT", u32 table size, u32 offset of string 1, 2, ...}. Written as "<name>.txt", one string per line with newlines and backslashes escaped.
 static enumError extract_txtb_file (ccp arg)
 {
 	u8 head[4];

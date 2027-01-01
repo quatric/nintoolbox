@@ -1,4 +1,4 @@
-// "WSND" sound effects (".wsnd", 18 DS titles, for example Monster Buster Club): {"WSND", u32 sample rate, u32 channels, u32 data size, signed 8 bit PCM}. Written as "<name>.wav" (unsigned 8 bit).
+// "WSND" sound effects (".wsnd", 17 DS titles, for example Monster Buster Club): {"WSND", u32 sample rate, u32 channels, u32 data size, signed 8 bit PCM}. Written as "<name>.wav" (unsigned 8 bit).
 static enumError extract_wsnd_file (ccp arg)
 {
 	u8 head[16];

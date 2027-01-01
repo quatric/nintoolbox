@@ -177,7 +177,7 @@ static enumError extract_ncob_chars (ccp arg, ccp basedir, uint depth, const u8 
 	return err;
 }
 
-// "NTTX" files (".5tx" of 27 DS games, for example Moto eXtreme): same block layout as the above with "PALT" {u32 count, count BGR555 colors} and "IMGE" {u8 format (the DS TEXIMAGE_PARAM format, 1..7), u8 log2(w)-3, u8 log2(h)-3, u8 color0_transparent, u16 width, u16 height, u32 size, texels}. The texels are stored 8 << log2(w)-3 wide; width x height is the visible part. Written as "<name>.png". Format 5 (4x4 compressed) keeps its index data elsewhere and was not seen, so it is rejected.
+// "NTTX" files (".5tx" of 38 DS games, for example Moto eXtreme): same block layout as the above with "PALT" {u32 count, count BGR555 colors} and "IMGE" {u8 format (the DS TEXIMAGE_PARAM format, 1..7), u8 log2(w)-3, u8 log2(h)-3, u8 color0_transparent, u16 width, u16 height, u32 size, texels}. The texels are stored 8 << log2(w)-3 wide; width x height is the visible part. Written as "<name>.png". Format 5 (4x4 compressed) keeps its index data elsewhere and was not seen, so it is rejected.
 static enumError extract_nttx (ccp arg, const u8 *raw, size_t sz)
 {
 	if (sz < 0x30 || rd_le16 (raw + 4) != 0xfeff)
@@ -251,7 +251,7 @@ static enumError extract_nttx (ccp arg, const u8 *raw, size_t sz)
 }
 
 // NCCL / NCCG / NCSC file -> standard NCLR / NCGR / NSCR bytes (CALLOC'ed, *ext = ".nclr" ...); false when it is not such a file
-// "NTPL" palettes (".5pl", 39 titles, for example Mario vs. Donkey Kong: Minis March Again!): the NTTX container with one "PALT" {u32 count, count BGR555 colors}. Rewritten as an NCCL palette so that ncfam_convert() turns it into an NCLR. Returns false when it is not one.
+// "NTPL" palettes (".5pl", 38 titles, for example Mario vs. Donkey Kong: Minis March Again!): the NTTX container with one "PALT" {u32 count, count BGR555 colors}. Rewritten as an NCCL palette so that ncfam_convert() turns it into an NCLR. Returns false when it is not one.
 static bool ntpl_to_nccl (u8 **raw, size_t *sz)
 {
 	const u8 *d = *raw;

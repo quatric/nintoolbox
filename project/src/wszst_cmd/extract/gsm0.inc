@@ -1,4 +1,4 @@
-// "0GSM" string tables (".msg", about 100 DS games, for example Princess Isabella: A Witch's Curse): {"0GSM", u32 rows, u32 ?, u32 ?, u32 cells[rows], u32 offset[sum of cells] (from the start of the file), NUL terminated strings}. Written as "<name>.tsv", one row per line with tab separated cells; tab, newline and backslash are escaped.
+// "0GSM" string tables (".msg", 11 DS games, for example Princess Isabella: A Witch's Curse): {"0GSM", u32 rows, u32 ?, u32 ?, u32 cells[rows], u32 offset[sum of cells] (from the start of the file), NUL terminated strings}. Written as "<name>.tsv", one row per line with tab separated cells; tab, newline and backslash are escaped.
 static enumError extract_gsm0_file (ccp arg)
 {
 	u8 head[16];

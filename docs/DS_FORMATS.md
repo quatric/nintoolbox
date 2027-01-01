@@ -4,7 +4,7 @@ Layouts worked out from retail samples. All values are little endian.
 
 ## NTTX (`.5tx`)
 
-Seen in *Moto eXtreme* (114 files); the extension occurs in 27 titles of the [census](ds-census/ds-dsi-audit.md).
+Seen in *Moto eXtreme* (114 files); the magic occurs in 38 titles.
 
 ```
 0x00 char[4] "NTTX"
@@ -36,7 +36,7 @@ Not seen: format 5, whose palette index data has no known place in this layout.
 
 ## TXTB (`.textbin`)
 
-String tables in 33 titles, for example *99 Bullets* (`strings_EN.textbin`).
+String tables in 31 titles, for example *99 Bullets* (`strings_EN.textbin`).
 
 ```
 0x00 char[4] "TXTB"
@@ -49,7 +49,7 @@ String tables in 33 titles, for example *99 Bullets* (`strings_EN.textbin`).
 
 ## NCOB cells (`.nce`)
 
-NITRO-CHARACTER cell files, in 61 titles (for example *10 Second Run*). Same header and block layout as NTTX, magic `NCOB`. Blocks: `CELL CNUM CHAR GRP  ANIM ACTL MODE LABL CMNT CCMT ECMT FCMT CLBL EXTR LINK`.
+NITRO-CHARACTER cell files, in 82 titles (for example *10 Second Run*). Same header and block layout as NTTX, magic `NCOB`. Blocks: `CELL CNUM CHAR GRP  ANIM ACTL MODE LABL CMNT CCMT ECMT FCMT CLBL EXTR LINK`.
 
 `CELL`: `u32 cells`, then for each cell `u32 objects` followed by 20 bytes per object:
 
@@ -68,7 +68,7 @@ NITRO-CHARACTER cell files, in 61 titles (for example *10 Second Run*). Same hea
 
 ## VTIX (`.tix`)
 
-Textures in 24 titles, for example *Imagine: Fashion Model* and *Ener-G: Horse Riders*.
+Textures in 20 titles, for example *Imagine: Fashion Model* and *Ener-G: Horse Riders*.
 
 | offset | type | meaning |
 | --- | --- | --- |
@@ -86,11 +86,11 @@ Textures in 24 titles, for example *Imagine: Fashion Model* and *Ener-G: Horse R
 
 ## NTPL (`.5pl`)
 
-Palettes in 39 titles, for example *Mario vs. Donkey Kong: Minis March Again!*. NTTX header with magic `NTPL` and one `PALT` block: `u32 count` followed by `count` BGR555 colours. Written as NCLR.
+Palettes in 38 titles, for example *Mario vs. Donkey Kong: Minis March Again!*. NTTX header with magic `NTPL` and one `PALT` block: `u32 count` followed by `count` BGR555 colours. Written as NCLR.
 
 ## WSND (`.wsnd`)
 
-Sound effects in 18 titles, for example *Monster Buster Club*.
+Sound effects in 17 titles, for example *Monster Buster Club*.
 
 | offset | type | meaning |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Sound effects in 18 titles, for example *Monster Buster Club*.
 
 ## SKYF (`.sft`)
 
-Bitmap fonts in 39 titles, for example *Wiffle Ball*.
+Bitmap fonts in 9 titles, for example *Wiffle Ball*.
 
 ```
 0x00 char[4] "SKYF"
@@ -138,7 +138,7 @@ String tables in *Mario vs. Donkey Kong: Minis March Again!*: `"ST10"`, `u32` ha
 
 ## NGR1 (`.ngr`)
 
-Sprites in *Mystery Quest: Curse of the Ancient Spirits* and about a dozen similar titles (the other `.ngr` files, `LMPK`/`LMP2`, are a different format).
+Sprites in *Mystery Quest: Curse of the Ancient Spirits* and other titles (51 in all) (the other `.ngr` files, `LMPK`/`LMP2`, are a different format).
 
 | offset | type | meaning |
 | --- | --- | --- |
@@ -173,7 +173,7 @@ A glyph is `width` columns from the left, each `2 * bpp` bytes (16 pixels), top 
 
 ## 0GSM (`.msg`)
 
-String tables in about 100 titles, for example *Princess Isabella: A Witch's Curse*.
+String tables in 11 titles, for example *Princess Isabella: A Witch's Curse*.
 
 `"0GSM"`, `u32` row count, two `u32` of unknown meaning, `u32` cell count for each row, one `u32` file offset per cell (all rows in order), then NUL terminated strings.
 
@@ -207,26 +207,17 @@ The stream is a series of little endian `u16` control words used from bit 15 dow
 
 ## Still open
 
-Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-census/ds-dsi-audit.md), and not yet decoded:
+Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
 
-| magic | extension | state |
-| --- | --- | --- |
-| `TXET` / `LXET` / `TTLP` | none | texel and palette files are found; the texture size is not in any of the three |
-| `SERQ` | `.quo` | plain text in fixed records (one series) |
-| `SDRW` | `.dic` | dictionary text (one series) |
-| `TAMS`, `H19S` | `.sbin`, `.def` | 100+ titles each in the census; no sample located yet |
-| `TBB1`, `RPTI`, `RXCI`, `BLDT`, `G3NA` | various | data tables and animation, layouts not worked out |
-| `KTUN` | `.urf` | audio and 2D container, codec unknown |
-| `FMV!`, `DSS0` | `.fmv`, `.dss` | video and audio, codecs unknown |
-
-## RPCN (`dbgfont.NCLR`)
-
-The debug font palette of many Nintendo published titles is a normal NCLR (`TTLP` block) with the magic `RPCN`.
-
-## JNBL (`.bnbl`)
-
-Touch boxes of Nintendo's uiStudio (*New Super Mario Bros.*, *Nintendogs* and others): `"JNBL"`, `u16` 0, `u16` count, then per box `u16` x, `u16` y, `u8` width, `u8` height. The top 4 bits of x and y are flags (0 or 1 seen, meaning unknown). The sibling `JNCD` (`.bncd`) and `JNLL` (`.bnll`) layouts are not decoded.
-
-## *OZD (`.bgc`)
-
-Backgrounds of the *My Make-Up* series: `"*OZD"`, `u32` size, then chunks `char tag[4]`, `u32` size, payload. `*BGC`, `*BGP` and `*BGS` payloads follow the NITRO-CHARACTER `CHAR`, `PALT` and `SCRN` blocks (`CHAR` has one extra `u32` before the tiles); written as NCGR, NCLR and NSCR. Other chunk types (palettes `.opl`, menus, sound) are not decoded.
+| magic | extension | titles | state |
+| --- | --- | ---: | --- |
+| `NUOS` | `.sent` | 126 | sound entry lists |
+| `D3OG`, `GMSP` and siblings | none | about 80 | one engine's model, animation and data files |
+| `NBSQ` | `.nbsq` | 67 | record layout unknown |
+| `TXET` / `LXET` / `TTLP`, `HSMS`, `TCAM` | none | 47 to 66 | custom meshes, materials and textures; the texture size is not in the texture files |
+| `JNCD`, `JNLL` | `.bncd`, `.bnll` | 50, 37 | uiStudio layouts |
+| `FMV!`, `KTUN`, `DSS0` | `.fmv`, `.urf`, `.dss` | 38, 37, 3 | video and audio, codecs unknown |
+| `SERQ`, `SDRW` | `.quo`, `.dic` | 30 | text in fixed records (one series) |
+| `NS3D`, `TBB1`, `RPTI`, `G3NA`, `M3DF` | various | 15 to 20 | models, data tables and animation |
+| `LAY!`, `NAF!` | `.lay`, `.naf` | 19 | Jigapix-engine layouts and animations |
+| `TAMS`, `H19S` | `.sbin`, `.def` | 1 | single games |
