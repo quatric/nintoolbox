@@ -156,3 +156,17 @@ The piece table has one 12 byte entry per hardware sprite: `s16` x, `s16` y, `u1
 Playfields of the engine behind *Combat of Giants*, *Surf's Up* and others (the older form of `VNFP`).
 
 `"D2FP"`, `u32` flags, `u32` path length, path of the `.atk` (TKLT) tile set (backslashes or slashes), then records. Each record has a 17 byte head `{u8 1, u16 width, u16 height (tiles), u8[3] 0, u8 0x10, u8 0, u8 1, u8 1, u8 0, u32 stream size}` followed by the stream: Nintendo 8 bit Huffman (`0x28`) around an LZ10 stream of `width * height` `u16` map entries (tile | 0x400 h-flip | 0x800 v-flip | palette << 12; tile 0 blank, tile n is tile set entry n - 1).
+
+## Still open
+
+Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-census/ds-dsi-audit.md), and not yet decoded:
+
+| magic | extension | state |
+| --- | --- | --- |
+| `TXET` / `LXET` / `TTLP` | none | texel and palette files are found; the texture size is not in any of the three |
+| `SERQ` | `.quo` | plain text in fixed records (one series) |
+| `SDRW` | `.dic` | dictionary text (one series) |
+| `0GSM`, `TAMS`, `H19S` | `.msg`, `.sbin`, `.def` | 100+ titles each in the census; no sample located yet |
+| `TBB1`, `RPTI`, `RXCI`, `BLDT`, `G3NA` | various | data tables and animation, layouts not worked out |
+| `KTUN` | `.urf` | audio and 2D container, codec unknown |
+| `FMV!`, `DSS0` | `.fmv`, `.dss` | video and audio, codecs unknown |
