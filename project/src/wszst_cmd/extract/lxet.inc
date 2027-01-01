@@ -1,5 +1,7 @@
 // Textures of Artificial Mind & Movement's DS engine (Surf's Up, BFF TV and about 60 others). "LXET": {"LXET", u32 size, texels, u8 format (DS TEXIMAGE format), u8 0[3], u16 width, u16 height} and, in the older games, {u32 length, palette path}. The later games keep the paths in a "TXET" file: {"TXET", u32 length, texel path, u32 length, palette path, u8 0, u8 0, u8 format, u8 flags (0x20: colour 0 transparent)}. Palettes are {"TTLP", u32 size, BGR555 colours}. Paths are relative to the game's data folder. Written as "<name>.png".
 
+// The same engine's " PMB" bitmaps: {" PMB", u32 size, LZ10 stream of 256 x 192 bytes, u32 length, palette path}.
+
 // "rel" (for example "3d/palette/x") next to the "…/3d/…" file "base"
 static bool lxet_path (char *out, size_t outsz, ccp base, const u8 *rel, size_t len)
 {
@@ -69,7 +71,7 @@ static enumError extract_lxet_file (ccp arg)
 {
 	u8 head[4];
 	FILE *f = fopen (arg, "rb");
-	const bool hit = f && fread (head, 1, 4, f) == 4 && (!memcmp (head, "LXET", 4) || !memcmp (head, "TXET", 4));
+	const bool hit = f && fread (head, 1, 4, f) == 4 && (!memcmp (head, "LXET", 4) || !memcmp (head, "TXET", 4) || !memcmp (head, " PMB", 4));
 	if (f)
 		fclose (f);
 	if (!hit)
@@ -80,7 +82,19 @@ static enumError extract_lxet_file (ccp arg)
 		return ERR_NOTHING_TO_DO;
 	enumError err = ERR_NOTHING_TO_DO;
 	char tp[PATH_MAX], pp[PATH_MAX];
-	if (!memcmp (raw, "TXET", 4))
+	if (!memcmp (raw, " PMB", 4))
+	{
+		const u32 n = sz >= 16 ? rd_le32 (raw + 4) : 0;
+		if (n < 8 || (u64)n + 12 > sz || raw[8] != 0x10 || (rd_le32 (raw + 8) >> 8) != 256 * 192)
+			goto done;
+		const u32 m = rd_le32 (raw + 8 + n);
+		uint ds = 0;
+		if ((u64)n + 12 + m != sz || !lxet_path (pp, sizeof (pp), arg, raw + 12 + n, m) || DecodeLZ10LZ11 (&tex, &ds, raw + 8, n))
+			goto done;
+		LoadFileAlloc (pp, 0, 0, &pal, &psz, 0, 0, 0, false);
+		err = lxet_write_png (arg, tex, ds, 4, 256, 192, false, pal, psz);
+	}
+	else if (!memcmp (raw, "TXET", 4))
 	{
 		const u32 n = sz >= 12 ? rd_le32 (raw + 4) : 0;
 		if (!n || (u64)n + 12 > sz)

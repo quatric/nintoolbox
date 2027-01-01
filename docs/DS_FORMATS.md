@@ -223,6 +223,10 @@ Latin-1 text of the *Mi Experto en ...* series (30 titles).
 
 `SDRW`: `"SDRW"`, `u16` unknown, then 680 byte records: flags at 0, word at 8 (16 bytes), texts at 24 (200 bytes), 224 (256) and 480 (200).
 
+## `BMP ` bitmaps
+
+Full screens of the same engine (bytes `20 50 4D 42`, 120 titles): `" PMB"`, `u32` stream size, an LZ10 stream of 256 x 192 8 bit pixels, `u32` length, `TTLP` palette path.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
