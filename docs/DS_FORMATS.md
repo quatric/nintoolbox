@@ -215,6 +215,14 @@ Artificial Mind & Movement's engine (*Surf's Up*, *BFF TV* and others, 66 titles
 
 `TTLP`: `"TTLP"`, `u32` size, BGR555 colours.
 
+## SERQ (`.quo`) and SDRW (`.dic`)
+
+Latin-1 text of the *Mi Experto en ...* series (30 titles).
+
+`SERQ`: `"SERQ"`, `u16` text size, `u16` record count, then per record `u16` id and the NUL padded text.
+
+`SDRW`: `"SDRW"`, `u16` unknown, then 680 byte records: flags at 0, word at 9 (15 bytes), texts at 24 (200 bytes), 224 (256) and 480 (200).
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
@@ -227,7 +235,6 @@ Title counts are from a scan of every DS and DSi cartridge and download title ex
 | `HSMS`, `TCAM` | none | 47, 53 | meshes and materials of the `TXET` engine |
 | `JNCD`, `JNLL` | `.bncd`, `.bnll` | 50, 37 | uiStudio layouts |
 | `FMV!`, `KTUN`, `DSS0` | `.fmv`, `.urf`, `.dss` | 38, 37, 3 | video and audio, codecs unknown |
-| `SERQ`, `SDRW` | `.quo`, `.dic` | 30 | text in fixed records (one series) |
 | `NS3D`, `TBB1`, `RPTI`, `G3NA`, `M3DF` | various | 15 to 20 | models, data tables and animation |
 | `LAY!`, `NAF!` | `.lay`, `.naf` | 19 | Jigapix-engine layouts and animations |
 | `TAMS`, `H19S` | `.sbin`, `.def` | 1 | single games |

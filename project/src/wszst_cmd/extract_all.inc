@@ -908,3 +908,4 @@
 #include "extract/saf0.inc"
 #include "extract/jnbl.inc"
 #include "extract/lxet.inc"
+#include "extract/serq.inc"
