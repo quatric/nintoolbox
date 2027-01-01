@@ -65,3 +65,21 @@ NITRO-CHARACTER cell files, in 61 titles (for example *10 Second Run*). Same hea
 | 16 | u32 | first tile, 32 byte units |
 
 `CHAR`: `u32 1, u32 size`, 4 bit tiles, 1D mapping. The palette is the sibling `.ncl`; `LINK` names the source `.ncg`. `wszst xx` draws all cells into `<name>.nce.png`, eight per row. The horizontal/vertical flip order is inferred from OAM order. `ANIM` is not decoded.
+
+## VTIX (`.tix`)
+
+Textures in 24 titles, for example *Imagine: Fashion Model* and *Ener-G: Horse Riders*.
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0x00 | char[4] | "VTIX" |
+| 0x04 | u8[4] | version, `01 01` or `02 01` |
+| 0x08 | u32, u32 | width, height |
+| 0x10 | u32 | bits per pixel: 4, 8 or 32 |
+| 0x14 | u32 | format: 1 direct, 2 paletted |
+| 0x18 | u32 | texel data size |
+| 0x1C | u32 | palette size (0 for direct) |
+| 0x20 | u32[2] | runtime pointers |
+| 0x28 | | texels, then the BGR555 palette |
+
+4 bit texels are low nibble first; 32 bit texels are R, G, B, A (alpha is often 0 everywhere and is then ignored). Hair and similar textures use palette colour 0 as a key, but the file has no flag for it.

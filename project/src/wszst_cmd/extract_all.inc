@@ -897,3 +897,4 @@
 #include "extract/tklt.inc"
 #include "extract/ncfam.inc"
 #include "extract/txtb.inc"
+#include "extract/vtix.inc"
