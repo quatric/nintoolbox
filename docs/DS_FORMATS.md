@@ -222,3 +222,7 @@ Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-cen
 ## RPCN (`dbgfont.NCLR`)
 
 The debug font palette of many Nintendo published titles is a normal NCLR (`TTLP` block) with the magic `RPCN`.
+
+## JNBL (`.bnbl`)
+
+Touch boxes of Nintendo's uiStudio (*New Super Mario Bros.*, *Nintendogs* and others): `"JNBL"`, `u16` 0, `u16` count, then per box `u16` x, `u16` y, `u8` width, `u8` height. The top 4 bits of x and y are flags (0 or 1 seen, meaning unknown). The sibling `JNCD` (`.bncd`) and `JNLL` (`.bnll`) layouts are not decoded.

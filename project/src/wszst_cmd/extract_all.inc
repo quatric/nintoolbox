@@ -906,3 +906,4 @@
 #include "extract/tnof.inc"
 #include "extract/gsm0.inc"
 #include "extract/saf0.inc"
+#include "extract/jnbl.inc"
