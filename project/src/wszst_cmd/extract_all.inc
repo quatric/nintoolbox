@@ -909,3 +909,4 @@
 #include "extract/jnbl.inc"
 #include "extract/lxet.inc"
 #include "extract/serq.inc"
+#include "extract/hsem.inc"

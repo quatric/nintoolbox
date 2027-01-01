@@ -576,6 +576,7 @@ fixed-point verified), not just a successful encode.
 | **`VTIX` texture** | `.tix` | DS | ✅ | ❌ |
 | **`SERQ` / `SDRW` text** | `.quo`, `.dic` | DS | ✅ | ❌ |
 | **`LXET` / `TXET` texture** | none | DS | ✅ | ❌ |
+| **`HSEM` / `MOEG` mesh** | none | DS | ✅ | ❌ |
 | **DS `BMP ` bitmap** | none | DS | ✅ | ❌ |
 | **`SAF0` archive (`LZP2`)** | `.saf` | DS | ✅ | ❌ |
 | **`0GSM` string table** | `.msg` | DS | ✅ | ❌ |

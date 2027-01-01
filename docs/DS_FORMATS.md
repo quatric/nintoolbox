@@ -227,6 +227,10 @@ Latin-1 text of the *Mi Experto en ...* series (30 titles).
 
 Full screens of the same engine (bytes `20 50 4D 42`, 120 titles): `" PMB"`, `u32` stream size, an LZ10 stream of 256 x 192 8 bit pixels, `u32` length, `TTLP` palette path.
 
+## HSEM and MOEG meshes
+
+Meshes of the `LXET` engine (81 titles). `HSEM`: `"HSEM"`, `u8` part count, then per part `u32` length and `3d/geometry/...` path, `u32` length and `3d/texture/...` path (length 0 for none) and material bytes whose fourth byte has 0x20 set when texture colour 0 is transparent. `MOEG`: `"MOEG"`, `u32` size, then a standard DS GX display list (texture coordinates in texels). Written as GLB. Positions are not rescaled; the skinned `HSMS` meshes of the later games are not decoded.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.

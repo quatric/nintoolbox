@@ -22,7 +22,7 @@ static bool lxet_path (char *out, size_t outsz, ccp base, const u8 *rel, size_t 
 	return true;
 }
 
-static enumError lxet_write_png (ccp arg, const u8 *texels, size_t texsz, uint fmt, uint w, uint h, bool col0, const u8 *pal, size_t palsz)
+static enumError lxet_write_png_to (ccp png, const u8 *texels, size_t texsz, uint fmt, uint w, uint h, bool col0, const u8 *pal, size_t palsz)
 {
 	static const u8 bpp[8] = { 0, 8, 2, 4, 8, 0, 8, 16 };
 	if (fmt > 7 || !bpp[fmt] || !w || !h || w > 1024 || h > 1024 || (u64)w * h * bpp[fmt] / 8 != texsz)
@@ -47,14 +47,7 @@ static enumError lxet_write_png (ccp arg, const u8 *texels, size_t texsz, uint f
 		if (!nc)
 			return ERR_NOTHING_TO_DO;
 	}
-	char png[PATH_MAX];
-	if (opt_dest)
-		SubstDest (png, sizeof (png), arg, opt_dest, 0, ".png", false);
-	else
-		snprintf (png, sizeof (png), "%s.png", arg);
-	if (verbose >= 0 || testmode)
-		fprintf (stdlog, "%sEXTRACT LXET texture:%s -> %s\n", testmode ? "WOULD " : "", arg, png);
-	if (testmode || (!opt_overwrite && !access (png, F_OK)))
+	if (!opt_overwrite && !access (png, F_OK))
 		return ERR_OK;
 	nitro_pltt_entry_t pe = { .n_colors = nc, .rgba = pal_rgba };
 	nitro_tex_entry_t te = { .width = w, .height = h, .format = fmt, .col0_trans = col0, .texels = texels, .texels_size = (uint)texsz };
@@ -65,6 +58,18 @@ static enumError lxet_write_png (ccp arg, const u8 *texels, size_t texsz, uint f
 	if (err || !rgba)
 		return err ? err : ERR_NOTHING_TO_DO;
 	return SaveDecodedRGBAToPNG (rgba, rw, rh, &le_func, png, 0, opt_overwrite); // takes ownership of rgba
+}
+
+static enumError lxet_write_png (ccp arg, const u8 *texels, size_t texsz, uint fmt, uint w, uint h, bool col0, const u8 *pal, size_t palsz)
+{
+	char png[PATH_MAX];
+	if (opt_dest)
+		SubstDest (png, sizeof (png), arg, opt_dest, 0, ".png", false);
+	else
+		snprintf (png, sizeof (png), "%s.png", arg);
+	if (verbose >= 0 || testmode)
+		fprintf (stdlog, "%sEXTRACT LXET texture:%s -> %s\n", testmode ? "WOULD " : "", arg, png);
+	return testmode ? ERR_OK : lxet_write_png_to (png, texels, texsz, fmt, w, h, col0, pal, palsz);
 }
 
 static enumError extract_lxet_file (ccp arg)

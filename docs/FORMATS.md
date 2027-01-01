@@ -351,6 +351,7 @@ This document contains detailed technical notes, reverse-engineering findings, a
 | **`VTIX` (.tix)** | DS / Texture | ✅ | ❌ | 4/8 bit paletted and 32 bit textures (Imagine: Fashion Model and others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`SERQ` (.quo) / `SDRW` (.dic)** | DS / Text | ✅ | ❌ | Quote and dictionary files of the Mi Experto series, written as TSV. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`LXET` / `TXET`** | DS / Texture | ✅ | ❌ | Textures of Artificial Mind & Movement's engine (Surf's Up, BFF TV and about 60 others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
+| **`HSEM` / `MOEG`** | DS / 3D Model | ✅ | ❌ | Meshes of the same engine (81 titles), written as textured GLB. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **DS `BMP ` bitmap** | DS / 2D Graphics | ✅ | ❌ | 256x192 screens of the same engine (120 titles), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`SAF0` / `LZP2` (.saf)** | DS / Archive | ✅ | ❌ | Cooking Mama and Gardening Mama series sprite archives. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`0GSM` (.msg)** | DS / Text | ✅ | ❌ | String tables (Princess Isabella and others), written as TSV. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
