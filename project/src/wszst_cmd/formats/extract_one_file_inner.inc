@@ -1371,6 +1371,12 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 	err = extract_gnal_file (arg);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
+	err = extract_level5_file (arg);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
+	err = extract_nimg_file (arg);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
 	err = extract_nbfraw_file (arg, basedir, depth);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;

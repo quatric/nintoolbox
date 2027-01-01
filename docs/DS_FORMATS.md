@@ -243,6 +243,14 @@ NITRO-System `SPL` archives (bytes `" APS"`): header `" APS"`, version, `u16` em
 
 `"GNAL"`, `u32` entries, per entry `u32` id, `u32` string count, then `u32` length and text per string. Written as TSV.
 
+## Level-5 wrapper and graphics
+
+Professor Layton games: `u32` method (1 RLE, 2 LZ10, 3 Huffman 4 bit, 4 Huffman 8 bit), then a Nintendo compressed stream. Background: `u32` colour count, BGR555 palette, `u32` tile count, 64 byte tiles, `u16` width and height in tiles, `u16` map (bits 10/11 flip). Animation: `u16` image count, `u16` depth (3 = 4 bit, 4 = 8 bit), per image `u16` width, height, part count, 0, and per part `u16` x, y, log2(w/8), log2(h/8) and linear pixels; then `u32` colour count and palette.
+
+## NIMG images
+
+`"NIMG"`, `u32` size, chunks `{tag, u32 size, data}`. `IHDR`: `u32` 0, width, height. `CPXL`: LZ10/LZ11 stream of BGR555 pixels, bit 15 = opaque. The rare indexed variant (`IPXL`) is not decoded.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
