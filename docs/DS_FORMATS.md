@@ -33,3 +33,16 @@ Blocks are `char[4] tag, u32 size` (the size includes these 8 bytes).
 | 12 | | texels, one storage width per row |
 
 Not seen: format 5, whose palette index data has no known place in this layout.
+
+## TXTB (`.textbin`)
+
+String tables in 33 titles, for example *99 Bullets* (`strings_EN.textbin`).
+
+```
+0x00 char[4] "TXTB"
+0x04 u32     size of the string blob
+0x08 u8[]    NUL terminated UTF-8 strings (may be padded with extra NULs)
+     char[4] "OFFT"
+     u32     size of the offset table
+     u32[]   blob offsets of strings 1, 2, ... (string 0 starts at offset 0)
+```
