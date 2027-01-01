@@ -271,6 +271,12 @@ Beyond the 32 x 32 text backgrounds: 4 byte map entries `{u16 tile, u16 attribut
 
 LEGO DS games. `"FUSE1.00"`, `u32` file count, `u32` 0, `u32` index offset, `u32`; index entries `{u32 name hash, u32 offset, u32 size | flags}`. Flag `0x40000000`: at the offset `u32` stored size | flags, then a RefPack stream without the usual `10 FB` header. Flag `0x80000000` entries are encrypted and skipped. Layout of the index and flags from Luigi Auriemma's `fuse_fib.bms` notes. Only some games use this RefPack form: a *Guinness World Records* archive extracts 9398 of 9611 entries, while *The Lord of the Rings* compresses its entries differently and only its 438 stored files come out.
 
+## HSMS meshes
+
+Later `LXET` engine games (47 titles). `"HSMS"`, `u32` vertex count, `u32` words per vertex (2 or 3), `u32` bones; vertices `{u32 texcoord, [u32 colour,] u32 DS VTX_10 position}`; `u32` 1, `u16` strip count, `u16` triangle count per strip, `u16` index count (triangles + 2 per strip), `u16` indices; then `u32` length, texture path, material and bone data. Written as a static GLB; vertex colours, bones and the layered skin colouring (magenta areas) are not applied, and a mesh with more than one group gets only its first.
+
+Newer `TXET` files add `{u32 length, second palette path}` before the final 4 bytes.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

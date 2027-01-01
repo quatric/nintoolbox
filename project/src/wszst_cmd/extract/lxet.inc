@@ -72,6 +72,13 @@ static enumError lxet_write_png (ccp arg, const u8 *texels, size_t texsz, uint f
 	return testmode ? ERR_OK : lxet_write_png_to (png, texels, texsz, fmt, w, h, col0, pal, palsz);
 }
 
+// {"TXET", u32 n, texel path, u32 m, palette path, [u32 k, second palette path,] u8[2], u8 format, u8 flags}
+static bool lxet_txet_size (size_t sz, const u8 *raw, u32 n, u32 m)
+{
+	const u64 base = (u64)n + m + 16;
+	return base == sz || (base + 4 <= sz && base + 4 + rd_le32 (raw + 12 + n + m) == sz);
+}
+
 static enumError extract_lxet_file (ccp arg)
 {
 	u8 head[4];
@@ -105,9 +112,9 @@ static enumError extract_lxet_file (ccp arg)
 		if (!n || (u64)n + 12 > sz)
 			goto done;
 		const u32 m = rd_le32 (raw + 8 + n);
-		if ((u64)n + m + 16 != sz || !lxet_path (tp, sizeof (tp), arg, raw + 8, n))
+		if (!lxet_txet_size (sz, raw, n, m) || !lxet_path (tp, sizeof (tp), arg, raw + 8, n))
 			goto done;
-		const u8 *tail = raw + 12 + n + m;
+		const u8 *tail = raw + sz - 4;
 		if (LoadFileAlloc (tp, 0, 0, &tex, &tsz, 0, 0, 0, false) || !tex || tsz < 16 || memcmp (tex, "LXET", 4))
 			goto done;
 		const u32 ts = rd_le32 (tex + 4);

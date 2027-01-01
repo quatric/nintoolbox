@@ -918,3 +918,4 @@
 #include "extract/xfxt.inc"
 #include "extract/ntbgx.inc"
 #include "extract/fib.inc"
+#include "extract/hsms.inc"
