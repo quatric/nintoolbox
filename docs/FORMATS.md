@@ -349,6 +349,7 @@ This document contains detailed technical notes, reverse-engineering findings, a
 | **`NTTX` (.5tx)** | DS / Texture | ✅ | ❌ | Moto eXtreme and other DS titles; written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`TXTB` (.textbin)** | DS / Text | ✅ | ❌ | DS/DSiWare string tables (99 Bullets and others), written as text. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`VTIX` (.tix)** | DS / Texture | ✅ | ❌ | 4/8 bit paletted and 32 bit textures (Imagine: Fashion Model and others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
+| **`LXET` / `TXET`** | DS / Texture | ✅ | ❌ | Textures of Artificial Mind & Movement's engine (Surf's Up, BFF TV and about 60 others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`SAF0` / `LZP2` (.saf)** | DS / Archive | ✅ | ❌ | Cooking Mama and Gardening Mama series sprite archives. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`0GSM` (.msg)** | DS / Text | ✅ | ❌ | String tables (Princess Isabella and others), written as TSV. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`TNOF` font** | DS / Font | ✅ | ❌ | 1 and 4 bit bitmap fonts (Surf's Up and others), drawn to a PNG character grid. Layout in [DS_FORMATS.md](DS_FORMATS.md) |

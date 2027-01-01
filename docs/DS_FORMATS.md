@@ -205,6 +205,16 @@ The stream is a series of little endian `u16` control words used from bit 15 dow
 
 `FF FF` ends the stream.
 
+## LXET / TXET / TTLP textures
+
+Artificial Mind & Movement's engine (*Surf's Up*, *BFF TV* and others, 66 titles with `TXET`). Files have no extension and paths are relative to the data folder.
+
+`LXET`: `"LXET"`, `u32` size, texels, then `u8` DS texture format, `u8[3]` 0, `u16` width, `u16` height. The older games append `u32` length and the palette path.
+
+`TXET` (later games): `"TXET"`, `u32` length, texel path, `u32` length, palette path, `u8[2]` 0, `u8` format, `u8` flags (0x20: colour 0 transparent).
+
+`TTLP`: `"TTLP"`, `u32` size, BGR555 colours.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
@@ -214,7 +224,7 @@ Title counts are from a scan of every DS and DSi cartridge and download title ex
 | `NUOS` | `.sent` | 126 | sound entry lists |
 | `D3OG`, `GMSP` and siblings | none | about 80 | one engine's model, animation and data files |
 | `NBSQ` | `.nbsq` | 67 | record layout unknown |
-| `TXET` / `LXET` / `TTLP`, `HSMS`, `TCAM` | none | 47 to 66 | custom meshes, materials and textures; the texture size is not in the texture files |
+| `HSMS`, `TCAM` | none | 47, 53 | meshes and materials of the `TXET` engine |
 | `JNCD`, `JNLL` | `.bncd`, `.bnll` | 50, 37 | uiStudio layouts |
 | `FMV!`, `KTUN`, `DSS0` | `.fmv`, `.urf`, `.dss` | 38, 37, 3 | video and audio, codecs unknown |
 | `SERQ`, `SDRW` | `.quo`, `.dic` | 30 | text in fixed records (one series) |

@@ -574,6 +574,7 @@ fixed-point verified), not just a successful encode.
 | **`NTTX` DS texture** | `.5tx` | DS | ✅ | ❌ |
 | **`TXTB` string table** | `.textbin` | DS | ✅ | ❌ |
 | **`VTIX` texture** | `.tix` | DS | ✅ | ❌ |
+| **`LXET` / `TXET` texture** | none | DS | ✅ | ❌ |
 | **`SAF0` archive (`LZP2`)** | `.saf` | DS | ✅ | ❌ |
 | **`0GSM` string table** | `.msg` | DS | ✅ | ❌ |
 | **`TNOF` font** | `.font` | DS | ✅ | ❌ |
