@@ -177,6 +177,34 @@ String tables in about 100 titles, for example *Princess Isabella: A Witch's Cur
 
 `"0GSM"`, `u32` row count, two `u32` of unknown meaning, `u32` cell count for each row, one `u32` file offset per cell (all rows in order), then NUL terminated strings.
 
+## SAF0 (`.saf`) and LZP2
+
+Archives of Nitro 2D graphics in the *Cooking Mama* / *Gardening Mama* series.
+
+`"SAF0"`, `u32` version 4, `u32` size, `u32` file count, then 32 bytes per file: `u32` name hash, `u32` data offset, `u32` stored size, `u32` unpacked size, `u32` name offset (from the end of the entry table), 12 bytes of junk. Then the NUL terminated names and the data.
+
+Data that starts with `LZP2` is compressed (worked out from the decompressor in the *Gardening Mama* ARM9 binary):
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0 | char[4] | "LZP2" |
+| 4 | u8 | flags: 1 adds 16 header bytes, 2 adds 4 |
+| 5 | u8 | distance table entries n |
+| 6 | u16 | unknown (1) |
+| 8 | u32 | packed size |
+| 12 | u32 | unpacked size |
+| 16 | u16[n] | distance table |
+
+The stream is a series of little endian `u16` control words used from bit 15 down; a 0 bit copies one literal byte. A 1 bit is a match starting with byte `b`:
+
+| b | distance | length |
+| --- | --- | --- |
+| 0x00-0x7F | table[b & 31] | (b >> 5) + 2 |
+| 0x80-0xEF, next byte c | ((b & 15) << 8 \| c) + 1 | ((b >> 4) & 7) + 3 |
+| 0xF0-0xFF, next byte c | table[c & 31] | (c >> 5 \| (b & 15) << 3) + 10 |
+
+`FF FF` ends the stream.
+
 ## Still open
 
 Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-census/ds-dsi-audit.md), and not yet decoded:
