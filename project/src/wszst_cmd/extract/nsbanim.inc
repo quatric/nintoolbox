@@ -1,3 +1,4 @@
+// Also "BTP0" (block "PAT0", texture/palette swap keys) and "BVA0" (block "VIS0", one visibility bit per node and frame).
 // "BTA0" (".nsbta", texture SRT animation, block "SRT0") and "BMA0" (".nsbma", material color animation, block "MAT0") files of the NITRO-System (NNSG3d) of about 430 / 300 DS games, little-endian; files that start with a
 // Nintendo LZ10 header are unpacked first. {char magic[4], u16 0xfeff, u16 version, u32 size, u16 0x10, u16 1, u32 block offset}; the block is {char tag[4], u32 size, info block of animations}. An info block is
 // {u8 0, u8 count, u16 size, u16 8, u16 sub size, u32 0x17f, count * u32, u16 datum size, u16 data size, count * datum, count * char name[16]}. Each animation datum is a u32 offset (from the block) of {char "M\0AT", u16 frames,
@@ -38,7 +39,7 @@ static enumError extract_nsbanim_file (ccp arg, ccp basedir, uint depth)
 	if (sz > 4 && raw[0] == 0x10)
 	{
 		size_t used, n;
-		if (packlz_lz10 (raw, sz, &used, &lz, &n) && n > 0x20 && (!memcmp (lz, "BTA0", 4) || !memcmp (lz, "BMA0", 4)))
+		if (packlz_lz10 (raw, sz, &used, &lz, &n) && n > 0x20 && (!memcmp (lz, "BTA0", 4) || !memcmp (lz, "BMA0", 4) || !memcmp (lz, "BTP0", 4) || !memcmp (lz, "BVA0", 4)))
 		{
 			FREE (raw);
 			raw = lz;
@@ -47,14 +48,16 @@ static enumError extract_nsbanim_file (ccp arg, ccp basedir, uint depth)
 		}
 	}
 	const bool ta = sz > 0x20 && !memcmp (raw, "BTA0", 4);
-	if (!ta && !(sz > 0x20 && !memcmp (raw, "BMA0", 4)))
+	const bool tp = sz > 0x20 && !memcmp (raw, "BTP0", 4), va = sz > 0x20 && !memcmp (raw, "BVA0", 4);
+	if (!ta && !tp && !va && !(sz > 0x20 && !memcmp (raw, "BMA0", 4)))
 		goto done;
+	ccp kind = ta ? "NSBTA" : tp ? "NSBTP" : va ? "NSBVA" : "NSBMA";
 	const size_t blk = rd_le32 (raw + 0x10);
 	uint na;
 	size_t ad, an;
-	if (blk + 8 > sz || memcmp (raw + blk, ta ? "SRT0" : "MAT0", 4) || !nsbanim_info (raw, sz, blk + 8, 4, &na, &ad, &an))
+	if (blk + 8 > sz || memcmp (raw + blk, ta ? "SRT0" : tp ? "PAT0" : va ? "VIS0" : "MAT0", 4) || !nsbanim_info (raw, sz, blk + 8, 4, &na, &ad, &an))
 		goto done;
-	sumo_printf (&b, "{\n\t\"format\": \"%s\",\n\t\"animations\": [", ta ? "NSBTA (BTA0/SRT0)" : "NSBMA (BMA0/MAT0)");
+	sumo_printf (&b, "{\n\t\"format\": \"%s\",\n\t\"animations\": [", ta ? "NSBTA (BTA0/SRT0)" : tp ? "NSBTP (BTP0/PAT0)" : va ? "NSBVA (BVA0/VIS0)" : "NSBMA (BMA0/MAT0)");
 	static const char *const tn[5] = { "scaleS", "scaleT", "rotation", "transS", "transT" };
 	static const char *const mn[5] = { "diffuse", "ambient", "specular", "emission", "alpha" };
 	for (uint i = 0; i < na; i++)
@@ -62,6 +65,69 @@ static enumError extract_nsbanim_file (ccp arg, ccp basedir, uint depth)
 		const size_t a = blk + rd_le32 (raw + ad + 4 * i);
 		uint nm;
 		size_t md, mnm;
+		if (tp || va)
+		{
+			if (a + 12 > sz)
+				goto fail;
+			sumo_printf (&b, "%s\n\t\t{\"name\": ", i ? "," : "");
+			nsbanim_name (&b, raw + an + 16 * i);
+			const uint frames = rd_le16 (raw + a + 4);
+			sumo_printf (&b, ", \"frames\": %u, ", frames);
+			if (va)
+			{
+				const uint nodes = rd_le16 (raw + a + 6);
+				if (a + 12 + ((size_t)frames * nodes + 31) / 32 * 4 > sz)
+					goto fail;
+				sumo_printf (&b, "\"nodes\": %u, \"visibility\": [", nodes);
+				for (uint n = 0; n < nodes; n++)
+				{
+					sumo_printf (&b, "%s\"", n ? ", " : "");
+					for (uint f = 0; f < frames; f++)
+					{
+						const size_t bit = (size_t)f * nodes + n;
+						sumo_printf (&b, "%c", rd_le32 (raw + a + 12 + bit / 32 * 4) >> (bit & 31) & 1 ? '1' : '0');
+					}
+					sumo_printf (&b, "\"");
+				}
+				sumo_printf (&b, "]}");
+				continue;
+			}
+			// texture pattern: per material a list of {u16 frame, u8 texture, u8 palette} keys
+			const uint nt = raw[a + 6], np = raw[a + 7];
+			const size_t tn0 = a + rd_le16 (raw + a + 8), pn0 = a + rd_le16 (raw + a + 10);
+			if (!nsbanim_info (raw, sz, a + 12, 8, &nm, &md, &mnm) || tn0 + 16 * (size_t)nt > sz || pn0 + 16 * (size_t)np > sz)
+				goto fail;
+			sumo_printf (&b, "\"materials\": [");
+			for (uint m = 0; m < nm; m++)
+			{
+				const u8 *e = raw + md + 8 * m;
+				const uint nk = rd_le16 (e);
+				const size_t k0 = a + rd_le16 (e + 6);
+				if (k0 + 4 * (size_t)nk > sz)
+					goto fail;
+				sumo_printf (&b, "%s{\"material\": ", m ? ", " : "");
+				nsbanim_name (&b, raw + mnm + 16 * m);
+				sumo_printf (&b, ", \"keys\": [");
+				for (uint k = 0; k < nk; k++)
+				{
+					const u8 *q = raw + k0 + 4 * (size_t)k;
+					sumo_printf (&b, "%s{\"frame\": %u, \"texture\": ", k ? ", " : "", rd_le16 (q));
+					if (q[2] < nt)
+						nsbanim_name (&b, raw + tn0 + 16 * q[2]);
+					else
+						sumo_printf (&b, "%u", q[2]);
+					sumo_printf (&b, ", \"palette\": ");
+					if (q[3] < np)
+						nsbanim_name (&b, raw + pn0 + 16 * q[3]);
+					else
+						sumo_printf (&b, "%u", q[3]);
+					sumo_printf (&b, "}");
+				}
+				sumo_printf (&b, "]}");
+			}
+			sumo_printf (&b, "]}");
+			continue;
+		}
 		if (a + 12 > sz || !nsbanim_info (raw, sz, a + 8, ta ? 40 : 20, &nm, &md, &mnm))
 			goto fail;
 		const uint nf = rd_le16 (raw + a + 4);
@@ -132,7 +198,7 @@ static enumError extract_nsbanim_file (ccp arg, ccp basedir, uint depth)
 			*dot = 0;
 		strncat (name, ".json", sizeof (name) - strlen (name) - 1);
 		if (verbose >= 0 || testmode)
-			fprintf (stdlog, "%s%sEXTRACT %s:%s (%u animations) -> %s/%s\n", verbose > 0 ? "\n" : "", testmode ? "WOULD " : "", ta ? "NSBTA" : "NSBMA", arg, na, dest, name);
+			fprintf (stdlog, "%s%sEXTRACT %s:%s (%u animations) -> %s/%s\n", verbose > 0 ? "\n" : "", testmode ? "WOULD " : "", kind, arg, na, dest, name);
 		err = shade_write (arg, dest, basedir, name, (u8 *)b.p, (uint)b.n);
 	}
 fail:

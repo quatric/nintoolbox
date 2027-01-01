@@ -178,6 +178,7 @@ static ccp opt_parent = 0;
 #include "lib-passthru.h"
 #include "lib-brres-model.h"
 #include "lib-nsbmd.h"
+#include "lib-nsbanim.h"
 #include "lib-j3d.h"
 #include "lib-kensaku.h"
 #include "lib-wimg.h"

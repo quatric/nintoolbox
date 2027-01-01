@@ -231,6 +231,10 @@ Full screens of the same engine (bytes `20 50 4D 42`, 120 titles): `" PMB"`, `u3
 
 Meshes of the `LXET` engine (81 titles). `HSEM`: `"HSEM"`, `u8` part count, then per part `u32` length and `3d/geometry/...` path, `u32` length and `3d/texture/...` path (length 0 for none) and material bytes whose fourth byte has 0x20 set when texture colour 0 is transparent. `MOEG`: `"MOEG"`, `u32` size, then a standard DS GX display list (texture coordinates in texels). Written as GLB. Positions are not rescaled; the skinned `HSMS` meshes of the later games are not decoded.
 
+## NNSG3d animations without a model
+
+`BTP0` (`PAT0`) and `BVA0` (`VIS0`) files are written as JSON: texture/palette swap keys `{u16 frame, u8 texture, u8 palette}` per material, and one visibility bit per frame and node (bit `frame * nodes + node`). A `BCA0` joint animation is written as GLB with an unparented placeholder skeleton carrying its tracks.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
