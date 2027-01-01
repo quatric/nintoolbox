@@ -574,6 +574,7 @@ fixed-point verified), not just a successful encode.
 | **`NTTX` DS texture** | `.5tx` | DS | ✅ | ❌ |
 | **`TXTB` string table** | `.textbin` | DS | ✅ | ❌ |
 | **`VTIX` texture** | `.tix` | DS | ✅ | ❌ |
+| **`SKYF` font** | `.sft` | DS | ✅ | ❌ |
 | **`NTPL` palette** | `.5pl` | DS | ✅ | ❌ |
 | **`WSND` sound** | `.wsnd` | DS | ✅ | ❌ |
 | **`NSC` tile maps** | `.nsc` | * w * | ✅ | ❌ |

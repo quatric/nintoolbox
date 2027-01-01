@@ -899,3 +899,4 @@
 #include "extract/txtb.inc"
 #include "extract/vtix.inc"
 #include "extract/wsnd.inc"
+#include "extract/skyf.inc"

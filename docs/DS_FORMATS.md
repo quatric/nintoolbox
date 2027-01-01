@@ -99,3 +99,18 @@ Sound effects in 18 titles, for example *Monster Buster Club*.
 | 0x08 | u32 | channels |
 | 0x0C | u32 | data size |
 | 0x10 | s8[] | signed 8 bit PCM |
+
+## SKYF (`.sft`)
+
+Bitmap fonts in 39 titles, for example *Wiffle Ball*.
+
+```
+0x00 char[4] "SKYF"
+0x04 u32     glyph count n
+0x08 u32[n]  glyph offsets
+     u32     unknown
+     u16     palette size, u16 unknown
+     u16[]   BGR555 palette (colour 0 transparent)
+```
+
+Glyph: 40 byte header, then 8 bit pixels. Header: `u32` character, `u32` advance, `s32` -1, `u32` unknown, `u16` storage width and height, `u16[2]` unknown, `u32` pixel size, `u32` 0, `u16` width, `u16` height, `u16[2]` unknown.
