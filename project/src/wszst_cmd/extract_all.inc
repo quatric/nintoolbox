@@ -915,3 +915,4 @@
 #include "extract/gnal.inc"
 #include "extract/level5.inc"
 #include "extract/rawpal.inc"
+#include "extract/xfxt.inc"

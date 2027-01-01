@@ -259,6 +259,10 @@ Professor Layton games: `u32` method (1 RLE, 2 LZ10, 3 Huffman 4 bit, 4 Huffman 
 
 `.nbfc`, `.char`, `.til`, `.chr`, `.cg` tiles are rendered with a same named palette (`.nbfp`, `.pal`, `.plt`, `.pltt`, `.ntfp`, `.col`) and optional `.nbfs`/`.scr` map. `"AGBC"` tiles (`.chr`): `"AGBC"`, `u32` 8 bit flag, `u32` width and height in tiles, tiles.
 
+## XFXT fonts
+
+`"XFXT"`, `u16` height, `u16` format, `u32` length, palette path, `u16` glyph count, glyphs `{u16 code, u32 offset (-1 = none), u16 width}`, one spare word, pixels. Linear 8 bit indexed glyphs (format 0: A3I5), or 8x8 tiled glyphs when the width field's high byte is set (width in the low byte, offset in tiles, format 0 = 4 bit, 1 = 8 bit). The second layout with glyph count 0xffff is not decoded.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
