@@ -917,3 +917,4 @@
 #include "extract/rawpal.inc"
 #include "extract/xfxt.inc"
 #include "extract/ntbgx.inc"
+#include "extract/fib.inc"

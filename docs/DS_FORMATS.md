@@ -267,6 +267,10 @@ Professor Layton games: `u32` method (1 RLE, 2 LZ10, 3 Huffman 4 bit, 4 Huffman 
 
 Beyond the 32 x 32 text backgrounds: 4 byte map entries `{u16 tile, u16 attributes}`, maps wider than 32 tiles, and `OBJD` sprite blocks: `u8` flags (bit 0 = 8 bit), `u8` size (low nibble, GX OBJ shapes with squares first), `u32` at 20 = tile bytes, tiles at 28; `DFPL` `{u32 tiles, u8 palette bank[]}`. Some non-square sprite sizes still render with stray lines.
 
+## FUSE archives (`.fib`)
+
+LEGO DS games. `"FUSE1.00"`, `u32` file count, `u32` 0, `u32` index offset, `u32`; index entries `{u32 name hash, u32 offset, u32 size | flags}`. Flag `0x40000000`: at the offset `u32` stored size | flags, then a RefPack stream without the usual `10 FB` header. Flag `0x80000000` entries are encrypted and skipped. Layout of the index and flags from Luigi Auriemma's `fuse_fib.bms` notes.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
