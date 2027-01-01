@@ -235,6 +235,14 @@ Meshes of the `LXET` engine (81 titles). `HSEM`: `"HSEM"`, `u8` part count, then
 
 `BTP0` (`PAT0`) and `BVA0` (`VIS0`) files are written as JSON: texture/palette swap keys `{u16 frame, u8 texture, u8 palette}` per material, and one visibility bit per frame and node (bit `frame * nodes + node`). A `BCA0` joint animation is written as GLB with an unparented placeholder skeleton carrying its tracks.
 
+## SPA particle textures
+
+NITRO-System `SPL` archives (bytes `" APS"`): header `" APS"`, version, `u16` emitters, `u16` textures, `u32`, `u32` emitter bytes, `u32` texture bytes, `u32` texture offset. Texture: `" TPS"`, `u32` param (bits 0-3 format, 4-7 and 8-11 log2(size/8), 16 colour 0 transparent), `u32` texel bytes, `u32` palette offset, `u32` palette bytes, 2 x `u32`, `u32` record size; texels at +32. Emitter parameters are not converted.
+
+## GNAL localisation tables
+
+`"GNAL"`, `u32` entries, per entry `u32` id, `u32` string count, then `u32` length and text per string. Written as TSV.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.

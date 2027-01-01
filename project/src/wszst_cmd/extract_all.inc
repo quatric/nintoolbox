@@ -911,3 +911,5 @@
 #include "extract/serq.inc"
 #include "extract/hsem.inc"
 #include "extract/nsbca.inc"
+#include "extract/spa.inc"
+#include "extract/gnal.inc"
