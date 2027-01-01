@@ -363,6 +363,58 @@ static bool ncfam_convert (const u8 *raw, size_t sz, u8 **outp, uint *totp, cons
 	return true;
 }
 
+// "*OZD" background files (".bgc" of the My Make-Up series): {"*OZD", u32 size}, then chunks {char tag[4], u32 size, payload}. The payloads of "*BGC", "*BGP" and "*BGS" are exactly the "CHAR", "PALT" and "SCRN" blocks of NCCG / NCCL / NCSC, so they are written as "<name>.ncgr", ".nclr" and ".nscr".
+static enumError extract_ozd_bg (ccp arg, ccp basedir, uint depth, const u8 *raw, size_t sz)
+{
+	nintendo_sarc_entry_t *entries = CALLOC (3, sizeof (*entries));
+	if (!entries)
+		return ERR_OUT_OF_MEMORY;
+	ccp p = strrchr (arg, '/');
+	char stem[PATH_MAX];
+	snprintf (stem, sizeof (stem), "%s", p ? p + 1 : arg);
+	char *e = strrchr (stem, '.');
+	if (e)
+		*e = 0;
+	uint n = 0, seen = 0;
+	for (size_t o = 8; o + 8 <= sz;)
+	{
+		const u32 len = rd_le32 (raw + o + 4);
+		if (raw[o] != '*' || len > sz - o - 8)
+			break;
+		const int k = !memcmp (raw + o, "*BGP", 4) ? 0 : !memcmp (raw + o, "*BGC", 4) ? 1 : !memcmp (raw + o, "*BGS", 4) ? 2 : -1;
+		if (k >= 0 && !(seen & 1 << k) && len >= 0x14)
+		{
+			static const char magic[3][5] = { "NCCL", "NCCG", "NCSC" };
+			const size_t tot = 16 + (size_t)len;
+			u8 *tmp = CALLOC (1, tot), *out = 0;
+			if (tmp)
+			{
+				memcpy (tmp, magic[k], 4);
+				wr_le16 (tmp + 4, 0xfeff);
+				memcpy (tmp + 16, raw + o + 8, len);
+				if (k == 1) // a u32 sits between the size and the tiles here, unlike NCCG
+					memmove (tmp + 32, tmp + 36, len - 20);
+				uint out_sz = 0;
+				ccp ext = 0;
+				if (ncfam_convert (tmp, tot, &out, &out_sz, &ext))
+				{
+					char name[PATH_MAX];
+					snprintf (name, sizeof (name), "%.*s%s", PATH_MAX - 8, stem, ext);
+					if (OwnedEntryAdd (entries, n, name, out, out_sz))
+						n++, seen |= 1 << k;
+				}
+				FREE (out);
+				FREE (tmp);
+			}
+		}
+		o += 8 + (size_t)len;
+	}
+	if (n)
+		return write_owned_entries (arg, basedir, depth, "OZD", entries, n);
+	ResetOwnedEntries (entries, 3);
+	return ERR_NOTHING_TO_DO;
+}
+
 static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 {
 	u8 *raw = 0, *out = 0;
@@ -373,7 +425,7 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 		u8 magic[4];
 		FILE *f = fopen (arg, "rb");
 		const bool hit = f && fread (magic, 1, 4, f) == 4
-			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4) || !memcmp (magic, "NTTX", 4) || !memcmp (magic, "NTPL", 4) || !memcmp (magic, "RPCN", 4));
+			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4) || !memcmp (magic, "NTTX", 4) || !memcmp (magic, "NTPL", 4) || !memcmp (magic, "RPCN", 4) || !memcmp (magic, "*OZD", 4));
 		if (f)
 			fclose (f);
 		if (!hit)
@@ -392,6 +444,11 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 	{
 		render_ncob_cells (arg, raw, sz);
 		err = extract_ncob_chars (arg, basedir, depth, raw, sz);
+		goto done;
+	}
+	if (!memcmp (raw, "*OZD", 4))
+	{
+		err = extract_ozd_bg (arg, basedir, depth, raw, sz);
 		goto done;
 	}
 	// "RPCN" (the debug font palette of many Nintendo published games) is an NCLR under another magic

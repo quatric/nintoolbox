@@ -226,3 +226,7 @@ The debug font palette of many Nintendo published titles is a normal NCLR (`TTLP
 ## JNBL (`.bnbl`)
 
 Touch boxes of Nintendo's uiStudio (*New Super Mario Bros.*, *Nintendogs* and others): `"JNBL"`, `u16` 0, `u16` count, then per box `u16` x, `u16` y, `u8` width, `u8` height. The top 4 bits of x and y are flags (0 or 1 seen, meaning unknown). The sibling `JNCD` (`.bncd`) and `JNLL` (`.bnll`) layouts are not decoded.
+
+## *OZD (`.bgc`)
+
+Backgrounds of the *My Make-Up* series: `"*OZD"`, `u32` size, then chunks `char tag[4]`, `u32` size, payload. `*BGC`, `*BGP` and `*BGS` payloads follow the NITRO-CHARACTER `CHAR`, `PALT` and `SCRN` blocks (`CHAR` has one extra `u32` before the tiles); written as NCGR, NCLR and NSCR. Other chunk types (palettes `.opl`, menus, sound) are not decoded.
