@@ -259,6 +259,12 @@ Professor Layton games: `u32` method (1 RLE, 2 LZ10, 3 Huffman 4 bit, 4 Huffman 
 
 `.nbfc`, `.char`, `.til`, `.chr`, `.cg` tiles are rendered with a same named palette (`.nbfp`, `.pal`, `.plt`, `.pltt`, `.ntfp`, `.col`) and optional `.nbfs`/`.scr` map. `"AGBC"` tiles (`.chr`): `"AGBC"`, `u32` 8 bit flag, `u32` width and height in tiles, tiles.
 
+## Coverage
+
+Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
+
+Largest known gaps: the `D3OG`/`D3VL`/`GMSP`/`D3XF`/`HSMS` engine data, `NUOS`, `XFXT` fonts, `NBSQ`, `NTBG` (`.5bg`), `FUSE` (`.fib`) archives, and the audio and video codecs.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
