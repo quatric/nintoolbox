@@ -83,3 +83,19 @@ Textures in 24 titles, for example *Imagine: Fashion Model* and *Ener-G: Horse R
 | 0x28 | | texels, then the BGR555 palette |
 
 4 bit texels are low nibble first; 32 bit texels are R, G, B, A (alpha is often 0 everywhere and is then ignored). Hair and similar textures use palette colour 0 as a key, but the file has no flag for it.
+
+## NTPL (`.5pl`)
+
+Palettes in 39 titles, for example *Mario vs. Donkey Kong: Minis March Again!*. NTTX header with magic `NTPL` and one `PALT` block: `u32 count` followed by `count` BGR555 colours. Written as NCLR.
+
+## WSND (`.wsnd`)
+
+Sound effects in 18 titles, for example *Monster Buster Club*.
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0x00 | char[4] | "WSND" |
+| 0x04 | u32 | sample rate |
+| 0x08 | u32 | channels |
+| 0x0C | u32 | data size |
+| 0x10 | s8[] | signed 8 bit PCM |

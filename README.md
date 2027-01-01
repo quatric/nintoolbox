@@ -574,6 +574,8 @@ fixed-point verified), not just a successful encode.
 | **`NTTX` DS texture** | `.5tx` | DS | ✅ | ❌ |
 | **`TXTB` string table** | `.textbin` | DS | ✅ | ❌ |
 | **`VTIX` texture** | `.tix` | DS | ✅ | ❌ |
+| **`NTPL` palette** | `.5pl` | DS | ✅ | ❌ |
+| **`WSND` sound** | `.wsnd` | DS | ✅ | ❌ |
 | **`NSC` tile maps** | `.nsc` | * w * | ✅ | ❌ |
 | **`RCMN` / `RAMN` (NITRO MultiCell)** | `.nmcr`, `.nmar` | DS | ✅ | ❌ |
 | **`TKLT` tile sets** | `.atk`, `.apl` | *Fight for Survival* | ✅ | ◐ |

@@ -251,6 +251,32 @@ static enumError extract_nttx (ccp arg, const u8 *raw, size_t sz)
 }
 
 // NCCL / NCCG / NCSC file -> standard NCLR / NCGR / NSCR bytes (CALLOC'ed, *ext = ".nclr" ...); false when it is not such a file
+// "NTPL" palettes (".5pl", 39 titles, for example Mario vs. Donkey Kong: Minis March Again!): the NTTX container with one "PALT" {u32 count, count BGR555 colors}. Rewritten as an NCCL palette so that ncfam_convert() turns it into an NCLR. Returns false when it is not one.
+static bool ntpl_to_nccl (u8 **raw, size_t *sz)
+{
+	const u8 *d = *raw;
+	if (*sz < 0x20 || memcmp (d, "NTPL", 4) || memcmp (d + 16, "PALT", 4))
+		return false;
+	const u32 n = rd_le32 (d + 24);
+	if (!n || (n > 256 && n % 256) || n > 0x1000 || *sz < 28 + (size_t)n * 2 || rd_le32 (d + 20) != n * 2 + 12)
+		return false;
+	const size_t tot = 32 + (size_t)n * 2;
+	u8 *out = CALLOC (1, tot);
+	if (!out)
+		return false;
+	memcpy (out, d, 16);
+	memcpy (out, "NCCL", 4);
+	memcpy (out + 16, "PALT", 4);
+	wr_le32 (out + 20, n * 2 + 0x10);
+	wr_le32 (out + 24, n > 256 ? 256 : n);
+	wr_le32 (out + 28, n > 256 ? n / 256 : 1);
+	memcpy (out + 32, d + 28, (size_t)n * 2);
+	FREE (*raw);
+	*raw = out;
+	*sz = tot;
+	return true;
+}
+
 static bool ncfam_convert (const u8 *raw, size_t sz, u8 **outp, uint *totp, const char **extp)
 {
 	if (sz < 0x30 || sz > 0x4000000 || rd_le16 (raw + 4) != 0xfeff || !memcmp (raw + 16, "CMNT", 4))
@@ -347,7 +373,7 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 		u8 magic[4];
 		FILE *f = fopen (arg, "rb");
 		const bool hit = f && fread (magic, 1, 4, f) == 4
-			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4) || !memcmp (magic, "NTTX", 4));
+			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4) || !memcmp (magic, "NTTX", 4) || !memcmp (magic, "NTPL", 4));
 		if (f)
 			fclose (f);
 		if (!hit)
@@ -368,6 +394,8 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 		err = extract_ncob_chars (arg, basedir, depth, raw, sz);
 		goto done;
 	}
+	if (!memcmp (raw, "NTPL", 4) && !ntpl_to_nccl (&raw, &sz))
+		goto done;
 	const char *ext = 0;
 	uint tot = 0;
 	if (!ncfam_convert (raw, sz, &out, &tot, &ext))
