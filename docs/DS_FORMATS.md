@@ -46,3 +46,22 @@ String tables in 33 titles, for example *99 Bullets* (`strings_EN.textbin`).
      u32     size of the offset table
      u32[]   blob offsets of strings 1, 2, ... (string 0 starts at offset 0)
 ```
+
+## NCOB cells (`.nce`)
+
+NITRO-CHARACTER cell files, in 61 titles (for example *10 Second Run*). Same header and block layout as NTTX, magic `NCOB`. Blocks: `CELL CNUM CHAR GRP  ANIM ACTL MODE LABL CMNT CCMT ECMT FCMT CLBL EXTR LINK`.
+
+`CELL`: `u32 cells`, then for each cell `u32 objects` followed by 20 bytes per object:
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0 | s16, s16 | x, y of the top left corner |
+| 4 | u8[4] | 0, 0, horizontal flip, vertical flip |
+| 8 | u32 | 0 |
+| 12 | u8 | OBJ shape (0 square, 1 wide, 2 tall) |
+| 13 | u8 | OBJ size (0..3, as in OAM) |
+| 14 | u8 | 0 |
+| 15 | u8 | palette bank |
+| 16 | u32 | first tile, 32 byte units |
+
+`CHAR`: `u32 1, u32 size`, 4 bit tiles, 1D mapping. The palette is the sibling `.ncl`; `LINK` names the source `.ncg`. `wszst xx` draws all cells into `<name>.nce.png`, eight per row. The horizontal/vertical flip order is inferred from OAM order. `ANIM` is not decoded.

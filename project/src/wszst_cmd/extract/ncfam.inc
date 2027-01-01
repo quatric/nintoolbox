@@ -1,5 +1,123 @@
 // "NCCL" / "NCCG" / "NCSC" / "NCOB" files (".ncl" / ".ncg" / ".nsc" of about 100 DS games, for example 10 Second Run, Prinzessin Lillifee, A Ressha de Ikou DS): the intermediate NITRO-CHARACTER source files from which NCLR/NCGR/NSCR are built. Little endian: {char magic[4], u16 0xfffe, u16 version, u32 size, u16 0x10, u16 nblocks}, then blocks {char tag[4], u32 size incl. 8 byte header, ...}. "PALT" {u32 a, u32 b, a*b u16 BGR555 colors}, "CHAR" {u32 tiles wide, u32 tiles high, tile data (4 or 8 bit, from the size), ATTR block}, "SCRN" {u32 tiles wide, u32 tiles high, u32, u32, u16 map entries}. Written as the standard "<name>.nclr" / ".ncgr" / ".nscr" (without their ancillary blocks), which the rest of the tool already converts.
-// "NCOB" cell files (".nce"): same block layout; only the embedded "CHAR" block {u32 1, u32 size, 4 bit tiles} is exported, as "<name>.ncgr" 16 tiles wide (padded with empty tiles). The CELL/ANIM blocks are not decoded.
+// "NCOB" cell files (".nce"): same block layout; only the embedded "CHAR" block {u32 1, u32 size, 4 bit tiles} is exported, as "<name>.ncgr" 16 tiles wide (padded with empty tiles). The CELL block is drawn by render_ncob_cells(); the ANIM blocks are not decoded.
+// The CELL block of an NCOB file is {u32 cells, then per cell u32 objects and 20 bytes per object: s16 x, s16 y, u8[4] {0, 0, hflip, vflip}, u32 0, u8 shape, u8 size, u8 0, u8 palette, u32 tile}. The cells are drawn with the embedded 4 bit tiles (1D mapping) and the palette of the sibling "<name>.ncl" into "<name>.nce.png", eight cells per row.
+static void render_ncob_cells (ccp arg, const u8 *raw, size_t sz)
+{
+	const u8 *cell = 0, *chr = 0;
+	u32 cell_sz = 0, chr_sz = 0;
+	for (size_t o = 16; o + 8 <= sz;)
+	{
+		const u32 s = rd_le32 (raw + o + 4);
+		if (s < 8 || s > sz - o)
+			break;
+		if (!memcmp (raw + o, "CELL", 4))
+			cell = raw + o + 8, cell_sz = s - 8;
+		else if (!memcmp (raw + o, "CHAR", 4) && s >= 16)
+			chr = raw + o + 16, chr_sz = s - 16;
+		o += s;
+	}
+	const u32 ncell = cell && chr && cell_sz >= 4 ? rd_le32 (cell) : 0;
+	if (!ncell || ncell > 1024)
+		return;
+
+	static const u8 dim[3][4][2] = { { { 8, 8 }, { 16, 16 }, { 32, 32 }, { 64, 64 } }, { { 16, 8 }, { 32, 8 }, { 32, 16 }, { 64, 32 } }, { { 8, 16 }, { 8, 32 }, { 16, 32 }, { 32, 64 } } };
+	int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	bool have = false;
+	u32 p = 4;
+	for (u32 c = 0; c < ncell; c++)
+	{
+		if (p + 4 > cell_sz)
+			return;
+		const u32 no = rd_le32 (cell + p);
+		p += 4;
+		if (no > (cell_sz - p) / 20)
+			return;
+		for (u32 i = 0; i < no; i++, p += 20)
+		{
+			const u8 *ob = cell + p;
+			if (ob[12] > 2 || ob[13] > 3)
+				return;
+			const int x = (s16)rd_le16 (ob), y = (s16)rd_le16 (ob + 2), w = dim[ob[12]][ob[13]][0], h = dim[ob[12]][ob[13]][1];
+			if (x < -1024 || x > 1024 || y < -1024 || y > 1024)
+				return;
+			if (!have || x < x0)
+				x0 = x;
+			if (!have || y < y0)
+				y0 = y;
+			if (!have || x + w > x1)
+				x1 = x + w;
+			if (!have || y + h > y1)
+				y1 = y + h;
+			have = true;
+		}
+	}
+	if (!have)
+		return;
+	const uint cw = x1 - x0, ch = y1 - y0, cols = ncell < 8 ? ncell : 8, rows = (ncell + cols - 1) / cols;
+	const u64 W = (u64)cols * (cw + 1), H = (u64)rows * (ch + 1);
+	if (W * H > 4096 * 4096)
+		return;
+
+	u16 pal[256];
+	for (uint i = 0; i < 256; i++)
+		pal[i] = (i & 15) * 0x421 * 2; // grey ramp without a palette file
+	char sib[PATH_MAX];
+	snprintf (sib, sizeof (sib), "%.*s.ncl", (int)(strlen (arg) - 4), arg);
+	u8 *pr = 0;
+	size_t psz = 0;
+	if (!LoadFileAlloc (sib, 0, 0, &pr, &psz, 0, 0, 0, false) && pr && psz >= 32 && !memcmp (pr, "NCCL", 4) && !memcmp (pr + 16, "PALT", 4))
+	{
+		const u64 n = (u64)rd_le32 (pr + 24) * rd_le32 (pr + 28);
+		for (uint i = 0; i < 256 && i < n && 32 + 2 * i + 2 <= psz; i++)
+			pal[i] = rd_le16 (pr + 32 + 2 * i);
+	}
+	FREE (pr);
+
+	u8 *rgba = CALLOC (1, W * H * 4);
+	if (!rgba)
+		return;
+	p = 4;
+	for (u32 c = 0; c < ncell; c++)
+	{
+		const u32 no = rd_le32 (cell + p);
+		const uint ox = c % cols * (cw + 1), oy = c / cols * (ch + 1);
+		p += 4 + 20 * no;
+		// the first object has the highest priority, so draw from the last one
+		for (u32 i = no; i--;)
+		{
+			const u8 *ob = cell + p - 20 * no + 20 * i;
+			const int x = (s16)rd_le16 (ob) - x0, y = (s16)rd_le16 (ob + 2) - y0;
+			const uint w = dim[ob[12]][ob[13]][0], h = dim[ob[12]][ob[13]][1], bank = ob[15] & 15;
+			const u32 tile = rd_le32 (ob + 16);
+			for (uint py = 0; py < h; py++)
+				for (uint px = 0; px < w; px++)
+				{
+					const u64 off = ((u64)tile + py / 8 * (w / 8) + px / 8) * 32 + py % 8 * 4 + px % 8 / 2;
+					if (off >= chr_sz)
+						continue;
+					const uint v = chr[off] >> (px & 1) * 4 & 15;
+					if (!v)
+						continue;
+					const uint dx = ox + x + (ob[6] ? w - 1 - px : px), dy = oy + y + (ob[7] ? h - 1 - py : py);
+					const u16 col = pal[bank * 16 + v];
+					u8 *d = rgba + ((size_t)dy * W + dx) * 4;
+					for (uint k = 0; k < 3; k++)
+						d[k] = ((col >> (5 * k)) & 31) * 255 / 31;
+					d[3] = 255;
+				}
+		}
+	}
+	char png[PATH_MAX];
+	if (opt_dest)
+		SubstDest (png, sizeof (png), arg, opt_dest, 0, ".png", false);
+	else
+		snprintf (png, sizeof (png), "%s.png", arg);
+	if (!testmode && (opt_overwrite || access (png, F_OK)))
+		SaveDecodedRGBAToPNG (rgba, W, H, &le_func, png, 0, opt_overwrite); // takes ownership of rgba
+	else
+		FREE (rgba);
+}
+
 static enumError extract_ncob_chars (ccp arg, ccp basedir, uint depth, const u8 *raw, size_t sz)
 {
 	if (sz < 0x30 || rd_le16 (raw + 4) != 0xfeff)
@@ -246,6 +364,7 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 	}
 	if (!memcmp (raw, "NCOB", 4))
 	{
+		render_ncob_cells (arg, raw, sz);
 		err = extract_ncob_chars (arg, basedir, depth, raw, sz);
 		goto done;
 	}
