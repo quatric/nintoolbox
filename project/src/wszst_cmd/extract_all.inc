@@ -904,3 +904,4 @@
 #include "extract/st10.inc"
 #include "extract/ngr1.inc"
 #include "extract/tnof.inc"
+#include "extract/gsm0.inc"

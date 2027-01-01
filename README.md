@@ -574,6 +574,7 @@ fixed-point verified), not just a successful encode.
 | **`NTTX` DS texture** | `.5tx` | DS | ✅ | ❌ |
 | **`TXTB` string table** | `.textbin` | DS | ✅ | ❌ |
 | **`VTIX` texture** | `.tix` | DS | ✅ | ❌ |
+| **`0GSM` string table** | `.msg` | DS | ✅ | ❌ |
 | **`TNOF` font** | `.font` | DS | ✅ | ❌ |
 | **`D2FP` playfield** | `.apl` | DS | ✅ | ❌ |
 | **`NGR1` sprite** | `.ngr` | DS | ✅ | ❌ |

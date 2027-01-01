@@ -171,6 +171,12 @@ Playfields of the engine behind *Combat of Giants*, *Surf's Up* and others (the 
 
 A glyph is `width` columns from the left, each `2 * bpp` bytes (16 pixels), top pixel in the low bits; value 0 is transparent.
 
+## 0GSM (`.msg`)
+
+String tables in about 100 titles, for example *Princess Isabella: A Witch's Curse*.
+
+`"0GSM"`, `u32` row count, two `u32` of unknown meaning, `u32` cell count for each row, one `u32` file offset per cell (all rows in order), then NUL terminated strings.
+
 ## Still open
 
 Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-census/ds-dsi-audit.md), and not yet decoded:
@@ -180,7 +186,7 @@ Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-cen
 | `TXET` / `LXET` / `TTLP` | none | texel and palette files are found; the texture size is not in any of the three |
 | `SERQ` | `.quo` | plain text in fixed records (one series) |
 | `SDRW` | `.dic` | dictionary text (one series) |
-| `0GSM`, `TAMS`, `H19S` | `.msg`, `.sbin`, `.def` | 100+ titles each in the census; no sample located yet |
+| `TAMS`, `H19S` | `.sbin`, `.def` | 100+ titles each in the census; no sample located yet |
 | `TBB1`, `RPTI`, `RXCI`, `BLDT`, `G3NA` | various | data tables and animation, layouts not worked out |
 | `KTUN` | `.urf` | audio and 2D container, codec unknown |
 | `FMV!`, `DSS0` | `.fmv`, `.dss` | video and audio, codecs unknown |
