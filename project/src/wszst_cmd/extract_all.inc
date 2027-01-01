@@ -914,3 +914,4 @@
 #include "extract/spa.inc"
 #include "extract/gnal.inc"
 #include "extract/level5.inc"
+#include "extract/rawpal.inc"

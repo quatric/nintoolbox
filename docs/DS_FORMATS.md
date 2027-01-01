@@ -251,6 +251,10 @@ Professor Layton games: `u32` method (1 RLE, 2 LZ10, 3 Huffman 4 bit, 4 Huffman 
 
 `"NIMG"`, `u32` size, chunks `{tag, u32 size, data}`. `IHDR`: `u32` 0, width, height. `CPXL`: LZ10/LZ11 stream of BGR555 pixels, bit 15 = opaque. The rare indexed variant (`IPXL`) is not decoded.
 
+## Headerless palettes
+
+`.nbfp`, `.ntfp`, `.plt` and `.pal` files are BGR555 arrays, optionally LZ10/LZ11 packed; written as a swatch PNG, 16 colours per row.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.
