@@ -269,7 +269,7 @@ Beyond the 32 x 32 text backgrounds: 4 byte map entries `{u16 tile, u16 attribut
 
 ## FUSE archives (`.fib`)
 
-LEGO DS games. `"FUSE1.00"`, `u32` file count, `u32` 0, `u32` index offset, `u32`; index entries `{u32 name hash, u32 offset, u32 size | flags}`. Flag `0x40000000`: at the offset `u32` stored size | flags, then a RefPack stream without the usual `10 FB` header. Flag `0x80000000` entries are encrypted and skipped. Layout of the index and flags from Luigi Auriemma's `fuse_fib.bms` notes.
+LEGO DS games. `"FUSE1.00"`, `u32` file count, `u32` 0, `u32` index offset, `u32`; index entries `{u32 name hash, u32 offset, u32 size | flags}`. Flag `0x40000000`: at the offset `u32` stored size | flags, then a RefPack stream without the usual `10 FB` header. Flag `0x80000000` entries are encrypted and skipped. Layout of the index and flags from Luigi Auriemma's `fuse_fib.bms` notes. Only some games use this RefPack form: a *Guinness World Records* archive extracts 9398 of 9611 entries, while *The Lord of the Rings* compresses its entries differently and only its 438 stored files come out.
 
 ## Coverage
 
