@@ -277,6 +277,12 @@ Later `LXET` engine games (47 titles). `"HSMS"`, `u32` vertex count, `u32` words
 
 Newer `TXET` files add `{u32 length, second palette path}` before the final 4 bytes.
 
+## NITRO 2D fixes
+
+- `NCLR`: when the declared colour data size is zero or overruns the block, the data actually present is used; extended palettes up to 4096 colours are accepted.
+- `NCGR`/`NCBR`: a palette name block (`PNAM`) before the `CHAR` block is skipped.
+- `NSCR`: without a same named tile or palette file, the only one in the folder, or the one with the longest common name prefix (2 or more characters), is used.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

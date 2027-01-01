@@ -283,6 +283,40 @@ done:
 	return err;
 }
 
+// Screens often share tiles or a palette under a slightly different name: take the only file of that
+// extension in the folder, else the one with the longest common name prefix (at least 2 characters).
+static u8 *sprite_load_nearest (ccp dir, ccp base, ccp ext, uint *size)
+{
+	DIR *d = opendir (*dir ? dir : ".");
+	if (!d)
+		return 0;
+	char best[NAME_MAX + 1] = "";
+	uint best_len = 0, count = 0;
+	struct dirent *de;
+	while ((de = readdir (d)))
+	{
+		ccp dot = strrchr (de->d_name, '.');
+		if (!dot || strcasecmp (dot + 1, ext))
+			continue;
+		count++;
+		uint n = 0;
+		while (base[n] && de->d_name + n < dot && tolower ((u8)base[n]) == tolower ((u8)de->d_name[n]))
+			n++;
+		// ties go to the alphabetically first name so the result does not depend on the directory order
+		if (n > best_len || (n == best_len && (!*best || strcmp (de->d_name, best) < 0)))
+		{
+			best_len = n;
+			snprintf (best, sizeof (best), "%s", de->d_name);
+		}
+	}
+	closedir (d);
+	if (!*best || (count > 1 && best_len < 2))
+		return 0;
+	char *dot = strrchr (best, '.');
+	*dot = 0;
+	return sprite_load_companion (dir, best, ext, size);
+}
+
 static enumError nscr_from_base (ccp dir, ccp base)
 {
 	uint nscr_size = 0, ncgr_size = 0, nclr_size = 0;
@@ -292,6 +326,10 @@ static enumError nscr_from_base (ccp dir, ccp base)
 
 	u8 *ncgr_data = sprite_load_companion (dir, base, "ncgr", &ncgr_size);
 	u8 *nclr_data = sprite_load_companion (dir, base, "nclr", &nclr_size);
+	if (!ncgr_data)
+		ncgr_data = sprite_load_nearest (dir, base, "ncgr", &ncgr_size);
+	if (!nclr_data)
+		nclr_data = sprite_load_nearest (dir, base, "nclr", &nclr_size);
 
 	if (!ncgr_data || !nclr_data)
 	{

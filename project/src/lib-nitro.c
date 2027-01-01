@@ -35,13 +35,30 @@ static inline void nwr32 (u8 *p, u32 v)
 
 //-----------------------------------------------------------------------------
 
+// Offset of the tile block: normally 0x10, but some files put a palette name block first. 0 if none.
+static uint ncgr_char_block (const u8 *data, uint size)
+{
+	for (u64 p = 0x10; p + 0x20 <= size;)
+	{
+		if (!memcmp (data + p, "RAHC", 4))
+			return p;
+		const uint n = data[p + 4] | data[p + 5] << 8 | data[p + 6] << 16 | (uint)data[p + 7] << 24;
+		if (n < 8)
+			break;
+		p += n;
+	}
+	return 0;
+}
+
 enumError ScanNitroNCGR (nitro_ncgr_t *ncgr, const u8 *data, uint size)
 {
-	if (!ncgr || !data || size < 0x30 || memcmp (data, "RGCN", 4)
-		|| memcmp (data + 0x10, "RAHC", 4))
+	if (!ncgr || !data || size < 0x30 || memcmp (data, "RGCN", 4))
+		return EINVAL;
+	const uint rpos = ncgr_char_block (data, size);
+	if (!rpos)
 		return EINVAL;
 
-	const u8 *rahc = data + 0x10;
+	const u8 *rahc = data + rpos;
 	const uint num_x = nrd16 (rahc + 0x0a);
 	const uint depth = nrd32 (rahc + 0x0c);
 	const uint mapping = nrd32 (rahc + 0x10);
@@ -51,7 +68,7 @@ enumError ScanNitroNCGR (nitro_ncgr_t *ncgr, const u8 *data, uint size)
 	if (!bpp || !data_size)
 		return EINVAL;
 	// data_off is relative to the RAHC chunk, which itself starts at +0x10.
-	if ((u64)0x10 + data_off + data_size > size)
+	if ((u64)rpos + data_off + data_size > size)
 		return EINVAL;
 
 	const uint bytes_per_tile = bpp == 4 ? 32 : 64;
@@ -88,6 +105,9 @@ enumError ScanNitroNCLR (nitro_nclr_t *nclr, const u8 *data, uint size)
 	{
 		data_size = nrd32 (data + 0x20);
 		data_off = 0x18 + nrd32 (data + 0x24);
+		// several tools write a wrong size field: use what the file actually holds
+		if (data_off < size && (!data_size || data_size > size - data_off))
+			data_size = (size - data_off) & ~1u;
 	}
 	else
 		return EINVAL;

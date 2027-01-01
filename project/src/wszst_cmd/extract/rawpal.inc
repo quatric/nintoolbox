@@ -2,7 +2,7 @@
 static enumError extract_rawpal_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
-	if (!ext || (strcasecmp (ext, ".nbfp") && strcasecmp (ext, ".ntfp") && strcasecmp (ext, ".plt") && strcasecmp (ext, ".pal")))
+	if (!ext || (strcasecmp (ext, ".nbfp") && strcasecmp (ext, ".ntfp") && strcasecmp (ext, ".pltt") && strcasecmp (ext, ".plt") && strcasecmp (ext, ".pal")))
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *dec = 0;
 	size_t sz = 0;

@@ -12,13 +12,17 @@ enumError DecodeNCLR_RGBA (u8 **dest, uint *width, uint *height, const u8 *src, 
 	// TTLP's data offset is relative to TTLP+8.  It is normally 0x10,
 	// yielding palette data at file offset 0x28.
 	const uint depth = rd_le32 (src + 0x18);
-	const uint data_size = rd_le32 (src + 0x20);
+	uint data_size = rd_le32 (src + 0x20);
 	const uint data_off = 0x18 + rd_le32 (src + 0x24);
-	if ((depth != 3 && depth != 4) || !data_size || data_size & 1 || data_off > src_size
-		|| data_size > src_size - data_off)
+	if ((depth != 3 && depth != 4) || data_off >= src_size)
+		return EINVAL;
+	// several tools write a wrong size field: use what the file actually holds
+	if (!data_size || data_size > src_size - data_off)
+		data_size = (src_size - data_off) & ~1u;
+	if (!data_size || data_size & 1)
 		return EINVAL;
 	const uint entries = data_size / 2;
-	const uint max_entries = 1024;
+	const uint max_entries = 4096; // extended palettes: 16 x 256
 	if (!entries || entries > max_entries)
 		return EINVAL;
 

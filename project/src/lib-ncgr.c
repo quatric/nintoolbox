@@ -3,22 +3,39 @@
 #include "lib-std.h"
 #include "lib-nintendo.h"
 
+// Offset of the tile block: normally 0x10, but some files put a palette name block first. 0 if none.
+static uint ncgr_char_block (const u8 *data, uint size)
+{
+	for (u64 p = 0x10; p + 0x20 <= size;)
+	{
+		if (!memcmp (data + p, "RAHC", 4))
+			return p;
+		const uint n = data[p + 4] | data[p + 5] << 8 | data[p + 6] << 16 | (uint)data[p + 7] << 24;
+		if (n < 8)
+			break;
+		p += n;
+	}
+	return 0;
+}
+
 enumError DecodeNCGR_RGBA (u8 **dest, uint *width, uint *height, const u8 *src, uint src_size)
 {
-	if (!dest || !width || !height || !src || src_size < 0x30 || memcmp (src, "RGCN", 4)
-		|| memcmp (src + 0x10, "RAHC", 4))
+	if (!dest || !width || !height || !src || src_size < 0x30 || memcmp (src, "RGCN", 4))
+		return EINVAL;
+	const uint rpos = ncgr_char_block (src, src_size);
+	if (!rpos)
 		return EINVAL;
 	// Nitro's RAHC header stores the data byte count and an offset relative
 	// to RAHC+8.  The normal resource layout has data at RAHC+0x20.
-	const u8 *rahc = src + 0x10;
+	const u8 *rahc = src + rpos;
 	const uint num_y = rd_le16 (rahc + 0x08);
 	const uint num_x = rd_le16 (rahc + 0x0a);
 	const uint depth = rd_le32 (rahc + 0x0c);
 	const uint data_size = rd_le32 (rahc + 0x18);
 	const uint data_off = 8 + rd_le32 (rahc + 0x1c);
 	const uint bpt = depth == 3 ? 32 : depth == 4 ? 64 : 0;
-	if (!bpt || !data_size || data_size % bpt || data_off > src_size - 0x10
-		|| data_size > src_size - (0x10 + data_off))
+	if (!bpt || !data_size || data_size % bpt || data_off > src_size - rpos
+		|| data_size > src_size - (rpos + data_off))
 		return EINVAL;
 	const uint n_tiles = data_size / bpt;
 	// character format 1 stores a bitmap in scanline order instead of 8x8 tiles

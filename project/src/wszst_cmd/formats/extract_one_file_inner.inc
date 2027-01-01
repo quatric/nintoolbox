@@ -1392,6 +1392,9 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 	err = extract_hsms_file (arg);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
+	err = extract_vgfx_file (arg);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
 	err = extract_nbfraw_file (arg, basedir, depth);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
@@ -3514,6 +3517,14 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 		if (nw4r_err != ERR_NOTHING_TO_DO)
 			return nw4r_err;
 
+		const enumError image_err = extract_bmptga_file (arg);
+		if (image_err != ERR_NOTHING_TO_DO)
+			return image_err;
+
+		const enumError generic_err = extract_generic_file (arg, basedir, depth);
+		if (generic_err != ERR_NOTHING_TO_DO)
+			return generic_err;
+
 		return depth > 0 ? ERR_OK : err;
 	}
 	if (!err)
@@ -3551,6 +3562,12 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 		if (!IsArchiveFF (szs.fform_arch) && !IsBRSUB (szs.fform_arch))
 		{
 			ResetSZS (&szs);
+			const enumError image_err = extract_bmptga_file (arg);
+			if (image_err != ERR_NOTHING_TO_DO)
+				return image_err;
+			const enumError generic_err = extract_generic_file (arg, basedir, depth);
+			if (generic_err != ERR_NOTHING_TO_DO)
+				return generic_err;
 			return depth > 0 ? ERR_OK : ERR_NOTHING_TO_DO;
 		}
 

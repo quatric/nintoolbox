@@ -195,6 +195,11 @@ static void rot_by_idx (
 		int16_t B = rds16le (p + 4);
 		uint32_t pv = (uint32_t)d0 & 0xf;
 		memset (m, 0, sizeof (float) * 9);
+		if (pv > 8) // only 9 pivot cells exist: treat bad data as identity
+		{
+			m[0] = m[4] = m[8] = 1.0f;
+			return;
+		}
 		// SDK getRotDataByIdx_: A/B are fx16 -> fx32 (FX12) matrix cells read
 		// straight into the (fx12) result; the pivot diagonal is +/-FX32_ONE.
 		// In float terms the cells stay across the diagonal at +/-(1/4096).

@@ -919,3 +919,5 @@
 #include "extract/ntbgx.inc"
 #include "extract/fib.inc"
 #include "extract/hsms.inc"
+#include "extract/generic.inc"
+#include "extract/vgfx.inc"
