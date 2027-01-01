@@ -1,0 +1,35 @@
+# DS game-specific format notes
+
+Layouts worked out from retail samples. All values are little endian.
+
+## NTTX (`.5tx`)
+
+Seen in *Moto eXtreme* (114 files); the extension occurs in 27 titles of the [census](ds-census/ds-dsi-audit.md).
+
+```
+0x00 char[4] "NTTX"
+0x04 u16     0xFEFF byte order mark (bytes FF FE)
+0x06 u16     version 0x0100
+0x08 u32     file size
+0x0C u16     header size 0x10
+0x0E u16     block count (2)
+```
+
+Blocks are `char[4] tag, u32 size` (the size includes these 8 bytes).
+
+`PALT`: `u32 count`, then `count` BGR555 colours.
+
+`IMGE`:
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0 | u8 | DS texture format: 1 A3I5, 2 4 colour, 3 16 colour, 4 256 colour, 5 4x4 compressed, 6 A5I3, 7 direct |
+| 1 | u8 | log2(storage width) - 3 |
+| 2 | u8 | log2(storage height) - 3 |
+| 3 | u8 | colour 0 is transparent |
+| 4 | u16 | visible width |
+| 6 | u16 | visible height (can be less than the storage height) |
+| 8 | u32 | texel data size |
+| 12 | | texels, one storage width per row |
+
+Not seen: format 5, whose palette index data has no known place in this layout.

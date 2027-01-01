@@ -571,6 +571,7 @@ fixed-point verified), not just a successful encode.
 | **`GRPH` graphics (Boogie)** | `.dat` | DS | ✅ | ✅ |
 | **`JBOA` animation manifests** | `.aap`, `.atb` | *Battle of Giants: Fight for Survival* | ✅ | ❌ |
 | **`NCCL` / `NCCG` / `NCSC` (.ncl / .ncg / .nsc)** | `.ncgr`, `.nscr`, `.nce` | DS | ✅ | ◐ |
+| **`NTTX` DS texture** | `.5tx` | DS | ✅ | ❌ |
 | **`NSC` tile maps** | `.nsc` | * w * | ✅ | ❌ |
 | **`RCMN` / `RAMN` (NITRO MultiCell)** | `.nmcr`, `.nmar` | DS | ✅ | ❌ |
 | **`TKLT` tile sets** | `.atk`, `.apl` | *Fight for Survival* | ✅ | ◐ |

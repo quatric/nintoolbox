@@ -59,6 +59,79 @@ static enumError extract_ncob_chars (ccp arg, ccp basedir, uint depth, const u8 
 	return err;
 }
 
+// "NTTX" files (".5tx" of 27 DS games, for example Moto eXtreme): same block layout as the above with "PALT" {u32 count, count BGR555 colors} and "IMGE" {u8 format (the DS TEXIMAGE_PARAM format, 1..7), u8 log2(w)-3, u8 log2(h)-3, u8 color0_transparent, u16 width, u16 height, u32 size, texels}. The texels are stored 8 << log2(w)-3 wide; width x height is the visible part. Written as "<name>.png". Format 5 (4x4 compressed) keeps its index data elsewhere and was not seen, so it is rejected.
+static enumError extract_nttx (ccp arg, const u8 *raw, size_t sz)
+{
+	if (sz < 0x30 || rd_le16 (raw + 4) != 0xfeff)
+		return ERR_NOTHING_TO_DO;
+	const u8 *pal = 0, *img = 0;
+	u32 pal_sz = 0, img_sz = 0;
+	for (size_t o = 16; o + 8 <= sz;)
+	{
+		const u32 s = rd_le32 (raw + o + 4);
+		if (s < 8 || s > sz - o)
+			return ERR_NOTHING_TO_DO;
+		if (!memcmp (raw + o, "PALT", 4))
+			pal = raw + o + 8, pal_sz = s - 8;
+		else if (!memcmp (raw + o, "IMGE", 4))
+			img = raw + o + 8, img_sz = s - 8;
+		o += s;
+	}
+	if (!img || img_sz < 12)
+		return ERR_NOTHING_TO_DO;
+	const uint fmt = img[0], lw = img[1], lh = img[2], w = rd_le16 (img + 4), h = rd_le16 (img + 6);
+	const u32 n = rd_le32 (img + 8);
+	static const u8 bpp[8] = { 0, 8, 2, 4, 8, 0, 8, 16 };
+	if (fmt > 7 || !bpp[fmt] || lw > 7 || lh > 7 || !w || !h || w > 8u << lw || h > 8u << lh || n > img_sz - 12)
+		return ERR_NOTHING_TO_DO;
+	const uint tw = 8u << lw;
+	if ((u64)tw * h * bpp[fmt] / 8 > n)
+		return ERR_NOTHING_TO_DO;
+
+	u8 pal_rgba[256 * 4] = { 0 };
+	uint nc = 0;
+	if (pal && pal_sz >= 4)
+	{
+		nc = rd_le32 (pal);
+		if (nc > 256 || nc * 2 > pal_sz - 4)
+			return ERR_NOTHING_TO_DO;
+		for (uint i = 0; i < nc; i++)
+		{
+			const u16 c = rd_le16 (pal + 4 + 2 * i);
+			for (uint k = 0; k < 3; k++)
+				pal_rgba[4 * i + k] = ((c >> (5 * k)) & 31) * 255 / 31;
+			pal_rgba[4 * i + 3] = 255;
+		}
+	}
+	if (!nc && fmt != 7)
+		return ERR_NOTHING_TO_DO;
+
+	char png[PATH_MAX];
+	if (opt_dest)
+		SubstDest (png, sizeof (png), arg, opt_dest, 0, ".png", false);
+	else
+		snprintf (png, sizeof (png), "%s.png", arg);
+	if (!opt_overwrite && !access (png, F_OK))
+		return ERR_OK;
+	if (verbose >= 0 || testmode)
+		fprintf (stdlog, "%sEXTRACT NTTX texture:%s -> %s\n", testmode ? "WOULD " : "", arg, png);
+	if (testmode)
+		return ERR_OK;
+
+	nitro_pltt_entry_t pe = { .n_colors = nc, .rgba = pal_rgba };
+	nitro_tex_entry_t te = { .width = tw, .height = h, .format = fmt, .col0_trans = img[3] != 0, .texels = img + 12, .texels_size = n };
+	nitro_tex0_t tex0 = { .textures = &te, .n_textures = 1, .palettes = &pe, .n_palettes = nc ? 1 : 0 };
+	u8 *rgba = 0;
+	uint rw = 0, rh = 0;
+	const enumError err = DecodeNitroTexture_RGBA (&rgba, &rw, &rh, &tex0, 0, nc ? 0 : -1);
+	if (err || !rgba)
+		return err ? err : ERR_NOTHING_TO_DO;
+	if (w < rw)
+		for (uint y = 1; y < rh; y++)
+			memmove (rgba + (size_t)y * w * 4, rgba + (size_t)y * rw * 4, (size_t)w * 4);
+	return SaveDecodedRGBAToPNG (rgba, w, rh, &le_func, png, 0, opt_overwrite); // takes ownership of rgba
+}
+
 // NCCL / NCCG / NCSC file -> standard NCLR / NCGR / NSCR bytes (CALLOC'ed, *ext = ".nclr" ...); false when it is not such a file
 static bool ncfam_convert (const u8 *raw, size_t sz, u8 **outp, uint *totp, const char **extp)
 {
@@ -156,7 +229,7 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 		u8 magic[4];
 		FILE *f = fopen (arg, "rb");
 		const bool hit = f && fread (magic, 1, 4, f) == 4
-			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4));
+			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4) || !memcmp (magic, "NTTX", 4));
 		if (f)
 			fclose (f);
 		if (!hit)
@@ -166,6 +239,11 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 		goto done;
 	if (sz > 0x4000000 && !memcmp (raw, "NCOB", 4))
 		goto done;
+	if (!memcmp (raw, "NTTX", 4))
+	{
+		err = extract_nttx (arg, raw, sz);
+		goto done;
+	}
 	if (!memcmp (raw, "NCOB", 4))
 	{
 		err = extract_ncob_chars (arg, basedir, depth, raw, sz);
