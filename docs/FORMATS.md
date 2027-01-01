@@ -349,6 +349,8 @@ This document contains detailed technical notes, reverse-engineering findings, a
 | **`NTTX` (.5tx)** | DS / Texture | ✅ | ❌ | Moto eXtreme and other DS titles; written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`TXTB` (.textbin)** | DS / Text | ✅ | ❌ | DS/DSiWare string tables (99 Bullets and others), written as text. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`VTIX` (.tix)** | DS / Texture | ✅ | ❌ | 4/8 bit paletted and 32 bit textures (Imagine: Fashion Model and others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
+| **DS `FARC` (.bin)** | DS / Archive | ✅ | ❌ | LZ packed multi-file archives (Motto! Shunkan Jump Kentei and others). Layout in [DS_FORMATS.md](DS_FORMATS.md) |
+| **`ST10` (.bin)** | DS / Text | ✅ | ❌ | Hashed UTF-8 string tables (Mario vs. Donkey Kong: Minis March Again!), written as text. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`SKYF` (.sft)** | DS / Font | ✅ | ❌ | 8 bit bitmap fonts (Wiffle Ball and others), drawn to a PNG glyph sheet. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`NTPL` (.5pl)** | DS / 2D Graphics | ✅ | ❌ | NITRO palette container (Mario vs. Donkey Kong: Minis March Again! and others), written as NCLR. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`WSND` (.wsnd)** | DS / Audio | ✅ | ❌ | 8 bit PCM sound effects (Monster Buster Club and others), written as WAV. Layout in [DS_FORMATS.md](DS_FORMATS.md) |

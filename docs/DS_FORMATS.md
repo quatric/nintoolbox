@@ -114,3 +114,24 @@ Bitmap fonts in 39 titles, for example *Wiffle Ball*.
 ```
 
 Glyph: 40 byte header, then 8 bit pixels. Header: `u32` character, `u32` advance, `s32` -1, `u32` unknown, `u16` storage width and height, `u16[2]` unknown, `u32` pixel size, `u32` 0, `u16` width, `u16` height, `u16[2]` unknown.
+
+## FARC (`.bin`)
+
+Archives in *Motto! Shunkan Jump Kentei* and other titles.
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0x00 | char[4] | "FARC" |
+| 0x04 | u32 | version 2 |
+| 0x08 | u16, u16 | 1, file count |
+| 0x0C | u32 | unpacked data size |
+| 0x10 | u32 | 0x20 |
+| 0x14 | u32 | data offset |
+| 0x18 | u32 | name table size (the table ends at the data offset) |
+| 0x1C | 12 bytes per file | offset and size in the unpacked data, name offset |
+
+The data is one LZ10/LZ11 stream when it starts with that header and the size matches; files are aligned to 0x20.
+
+## ST10 (`.bin`)
+
+String tables in *Mario vs. Donkey Kong: Minis March Again!*: `"ST10"`, `u32` hash, `u32` string count, the encoding name (`Unicode (UTF-8)`) and a language code, then from 0x20 one 16 byte entry per string (`u32` key hash, `u32` offset, `u32` offset again, `u16` length, `u16` length again) and the text.

@@ -900,3 +900,5 @@
 #include "extract/vtix.inc"
 #include "extract/wsnd.inc"
 #include "extract/skyf.inc"
+#include "extract/farc.inc"
+#include "extract/st10.inc"
