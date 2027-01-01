@@ -283,6 +283,10 @@ Newer `TXET` files add `{u32 length, second palette path}` before the final 4 by
 - `NCGR`/`NCBR`: a palette name block (`PNAM`) before the `CHAR` block is skipped.
 - `NSCR`: without a same named tile or palette file, the only one in the folder, or the one with the longest common name prefix (2 or more characters), is used.
 
+## Headerless screen maps (.nbfs, .map, .scr)
+
+16 bit text background entries (tile 10 bits, hflip, vflip, palette 4 bits) in 32 x 32 blocks (1536, 2048, 4096 or 8192 bytes), possibly LZ10/LZ11 compressed, beside same named tiles (`.nbfc`, `.chr`, `.til`, `.char`, with an optional 16 byte `AGBC` header) and palette (`.nbfp`, `.pal`, `.col`, `.nclr`). The colour depth is stored nowhere: both are rendered and the smoother picture is kept.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

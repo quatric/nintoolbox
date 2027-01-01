@@ -349,6 +349,7 @@ This document contains detailed technical notes, reverse-engineering findings, a
 | **`NTTX` (.5tx)** | DS / Texture | ✅ | ❌ | Moto eXtreme and other DS titles; written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`TXTB` (.textbin)** | DS / Text | ✅ | ❌ | DS/DSiWare string tables (99 Bullets and others), written as text. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`VTIX` (.tix)** | DS / Texture | ✅ | ❌ | 4/8 bit paletted and 32 bit textures (Imagine: Fashion Model and others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
+| **Screen maps** (`.nbfs`, `.map`, `.scr` with tiles and palette) | DS / 2D | ✅ | ❌ | Written as PNG. See [DS_FORMATS.md](DS_FORMATS.md) |
 | **`FUSE` (.fib) / `XFXT` / `NTBG`** | DS / Archive, Font, 2D | ✅ | ❌ | LEGO archives, engine fonts and background/sprite graphics. Layouts in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`SERQ` (.quo) / `SDRW` (.dic)** | DS / Text | ✅ | ❌ | Quote and dictionary files of the Mi Experto series, written as TSV. Layout in [DS_FORMATS.md](DS_FORMATS.md) |
 | **`LXET` / `TXET`** | DS / Texture | ✅ | ❌ | Textures of Artificial Mind & Movement's engine (Surf's Up, BFF TV and about 60 others), written as PNG. Layout in [DS_FORMATS.md](DS_FORMATS.md) |

@@ -921,3 +921,4 @@
 #include "extract/hsms.inc"
 #include "extract/generic.inc"
 #include "extract/vgfx.inc"
+#include "extract/mapraw.inc"
