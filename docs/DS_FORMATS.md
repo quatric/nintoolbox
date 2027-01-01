@@ -261,7 +261,7 @@ Professor Layton games: `u32` method (1 RLE, 2 LZ10, 3 Huffman 4 bit, 4 Huffman 
 
 ## XFXT fonts
 
-`"XFXT"`, `u16` height, `u16` format, `u32` length, palette path, `u16` glyph count, glyphs `{u16 code, u32 offset (-1 = none), u16 width}`, one spare word, pixels. Linear 8 bit indexed glyphs (format 0: A3I5), or 8x8 tiled glyphs when the width field's high byte is set (width in the low byte, offset in tiles, format 0 = 4 bit, 1 = 8 bit). The second layout with glyph count 0xffff is not decoded.
+`"XFXT"`, `u16` height, `u16` format, `u32` length, palette path, `u16` glyph count, glyphs `{u16 code, u32 offset (-1 = none), u16 width}`, one spare word, pixels. Linear 8 bit indexed glyphs (format 0: A3I5), or 8x8 tiled glyphs when the width field's high byte is set (width in the low byte, offset in tiles, format 0 = 4 bit, 1 = 8 bit). The second layout (the table starts right after the palette path, so its first record reads as 0xffff): 256 records `{u32 tile offset (-1 = none), u8 width, u8 shape << 6 | size << 4}` indexed by character code, `u32` tile bytes, 4 bit tiles. All 34 sampled fonts render.
 
 ## NTBG sprites and large maps
 
