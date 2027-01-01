@@ -255,6 +255,10 @@ Professor Layton games: `u32` method (1 RLE, 2 LZ10, 3 Huffman 4 bit, 4 Huffman 
 
 `.nbfp`, `.ntfp`, `.plt` and `.pal` files are BGR555 arrays, optionally LZ10/LZ11 packed; written as a swatch PNG, 16 colours per row.
 
+## Headerless tile graphics under other names
+
+`.nbfc`, `.char`, `.til`, `.chr`, `.cg` tiles are rendered with a same named palette (`.nbfp`, `.pal`, `.plt`, `.pltt`, `.ntfp`, `.col`) and optional `.nbfs`/`.scr` map. `"AGBC"` tiles (`.chr`): `"AGBC"`, `u32` 8 bit flag, `u32` width and height in tiles, tiles.
+
 ## Still open
 
 Title counts are from a scan of every DS and DSi cartridge and download title except prototypes and betas (9,881 readable), counting games whose filesystem holds a file with that magic.

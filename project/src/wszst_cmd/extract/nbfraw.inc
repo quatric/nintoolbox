@@ -1,5 +1,5 @@
 // NITRO raw graphics triple (".nbfc" characters, ".nbfp" palette, ".nbfs" screen) of about 1,800 DS games: headerless dumps of the tile data (4 or 8 bit, 8x8 tiles), a little endian BGR555 palette and
-// a little endian u16 tile map (tile 0-9, h flip 10, v flip 11, palette bank 12-15, 32 tiles wide). The three files share one base name, so a ".nbfc" is rendered together with its ".nbfp" (required) and ".nbfs" (optional) (a few games name the same raw triple ".char" / ".pal" / ".scr", handled the same way);
+// a little endian u16 tile map (tile 0-9, h flip 10, v flip 11, palette bank 12-15, 32 tiles wide). The three files share one base name, so a ".nbfc" is rendered together with its ".nbfp" (required) and ".nbfs" (optional) (other games name the same raw triple ".char", ".til", ".chr" or ".cg" with a ".pal", ".plt", ".pltt", ".ntfp" or ".col" palette and a ".scr" map, handled the same way);
 // without a map the tiles are shown as a 32 tiles wide sheet. Bit depth: 4 bit for palettes of 16 colors or maps that use palette banks, else 8 bit; a bank beyond the palette falls back to bank 0.
 // Written as "<name>.png".
 static u8 *nbfraw_load (ccp arg, ccp ext, size_t *sz)
@@ -16,7 +16,7 @@ static u8 *nbfraw_load (ccp arg, ccp ext, size_t *sz)
 		for (ccp e = ext; *e; e++)
 			*q++ = up ? toupper ((u8)*e) : *e;
 		*q = 0;
-		if (!LoadFileAlloc (path, 0, 0, &d, sz, 0, 0, 0, false) && d)
+		if (!access (path, F_OK) && !LoadFileAlloc (path, 0, 0, &d, sz, 0, 0, 0, false) && d)
 			return d;
 		FREE (d);
 		d = 0;
@@ -27,28 +27,49 @@ static u8 *nbfraw_load (ccp arg, ccp ext, size_t *sz)
 static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 {
 	ccp dot = strrchr (arg, '.');
-	ccp pext = ".nbfp", mext = ".nbfs";
-	if (dot && !strcasecmp (dot, ".char"))
-		pext = ".pal", mext = ".scr";
-	else if (!dot || strcasecmp (dot, ".nbfc"))
+	// the same headerless triple goes by several extension sets
+	static const char *const sets[5] = { ".nbfc", ".char", ".til", ".chr", ".cg" };
+	static const char *const pals[6] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col" };
+	int set = -1;
+	for (int i = 0; dot && i < 5; i++)
+		if (!strcasecmp (dot, sets[i]))
+			set = i;
+	if (set < 0)
 		return ERR_NOTHING_TO_DO;
 	u8 *tiles = 0, *pal = 0, *map = 0, *rgba = 0;
 	size_t tsz = 0, psz = 0, msz = 0;
 	enumError err = ERR_NOTHING_TO_DO;
 	if (LoadFileAlloc (arg, 0, 0, &tiles, &tsz, 0, 0, 0, false) || !tiles || tsz < 32 || tsz > 0x400000)
 		goto done;
-	pal = nbfraw_load (arg, pext, &psz);
-	if (!pal || psz < 2 || psz > 0x200 || (psz & 1))
+	// headerless only: a printable 4 letter start is some other container, and the other extension sets must be whole tiles
+	if (set && ((tsz % 32 && memcmp (tiles, "AGBC", 4)) || !memcmp (tiles, "RGCN", 4) || !memcmp (tiles, "NCCG", 4)))
 		goto done;
-	map = nbfraw_load (arg, mext, &msz);
+	for (int i = 0; !pal && i < 6; i++)
+	{
+		pal = nbfraw_load (arg, pals[(i + (set ? 1 : 0)) % 6], &psz);
+		if (pal && (psz < 2 || psz > 0x200 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
+			pal = (FREE (pal), (u8 *)0);
+	}
+	if (!pal)
+		goto done;
+	map = nbfraw_load (arg, set ? ".scr" : ".nbfs", &msz);
 	if (map && msz >= 4 && !memcmp (map, "VSCR", 4))
 		map = (FREE (map), (u8 *)0), msz = 0;
+	// "AGBC" tiles (".chr" with a ".col" palette): {"AGBC", u32 8 bit flag, u32 width, u32 height (tiles), tiles}
+	uint hdr_bpp = 0, hdr_w = 0;
+	if (tsz > 16 && !memcmp (tiles, "AGBC", 4) && rd_le32 (tiles + 4) <= 1 && rd_le32 (tiles + 8) && rd_le32 (tiles + 8) <= 128)
+	{
+		hdr_bpp = rd_le32 (tiles + 4) ? 8 : 4;
+		hdr_w = rd_le32 (tiles + 8);
+		tsz -= 16;
+		memmove (tiles, tiles + 16, tsz);
+	}
 	const uint ncol = (uint)psz / 2, nent = (uint)msz / 2;
 	bool banks = false;
 	for (uint i = 0; i < nent; i++)
 		if (rd_le16 (map + 2 * i) >> 12)
 			banks = true;
-	const uint bpp = ncol <= 16 || banks ? 4 : 8, tb = bpp * 8;
+	const uint bpp = hdr_bpp ? hdr_bpp : ncol <= 16 || banks ? 4 : 8, tb = bpp * 8;
 	uint wt, ht;
 	if (nent >= 16 && nent <= 4096)
 	{
@@ -62,8 +83,8 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		FREE (map);
 		map = 0;
 		const uint nt = (uint)(tsz / tb);
-		wt = 32;
-		ht = (nt + 31) / 32;
+		wt = hdr_w ? hdr_w : 32;
+		ht = (nt + wt - 1) / wt;
 	}
 	if (!ht || ht > 128)
 		goto done;
