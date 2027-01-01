@@ -218,3 +218,7 @@ Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-cen
 | `TBB1`, `RPTI`, `RXCI`, `BLDT`, `G3NA` | various | data tables and animation, layouts not worked out |
 | `KTUN` | `.urf` | audio and 2D container, codec unknown |
 | `FMV!`, `DSS0` | `.fmv`, `.dss` | video and audio, codecs unknown |
+
+## RPCN (`dbgfont.NCLR`)
+
+The debug font palette of many Nintendo published titles is a normal NCLR (`TTLP` block) with the magic `RPCN`.

@@ -373,7 +373,7 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 		u8 magic[4];
 		FILE *f = fopen (arg, "rb");
 		const bool hit = f && fread (magic, 1, 4, f) == 4
-			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4) || !memcmp (magic, "NTTX", 4) || !memcmp (magic, "NTPL", 4));
+			&& (!memcmp (magic, "NCCL", 4) || !memcmp (magic, "NCCG", 4) || !memcmp (magic, "NCSC", 4) || !memcmp (magic, "NCOB", 4) || !memcmp (magic, "NTTX", 4) || !memcmp (magic, "NTPL", 4) || !memcmp (magic, "RPCN", 4));
 		if (f)
 			fclose (f);
 		if (!hit)
@@ -392,6 +392,27 @@ static enumError extract_ncfam_file (ccp arg, ccp basedir, uint depth)
 	{
 		render_ncob_cells (arg, raw, sz);
 		err = extract_ncob_chars (arg, basedir, depth, raw, sz);
+		goto done;
+	}
+	// "RPCN" (the debug font palette of many Nintendo published games) is an NCLR under another magic
+	if (!memcmp (raw, "RPCN", 4))
+	{
+		if (sz < 0x28 || memcmp (raw + 16, "TTLP", 4) || !(entries = CALLOC (1, sizeof (*entries))))
+			goto done;
+		ccp p = strrchr (arg, '/');
+		char name[PATH_MAX];
+		snprintf (name, sizeof (name), "%s", p ? p + 1 : arg);
+		char *e = strrchr (name, '.');
+		if (e)
+			*e = 0;
+		const size_t l = strlen (name);
+		snprintf (name + l, sizeof (name) - l, ".nclr");
+		memcpy (raw, "RLCN", 4);
+		if (OwnedEntryAdd (entries, 0, name, raw, sz))
+		{
+			err = write_owned_entries (arg, basedir, depth, "NCFAM", entries, 1);
+			entries = 0;
+		}
 		goto done;
 	}
 	if (!memcmp (raw, "NTPL", 4) && !ntpl_to_nccl (&raw, &sz))
