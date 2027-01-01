@@ -922,3 +922,4 @@
 #include "extract/generic.inc"
 #include "extract/vgfx.inc"
 #include "extract/mapraw.inc"
+#include "extract/thqtex.inc"

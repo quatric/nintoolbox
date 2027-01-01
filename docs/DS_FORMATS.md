@@ -287,6 +287,14 @@ Newer `TXET` files add `{u32 length, second palette path}` before the final 4 by
 
 16 bit text background entries (tile 10 bits, hflip, vflip, palette 4 bits) in 32 x 32 blocks (1536, 2048, 4096 or 8192 bytes), possibly LZ10/LZ11 compressed, beside same named tiles (`.nbfc`, `.chr`, `.til`, `.char`, with an optional 16 byte `AGBC` header) and palette (`.nbfp`, `.pal`, `.col`, `.nclr`). The colour depth is stored nowhere: both are rendered and the smoother picture is kept.
 
+## Other .tex textures
+
+Texels use the DS texture formats above.
+
+- `NTEX` (Oni Zero): magic, `u32` texel size, `u16` palette size, width, height, format byte at 18; palette at 32, texels after it. Tiled sprite sheets come out scrambled.
+- `TextureObject` (Dragon Quest IV, Rikishi): format at 32, log2(width/8) at 36, texel size/offset at 48/52, palette size/offset at 56/60; height follows from the texel size.
+- Yamaha Supercross: `u32` 1, palette offset 0x34, texel offset, `u16` width, height, `u32` texel size, palette size, format.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

@@ -1395,6 +1395,12 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 	err = extract_vgfx_file (arg);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
+	err = extract_onetex_file (arg);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
+	err = extract_thqtex_file (arg);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
 	err = extract_mapraw_file (arg);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
