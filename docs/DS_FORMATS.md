@@ -221,7 +221,7 @@ Latin-1 text of the *Mi Experto en ...* series (30 titles).
 
 `SERQ`: `"SERQ"`, `u16` text size, `u16` record count, then per record `u16` id and the NUL padded text.
 
-`SDRW`: `"SDRW"`, `u16` unknown, then 680 byte records: flags at 0, word at 9 (15 bytes), texts at 24 (200 bytes), 224 (256) and 480 (200).
+`SDRW`: `"SDRW"`, `u16` unknown, then 680 byte records: flags at 0, word at 8 (16 bytes), texts at 24 (200 bytes), 224 (256) and 480 (200).
 
 ## Still open
 

@@ -1,4 +1,4 @@
-// Latin-1 text files of the "Mi Experto en ..." series (30 DS titles). "SERQ" (".quo"): {"SERQ", u16 text size, u16 records}, per record {u16 id, text}. "SDRW" (".dic" dictionaries): {"SDRW", u16 ?}, then 680 byte records with the word at 9 (15 bytes), and NUL padded texts at 24 (200), 224 (256) and 480 (200). Written as tab separated UTF-8 "<name>.tsv".
+// Latin-1 text files of the "Mi Experto en ..." series (30 DS titles). "SERQ" (".quo"): {"SERQ", u16 text size, u16 records}, per record {u16 id, text}. "SDRW" (".dic" dictionaries): {"SDRW", u16 ?}, then 680 byte records with the word at 8 (16 bytes), and NUL padded texts at 24 (200), 224 (256) and 480 (200). Written as tab separated UTF-8 "<name>.tsv".
 static void serq_put (FILE *f, const u8 *s, size_t n)
 {
 	for (size_t i = 0; i < n && s[i]; i++)
@@ -62,7 +62,7 @@ static enumError extract_serq_file (ccp arg)
 				else
 					for (size_t o = 6; o + 680 <= sz; o += 680)
 					{
-						static const u16 at[4][2] = { { 9, 15 }, { 24, 200 }, { 224, 256 }, { 480, 200 } };
+						static const u16 at[4][2] = { { 8, 16 }, { 24, 200 }, { 224, 256 }, { 480, 200 } };
 						for (uint k = 0; k < 4; k++)
 						{
 							if (k)
