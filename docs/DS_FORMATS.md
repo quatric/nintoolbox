@@ -157,6 +157,20 @@ Playfields of the engine behind *Combat of Giants*, *Surf's Up* and others (the 
 
 `"D2FP"`, `u32` flags, `u32` path length, path of the `.atk` (TKLT) tile set (backslashes or slashes), then records. Each record has a 17 byte head `{u8 1, u16 width, u16 height (tiles), u8[3] 0, u8 0x10, u8 0, u8 1, u8 1, u8 0, u32 stream size}` followed by the stream: Nintendo 8 bit Huffman (`0x28`) around an LZ10 stream of `width * height` `u16` map entries (tile | 0x400 h-flip | 0x800 v-flip | palette << 12; tile 0 blank, tile n is tile set entry n - 1).
 
+## TNOF fonts (`.font` or no extension)
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0x00 | char[4] | "TNOF" |
+| 0x04 | u32 | bits per pixel, 1 or 4 |
+| 0x08 | u16 | height (up to 16) |
+| 0x0A | u16 | glyph data size |
+| 0x0C | u8[256] | glyph widths |
+| 0x10C | u16[256] | glyph offsets into the data |
+| 0x30C | | glyphs |
+
+A glyph is `width` columns from the left, each `2 * bpp` bytes (16 pixels), top pixel in the low bits; value 0 is transparent.
+
 ## Still open
 
 Found in a scan of 3,508 of the smaller DS/DSi titles, or in the [census](ds-census/ds-dsi-audit.md), and not yet decoded:
