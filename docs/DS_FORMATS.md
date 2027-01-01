@@ -135,3 +135,18 @@ The data is one LZ10/LZ11 stream when it starts with that header and the size ma
 ## ST10 (`.bin`)
 
 String tables in *Mario vs. Donkey Kong: Minis March Again!*: `"ST10"`, `u32` hash, `u32` string count, the encoding name (`Unicode (UTF-8)`) and a language code, then from 0x20 one 16 byte entry per string (`u32` key hash, `u32` offset, `u32` offset again, `u16` length, `u16` length again) and the text.
+
+## NGR1 (`.ngr`)
+
+Sprites in *Mystery Quest: Curse of the Ancient Spirits* and about a dozen similar titles (the other `.ngr` files, `LMPK`/`LMP2`, are a different format).
+
+| offset | type | meaning |
+| --- | --- | --- |
+| 0x00 | char[4] | "NGR1" |
+| 0x04 | u32, u32 | pixel data offset and size |
+| 0x0C | u32, u32 | unknown, 0 |
+| 0x14 | u32, u32 | palette offset and size (BGR555) |
+| 0x1C | u32, u32 | piece table offset and size |
+| 0x24 | u16, u16 | image width and height |
+
+The piece table has one 12 byte entry per hardware sprite: `s16` x, `s16` y, `u16` width, `u16` height, `u32` offset into the pixel data. Each piece is 8 bit 8x8 tiles, row by row; colour 0 is transparent.

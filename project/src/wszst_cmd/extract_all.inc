@@ -902,3 +902,4 @@
 #include "extract/skyf.inc"
 #include "extract/farc.inc"
 #include "extract/st10.inc"
+#include "extract/ngr1.inc"
