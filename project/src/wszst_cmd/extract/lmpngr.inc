@@ -9,6 +9,16 @@ static enumError extract_lmpngr_file (ccp arg, ccp basedir, uint depth)
 		fclose (f);
 	if (!hit)
 		return ERR_NOTHING_TO_DO;
+	// a ".scr" with a ".plt" beside it is a screen map, decoded to a picture later
+	ccp dot = strrchr (arg, '.');
+	if (dot && !strcasecmp (dot, ".scr"))
+	{
+		char plt[PATH_MAX];
+		struct stat st;
+		snprintf (plt, sizeof (plt), "%.*s.plt", (int)(dot - arg), arg);
+		if (!stat (plt, &st))
+			return ERR_NOTHING_TO_DO;
+	}
 	u8 *raw = 0, *out = 0;
 	size_t sz = 0;
 	if (LoadFileAlloc (arg, 0, 0, &raw, &sz, 0, 0, 0, false) || !raw)

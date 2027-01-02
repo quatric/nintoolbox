@@ -195,9 +195,9 @@ static enumError extract_sheets_file (ccp arg)
 		if ((bits == 4 || bits == 8) && w && h && w <= 512 && h <= 512 && 16 + (2ull << bits) + (u64)w * h * bits / 8 == sz)
 			ok = dstex_png (arg, bits == 4 ? 3 : 4, raw + 16 + (2u << bits), w, h, raw + 16, 1u << bits, true);
 	}
-	else if (sz > 12 && !strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr"))
+	else if (sz > 12 && !strcasecmp (ext, ".pimg"))
 		ok = sheet_pimg (arg, raw, sz);
-	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr")))
+	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3")))
 	{
 		// Youda Legend: {u16 width, u16 height, u16 format, BGR555 pixels[, alpha bytes]}; format 6 has the alpha plane
 		const uint w = rd_le16 (raw), h = rd_le16 (raw + 2), f = rd_le16 (raw + 4), bytes = f == 6 ? 3 : 2;
@@ -512,7 +512,8 @@ static enumError extract_sheets_file (ccp arg)
 		// {"VPAL", u16 1.0, u16 colours, u16, BGR555}, VSCR has {u16 0, map} and names its VCHR; paths are from the data root
 		const bool screen = raw[1] == 'S';
 		u8 *chr = 0, *lz = 0;
-		uint csz = 0, lzsz = 0;
+		size_t csz = 0, lzsz = 0;
+		uint dsz = 0;
 		const u8 *tiles = raw;
 		uint tsz = sz;
 		char name[129];
@@ -523,8 +524,8 @@ static enumError extract_sheets_file (ccp arg)
 				&& !LoadFileAlloc (path, 0, 0, &chr, &csz, 0, 0, 0, false) && chr)
 				tiles = chr, tsz = csz;
 			else if (ds_root_path (path, sizeof (path), arg, name, ".lz") && !LoadFileAlloc (path, 0, 0, &lz, &lzsz, 0, 0, 0, false) && lz
-					 && !DecodeLZ10LZ11 (&chr, &csz, lz, lzsz) && chr)
-				tiles = chr, tsz = csz;
+					 && !DecodeLZ10LZ11 (&chr, &dsz, lz, lzsz) && chr)
+				tiles = chr, tsz = dsz;
 			else
 				tsz = 0;
 		}
@@ -551,6 +552,38 @@ static enumError extract_sheets_file (ccp arg)
 			}
 		}
 		FREE (chr);
+		FREE (lz);
+	}
+	else if (sz > 17 && !strcasecmp (ext, ".scr") && !memcmp (raw, "LMP2", 4))
+	{
+		// Jewel Master: "LMP2" + LZMA {5 property bytes, u64 size, data}; ".scr" is a 32 wide map, ".raw" 8 bpp tiles, ".plt" BGR555
+		u8 *map = 0, *tiles = 0, *lz = 0;
+		size_t lzsz = 0;
+		const u32 msize = rd_le32 (raw + 9);
+		snprintf (path, sizeof (path), "%.*s.plt", (int)(ext - arg), arg);
+		if (msize >= 64 && msize <= 0x100000 && !(msize % 64) && !DecodeLZMAprops (&map, msize, raw + 4, raw + 17, sz - 17) && map
+			&& !stat (path, &st) && st.st_size >= 32 && st.st_size <= 512 && !LoadFileAlloc (path, 0, 0, &pal, &psz, 0, 0, 0, false) && pal)
+		{
+			snprintf (path, sizeof (path), "%.*s.raw", (int)(ext - arg), arg);
+			if (!stat (path, &st) && !LoadFileAlloc (path, 0, 0, &lz, &lzsz, 0, 0, 0, false) && lz && lzsz > 17 && !memcmp (lz, "LMP2", 4))
+			{
+				const u32 tsize = rd_le32 (lz + 9);
+				if (tsize >= 64 && tsize <= 0x100000 && !DecodeLZMAprops (&tiles, tsize, lz + 4, lz + 17, lzsz - 17) && tiles)
+				{
+					const uint n = msize / 2, h = (n + 31) / 32;
+					u8 *rgba = CALLOC ((size_t)256 * 8 * h, 4);
+					for (uint i = 0; i < n; i++)
+					{
+						const uint e = rd_le16 (map + 2 * i), t = e & 1023;
+						if (64 * (t + 1) <= tsize)
+							ntbgx_tile (rgba, 256, 8 * (i % 32), 8 * (i / 32), tiles + 64 * t, 8, e & 1024, e & 2048, 0, pal, psz / 2);
+					}
+					ok = level5_png (arg, ".png", rgba, 256, 8 * h);
+				}
+			}
+		}
+		FREE (map);
+		FREE (tiles);
 		FREE (lz);
 	}
 	else if (!memcmp (raw, "BCGA", 4))
