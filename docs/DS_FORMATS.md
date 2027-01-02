@@ -381,6 +381,10 @@ Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), 
 
 `.lz`: `u32 size`, then classic LZSS (4096 byte ring from 0xfee, LSB-first flags, 1 = literal, pair `lo, hi<<4 | len-3`). `.dsb`/`.dsb3`: `u16 w, u16 h, u16 format`, BGR555 pixels, and for format 6 a following 8-bit alpha plane.
 
+## Daisenryaku `.bgi/.bgs/.bgp`, Captain Morgane `.lzma` / `.img.ds`
+
+`.bgi` tiles, `.bgs` map, `.bgp` palette: the headerless screen triple. `.lzma` is a plain LZMA stream. `.img.ds`: `u32 w, h, DS texture format, size`, the palette, then pixels with rows padded to a power of two.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

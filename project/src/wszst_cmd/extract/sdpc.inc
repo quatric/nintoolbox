@@ -195,6 +195,18 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 			*dec = 0;
 		}
 	}
+	else if (ext && !strcasecmp (ext, ".lzma") && sz > 13 && raw[0] < 225 && !rd_le32 (raw + 9) && rd_le32 (raw + 5) && rd_le32 (raw + 5) <= 0x1000000)
+	{
+		// a plain LZMA stream: 5 property bytes, u64 size, data
+		const u32 total = rd_le32 (raw + 5);
+		ok = !DecodeLZMAprops (dec, total, raw, raw + 13, sz - 13) && *dec;
+		*dsz = total;
+		if (!ok)
+		{
+			FREE (*dec);
+			*dec = 0;
+		}
+	}
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);
@@ -271,7 +283,7 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 		idot[1] = 'n';
 	if (idot && !strcasecmp (idot, ".ntftp"))
 		idot[5] = 0;
-	if (idot && !strcasecmp (idot, ".lz"))
+	if (idot && (!strcasecmp (idot, ".lz") || !strcasecmp (idot, ".lzma")))
 		*idot = 0, idot = strrchr (inner, '.');
 	// a packed archive must not keep a name that says "still compressed"
 	if (idot && !strcasecmp (idot, ".blz"))
