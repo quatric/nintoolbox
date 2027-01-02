@@ -403,6 +403,10 @@ Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), 
 
 `"MAR\0", u32 count, {u32 offset, u32 unpacked size}[count]`. Entries: `"MCM\0", u32 size, u32 block size, u32 blocks, u32 methods, u32 offset[blocks+1]`; the bytes of `methods`, lowest first, are the stages to undo (1 RLE, 2 LZ, 3 Huffman).
 
+## ".nbm" images and International Athletics ".tex"
+
+`.nbm`: `u16 is8bpp, u16 w, u16 h, u16 0`, BGR555 palette, linear pixels. `.tex`: `u32 0x640002, u32 type (0/2), u32 size, u32 w, u32 h, u32 1`, RGBA palette (magenta = transparent), pixels.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
