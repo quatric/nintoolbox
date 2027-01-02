@@ -467,6 +467,10 @@ All start `magic, u16 version`. `.scr`: `char chr_path[128], u16 w, u16 h, u16 0
 
 `.bgmap`: 12 bytes, `u16 width, u16 height`, map. `.bgtile`: 8 bytes, then 8 bpp tiles; tiles and map may be BIOS compressed (LZ10, Huffman or RLE). `.bgpal`: 256 BGR555. `.bg` only names the three.
 
+## Language-suffixed NITRO (Gakken)
+
+`.NSCR_D`, `.NCGR_D`, `.NCLR_D`, `.NCER_D` (also `_E`, `_I`): ordinary NITRO files. Pairing takes the same suffix first, then the plain name; pictures keep the suffix in their name.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

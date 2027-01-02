@@ -17,6 +17,17 @@ static u8 *sprite_load (ccp path, uint *size)
 	return data;
 }
 
+// language suffix of the NITRO file in hand (".NSCR_D" -> "_D"), tried first on its companions
+static char sprite_lang[3];
+
+static void sprite_set_lang (ccp arg)
+{
+	ccp dot = strrchr (arg, '.');
+	*sprite_lang = 0;
+	if (dot && strlen (dot) == 7 && dot[5] == '_' && (!strncasecmp (dot, ".nscr", 5) || !strncasecmp (dot, ".ncer", 5)))
+		snprintf (sprite_lang, sizeof (sprite_lang), "%s", dot + 5);
+}
+
 static u8 *sprite_load_companion (ccp dir, ccp base, ccp ext, uint *size)
 {
 	char path[PATH_MAX];
@@ -76,9 +87,12 @@ static u8 *sprite_load_companion (ccp dir, ccp base, ccp ext, uint *size)
 
 	for (int i = 0; i < n_stems; i++)
 	{
-		for (int c = 0; c < 2; c++)
+		for (int c = 0; c < 4; c++)
 		{
-			ccp e = c == 0 ? upext : ext;
+			if (c < 2 && !*sprite_lang)
+				continue;
+			char e[24];
+			snprintf (e, sizeof (e), "%s%s", c & 1 ? ext : upext, c < 2 ? sprite_lang : "");
 			for (uint s = 0; s < sizeof (suffixes) / sizeof (*suffixes); s++)
 			{
 				snprintf (path, sizeof (path), "%s%s.%s%s", dir, stems[i], e, suffixes[s]);
@@ -206,7 +220,7 @@ static enumError sprites_from_base (ccp dir, ccp base)
 	if (opt_dest && *opt_dest)
 		snprintf (destdir, sizeof (destdir), "%s", opt_dest);
 	else
-		snprintf (destdir, sizeof (destdir), "%s%s.d", dir, base);
+		snprintf (destdir, sizeof (destdir), "%s%s%s.d", dir, base, sprite_lang);
 
 	if (verbose >= 0 || testmode)
 		fprintf (stdlog, "%sSPRITES %s: %u cell%s, %u tiles @%ubpp, %u colors -> %s/\n",
@@ -433,7 +447,7 @@ static enumError nscr_from_base (ccp dir, ccp base)
 	if (opt_dest && *opt_dest)
 		SubstDest (dest, sizeof (dest), base, opt_dest, 0, ".png", false);
 	else
-		snprintf (dest, sizeof (dest), "%s%s.png", dir, base);
+		snprintf (dest, sizeof (dest), "%s%s%s.png", dir, base, sprite_lang);
 
 	if (!opt_overwrite && !access (dest, F_OK))
 	{
@@ -557,6 +571,8 @@ static enumError decode_image_if_possible (ccp arg)
 
 	if (!is_image)
 		return ERR_NOTHING_TO_DO;
+
+	sprite_set_lang (arg);
 
 	// If it's an NCER, sprites_from_base composites full cells
 	if (!memcmp (head, "RECN", 4) || !memcmp (head, "NCER", 4) || is_ext (arg, ".ncer"))
