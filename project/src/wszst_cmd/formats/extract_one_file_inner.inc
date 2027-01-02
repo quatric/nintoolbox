@@ -29,7 +29,10 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 	// Natsume "add" PAC (strict magic): claim it before the loose ".pac" sniffers below.
 	// NUP containers run to tens of GB: claim them (128-byte probe) before any
 	// extractor that loads the whole file.
-	enumError err = extract_nup_file (arg, basedir, depth);
+	enumError err = extract_sdpc_file (arg, basedir, depth);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
+	err = extract_nup_file (arg, basedir, depth);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
 	err = extract_rketdsp_file (arg, basedir, depth);

@@ -295,6 +295,10 @@ Texels use the DS texture formats above.
 - `TextureObject` (Dragon Quest IV, Rikishi): format at 32, log2(width/8) at 36, texel size/offset at 48/52, palette size/offset at 56/60; height follows from the texel size.
 - Yamaha Supercross: `u32` 1, palette offset 0x34, texel offset, `u16` width, height, `u32` texel size, palette size, format.
 
+## SDPC (LZO1X wrapper)
+
+`"SDPC"`, u32le unpacked size, then one plain LZO1X stream (ending `11 00 00`) from offset 8. Wraps NCGR, NCLR, NFTR, NMCR, NSBMD, NTFPACK, EMT, DSCOL and other files in many titles (e.g. Riding Academy 2, Shrek - Smash n' Crash Racing). Output goes to `<name>.d/` together with the same-named graphics companions.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
