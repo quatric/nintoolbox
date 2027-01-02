@@ -704,6 +704,21 @@ static enumError extract_sheets_file (ccp arg)
 		FREE (lz);
 		FREE (tiles);
 	}
+	else if (sz > 36 && !strcasecmp (ext, ".tex") && (rd_le32 (raw + 24) == 3 || rd_le32 (raw + 24) == 4) && rd_le32 (raw + 28) == 1
+			 && rd_le32 (raw + 8) && rd_le32 (raw + 12) && rd_le32 (raw + 8) <= 1024 && rd_le32 (raw + 12) <= 1024)
+	{
+		// Puzzle Time: 36 byte header {u32, u32, u32 width, u32 height, ..., u32 DS texture format at 24, u32 1}, pixels with both
+		// sides padded to a power of two, then the palette
+		const uint fmt = rd_le32 (raw + 24), bits = fmt == 3 ? 4 : 8, w = rd_le32 (raw + 8), h = rd_le32 (raw + 12);
+		uint pw = 8, ph = 8;
+		while (pw < w)
+			pw *= 2;
+		while (ph < h)
+			ph *= 2;
+		const size_t pix = (size_t)pw * ph * bits / 8;
+		if (36 + pix + (2u << bits) == sz)
+			ok = dstex_png (arg, fmt, raw + 36, pw, ph, raw + 36 + pix, 1u << bits, true);
+	}
 	else if (!memcmp (raw, "BCGA", 4))
 	{
 		const u32 size = sz > 20 ? rd_le32 (raw + 16) : 0;

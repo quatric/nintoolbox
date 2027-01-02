@@ -26,6 +26,9 @@ static void sprite_set_lang (ccp arg)
 	*sprite_lang = 0;
 	if (dot && strlen (dot) == 7 && dot[5] == '_' && (!strncasecmp (dot, ".nscr", 5) || !strncasecmp (dot, ".ncer", 5)))
 		snprintf (sprite_lang, sizeof (sprite_lang), "%s", dot + 5);
+	// Rhythm 'n Notes: ".NSCRE" without the underscore
+	else if (dot && strlen (dot) == 6 && strchr ("defisDEFIS", dot[5]) && (!strncasecmp (dot, ".nscr", 5) || !strncasecmp (dot, ".ncer", 5)))
+		snprintf (sprite_lang, sizeof (sprite_lang), "%s", dot + 5);
 }
 
 static u8 *sprite_load_companion (ccp dir, ccp base, ccp ext, uint *size)
