@@ -373,6 +373,8 @@ An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens wi
 
 Animal Planet names the triple `.tile/.tmap/.pal`, the map starting with `u8 width, u8 height`.
 
+Saiyuuki starts `.SCR` with `u32 width, u32 height, u32 0, u32`; layers with no palette file are shown in grey.
+
 Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), and `.nbfc`/`.nbfp` with a `u32` size.
 
 ## ".pimg" (Bibi Blocksberg)

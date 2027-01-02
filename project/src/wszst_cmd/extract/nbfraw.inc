@@ -41,6 +41,12 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 	enumError err = ERR_NOTHING_TO_DO;
 	if (LoadFileAlloc (arg, 0, 0, &tiles, &tsz, 0, 0, 0, false) || !tiles || tsz < 32 || tsz > 0x400000)
 		goto done;
+	// Saiyuuki ".CHR": {u32 tile count, 12 bytes, 4 bit tiles}
+	if (set == 3 && tsz > 16 && rd_le32 (tiles) && rd_le32 (tiles) <= 0x4000 && tsz == 16 + 32ull * rd_le32 (tiles))
+	{
+		tsz -= 16;
+		memmove (tiles, tiles + 16, tsz);
+	}
 	// headerless only: a printable 4 letter start is some other container, and the other extension sets must be whole tiles
 	if (set && ((tsz % 32 && memcmp (tiles, "AGBC", 4)) || !memcmp (tiles, "RGCN", 4) || !memcmp (tiles, "NCCG", 4)))
 		goto done;
@@ -49,6 +55,30 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		pal = nbfraw_load (arg, pals[(i + (set == 8 ? 8 : set == 7 ? 1 : set >= 5 ? set + 1 : set ? 1 : 0)) % 9], &psz);
 		if (pal && (psz < 2 || psz > 0x204 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
 			pal = (FREE (pal), (u8 *)0);
+	}
+	// Saiyuuki: the ".SCR" starts with {u32 width, u32 height, u32 0, u32} and the text layers take their palette from code
+	uint scr_w = 0;
+	if (set == 3)
+	{
+		size_t n = 0;
+		u8 *m = nbfraw_load (arg, ".scr", &n);
+		if (m && n > 16)
+		{
+			const u32 w = rd_le32 (m), h = rd_le32 (m + 4);
+			if (w && h && w <= 1024 && h <= 1024 && !(w % 8) && !(h % 8) && !rd_le32 (m + 8) && 16 + 2ull * (w / 8) * (h / 8) == n)
+				scr_w = w / 8;
+		}
+		FREE (m);
+		if (scr_w && !pal)
+		{
+			psz = 32;
+			pal = MALLOC (psz);
+			for (uint i = 0; i < 16; i++)
+			{
+				const uint g = i * 2 * 0x421;
+				pal[2 * i] = g, pal[2 * i + 1] = g >> 8;
+			}
+		}
 	}
 	if (!pal)
 		goto done;
@@ -85,6 +115,12 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		map_w = map[0];
 		msz -= 2;
 		memmove (map, map + 2, msz);
+	}
+	if (scr_w && map && msz > 16)
+	{
+		map_w = scr_w;
+		msz -= 16;
+		memmove (map, map + 16, msz);
 	}
 	const uint ncol = (uint)psz / 2, nent = (uint)msz / 2;
 	if (set == 6 && msz == 800) // Daisenryaku unit cards are 20 x 20 tiles
