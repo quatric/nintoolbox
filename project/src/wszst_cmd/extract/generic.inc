@@ -1,7 +1,7 @@
 // Last resort, tried only after every specific decoder has declined a file. Three structures that many DS games build their own containers from, each accepted only when it accounts for the file exactly; the parts go to "<name>.d/" and are decoded like any other member:
 //  - a 4..20 byte private header followed by one Nintendo LZ10/LZ11 stream that ends at the end of the file
 //  - an offset table: {u32 n, n x {u32 offset, u32 size}}, {u32 n, n x u32 offset} or {n x u32 offset} with the data starting right after it
-//  - complete NITRO-System resources (header with byte order mark, size and block count) embedded anywhere inside the file
+//  - complete NITRO-System resources (header with byte order mark, size and block count) embedded anywhere inside the file, plain or as LZ10/LZ11 streams
 static bool generic_lz_fits (const u8 *d, size_t sz)
 {
 	const u8 type = d[0];
@@ -143,6 +143,39 @@ static uint generic_embedded (const u8 *d, size_t sz, generic_part_t *part, uint
 	return used;
 }
 
+// LZ10/LZ11 streams anywhere in the file that start with a NITRO resource header (a literal byte run: flag 0, then the magic and byte order mark) and
+// unpack to exactly the size that header states. The unpacked resources are collected in 'e'.
+static uint generic_packed (const u8 *d, size_t sz, nintendo_sarc_entry_t *e, uint max)
+{
+	static const char magic[][5] = { "RGCN", "RLCN", "RCSN", "RECN", "RNAN", "BMD0", "BTX0", "BCA0" };
+	uint used = 0;
+	for (size_t o = 0; o + 16 <= sz && used < max; o++)
+	{
+		if ((d[o] != 0x10 && d[o] != 0x11) || d[o + 4] || (d[o + 9] != 0xff && d[o + 9] != 0xfe))
+			continue;
+		const u32 total = rd_le32 (d + o) >> 8;
+		if (total <= 16 || total > 0x400000)
+			continue;
+		uint i = 0;
+		while (i < sizeof (magic) / sizeof (*magic) && memcmp (d + o + 5, magic[i], 4))
+			i++;
+		if (i == sizeof (magic) / sizeof (*magic))
+			continue;
+		u8 *dec = 0;
+		uint ds = 0;
+		const size_t avail = sz - o < (size_t)total * 2 + 64 ? sz - o : (size_t)total * 2 + 64;
+		if (!DecodeLZ10LZ11 (&dec, &ds, d + o, avail) && dec && ds == total && rd_le32 (dec + 8) == total)
+		{
+			char name[32], ext[8];
+			snprintf (name, sizeof (name), "%04u.%s", used, generic_ext (dec, ds, ext));
+			if (OwnedEntryAdd (e, used, name, dec, ds))
+				used++;
+		}
+		FREE (dec);
+	}
+	return used;
+}
+
 static enumError extract_generic_file (ccp arg, ccp basedir, uint depth)
 {
 	u8 *raw = 0, *dec = 0;
@@ -194,6 +227,16 @@ static enumError extract_generic_file (ccp arg, ccp basedir, uint depth)
 			err = write_owned_entries (arg, basedir, depth, tag, e, used);
 		else
 			ResetOwnedEntries (e, n);
+	}
+	else
+	{
+		enum { MAXPACK = 512 };
+		nintendo_sarc_entry_t *e = CALLOC (MAXPACK, sizeof (*e));
+		const uint used = generic_packed (raw, sz, e, MAXPACK);
+		if (used)
+			err = write_owned_entries (arg, basedir, depth, "packed NITRO", e, used);
+		else
+			ResetOwnedEntries (e, MAXPACK);
 	}
 done:
 	FREE (part);
