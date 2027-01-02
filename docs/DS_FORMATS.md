@@ -451,6 +451,10 @@ Headerless DS texture and palette: up to 16 colours = 4 bpp, up to 32 = A3I5, ot
 
 `.bmp` starting `"TX"`: `u16 width, height, frames, 0`, `u8 bits` (4/8), `u8 alpha bits` (0 = paletted, 3 = A3I5, 5 = A5I3), `u32 palette id`, `u32 0`, then the frames. Pixels are rows with the width padded to a power of two; otherwise they are columns with the height padded. The palette is `Palettes/<id>_<bits>.pal` further up the tree.
 
+## "VSCR" / "VCHR" / "VPAL" (Imagine Fashion Designer, Girls Life)
+
+All start `magic, u16 version`. `.scr`: `char chr_path[128], u16 w, u16 h, u16 0`, map of w*h entries. `.chr`: `char pal_path[128], u16 w, u16 h, u16 8bpp`, tiles. `.pal`: `u16 colours, u16`, BGR555. Paths are from the data root; `.chr` is often `.chr.lz`.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
