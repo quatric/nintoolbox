@@ -73,6 +73,43 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 			*dec = 0;
 		}
 	}
+	else if (!memcmp (raw, ".POO", 4) && sz > 9)
+	{
+		// Moto Racer DS: {".POO", u32 size}; byte c < 0x80: c + 1 literals, else with the next byte d a copy of (d & 15) + 3 bytes from 2048 - ((c & 0x7f) << 4 | d >> 4) back
+		const u32 total = rd_le32 (raw + 4);
+		if (total && total <= 0x1000000)
+		{
+			*dec = MALLOC (total);
+			size_t i = 8, o = 0;
+			while (i < sz && o < total)
+			{
+				const uint c = raw[i++];
+				if (c < 0x80)
+				{
+					if (i + c + 1 > sz || o + c + 1 > total)
+						break;
+					memcpy (*dec + o, raw + i, c + 1);
+					i += c + 1, o += c + 1;
+					continue;
+				}
+				if (i >= sz)
+					break;
+				const uint v = (c & 0x7f) << 8 | raw[i++];
+				const uint n = (v & 15) + 3, dist = 2048 - (v >> 4);
+				if (dist > o || o + n > total)
+					break;
+				for (uint k = 0; k < n; k++, o++)
+					(*dec)[o] = (*dec)[o - dist];
+			}
+			ok = o == total;
+			*dsz = o;
+			if (!ok)
+			{
+				FREE (*dec);
+				*dec = 0;
+			}
+		}
+	}
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);

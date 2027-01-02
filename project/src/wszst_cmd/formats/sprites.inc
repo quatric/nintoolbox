@@ -351,15 +351,18 @@ static enumError nscr_from_base (ccp dir, ccp base)
 		nclr_data = sprite_load_nearest (dir, base, "nclr", &nclr_size);
 
 	// tiles stored under another extension, some of them packed
-	for (uint i = 0; !ncgr_data && i < 2; i++)
+	for (uint i = 0; (!ncgr_data || (ncgr_size > 4 && memcmp (ncgr_data, "RGCN", 4))) && i < 4; i++)
 	{
-		static const char *const other[2] = { "acgr", "ncgr_" };
+		static const char *const other[4] = { "NCGR", "ncgr", "acgr", "ncgr_" };
 		char path[PATH_MAX];
 		snprintf (path, sizeof (path), "%s%s%s.%s", dir, *dir ? "/" : "", base, other[i]);
 		u8 *dec = 0;
 		uint dsz = 0;
 		if (sdpc_unpack (path, &dec, &dsz))
+		{
+			FREE (ncgr_data);
 			ncgr_data = dec, ncgr_size = dsz;
+		}
 	}
 
 	// screens whose palette lives in code or another folder are still shown, in shades of grey

@@ -358,6 +358,10 @@ An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens wi
 
 `"ZL", u32 size`, raw deflate stream. Unpacked like SDPC; screens also find their tiles in `.acgr` and LZ packed `.ncgr_` files.
 
+## ".POO" compression (Moto Racer DS)
+
+`".POO", u32 size`, then tokens: `c < 0x80` = `c + 1` literals; otherwise with next byte `d`, `v = (c & 0x7f) << 8 | d`, copy `(v & 15) + 3` bytes from `2048 - (v >> 4)` back. Often one padding byte follows. Wraps NCGR, NSBMD, NSBTX, NSBCA and more.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
