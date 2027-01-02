@@ -308,6 +308,10 @@ Texels use the DS texture formats above.
 - `.raw` (Discolight, Adventure in Vegas): `u32 0, u16 width, u16 height, u16 BGR555[width*height]`; alpha is bit 15, pictures with no alpha bit at all are opaque.
 - `.tex` (Infinite Space): `u32 format, u16 width, u16 height, u32 44, u32 texel size`, zeros, texels at 44, then a BGR555 palette. Formats 0/1/2 = 2/4/8 bpp, 4 = A3I5, 5 = A5I3, 6 = direct colour.
 
+## Hannah Montana - Music Jam backgrounds
+
+`.bgmap` = `u16 ?, u16 compressed, u32, u32, u16 width, u16 height` (tiles) + map, `.bgtile` = `u16, u16, u32` + 8 bpp tiles, `.bgpal` = 256 BGR555 colours. Compressed streams are Nintendo LZ (0x10/0x11) or run length (0x30).
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

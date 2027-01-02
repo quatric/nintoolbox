@@ -925,3 +925,4 @@
 #include "extract/mapraw.inc"
 #include "extract/thqtex.inc"
 #include "extract/raw16.inc"
+#include "extract/hmbg.inc"
