@@ -399,6 +399,10 @@ Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), 
 
 `.S`, `.G`, `.C` are ordinary NSCR, NCGR and NCLR files.
 
+## "MAR" archives and "MCM" packing (Bokura wa Kaseki Holder)
+
+`"MAR\0", u32 count, {u32 offset, u32 unpacked size}[count]`. Entries: `"MCM\0", u32 size, u32 block size, u32 blocks, u32 methods, u32 offset[blocks+1]`; the bytes of `methods`, lowest first, are the stages to undo (1 RLE, 2 LZ, 3 Huffman).
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

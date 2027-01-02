@@ -921,6 +921,7 @@
 #include "extract/hsms.inc"
 #include "extract/generic.inc"
 #include "extract/sdpc.inc"
+#include "extract/marc.inc"
 #include "extract/vgfx.inc"
 #include "extract/mapraw.inc"
 #include "extract/thqtex.inc"
