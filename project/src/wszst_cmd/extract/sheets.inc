@@ -141,7 +141,7 @@ static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -173,9 +173,9 @@ static enumError extract_sheets_file (ccp arg)
 		if ((bits == 4 || bits == 8) && w && h && w <= 512 && h <= 512 && 16 + (2ull << bits) + (u64)w * h * bits / 8 == sz)
 			ok = dstex_png (arg, bits == 4 ? 3 : 4, raw + 16 + (2u << bits), w, h, raw + 16, 1u << bits, true);
 	}
-	else if (sz > 12 && !strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg"))
+	else if (sz > 12 && !strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp"))
 		ok = sheet_pimg (arg, raw, sz);
-	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg")))
+	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp")))
 	{
 		// Youda Legend: {u16 width, u16 height, u16 format, BGR555 pixels[, alpha bytes]}; format 6 has the alpha plane
 		const uint w = rd_le16 (raw), h = rd_le16 (raw + 2), f = rd_le16 (raw + 4), bytes = f == 6 ? 3 : 2;
@@ -191,7 +191,7 @@ static enumError extract_sheets_file (ccp arg)
 			ok = level5_png (arg, ".png", rgba, w, h);
 		}
 	}
-	else if (sz > 16 && !strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg"))
+	else if (sz > 16 && !strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp"))
 	{
 		// Captain Morgane ".img.ds": {u32 width, u32 height, u32 DS texture format, u32 size, pixels (rows padded to a power of two), palette}
 		const u32 w = rd_le32 (raw), h = rd_le32 (raw + 4), f = rd_le32 (raw + 8), len = rd_le32 (raw + 12);
@@ -423,6 +423,65 @@ static enumError extract_sheets_file (ccp arg)
 			}
 			else if (nc && 8 + 2 * (size_t)nc <= psz && (pbits == 4 || pbits == 8) && 8ull + rd_le32 (raw + 4) == sz)
 				ok = sheet_png (arg, raw + 8, (sz - 8) / (8 * pbits), pbits, 32, pal + 8, nc);
+		}
+	}
+	else if (sz > 20 && !strcasecmp (ext, ".bmp") && raw[0] == 'T' && raw[1] == 'X' && (raw[10] == 4 || raw[10] == 8))
+	{
+		// {"TX", u16 width, u16 height, u16 frames, u16, u8 bits, u8 alpha bits, u32 palette id, u32, frames}; 3 alpha bits is A3I5,
+		// 5 is A5I3. Rows with the width padded to a power of two, or else columns with the height padded. The palette is
+		// "Palettes/<id>_<bits>.pal" in a folder further up
+		const uint w = rd_le16 (raw + 2), h = rd_le16 (raw + 4), n = rd_le16 (raw + 6), bits = raw[10], alpha = raw[11];
+		uint pw = 8, ph = 8;
+		while (pw < w && pw < 1024)
+			pw *= 2;
+		while (ph < h && ph < 1024)
+			ph *= 2;
+		uint frame = 0, stride = 0;
+		bool columns = false;
+		if (w && h && n && w <= 1024 && h <= 1024 && n <= 256 && h * n <= 4096)
+		{
+			const uint rows[2] = { h, ph };
+			for (uint k = 0; k < 2 && !frame; k++)
+				if (20 + (u64)pw * rows[k] * n * bits / 8 == sz)
+					frame = pw * rows[k], stride = pw;
+			if (!frame && 20 + (u64)w * ph * n * bits / 8 == sz)
+				frame = w * ph, stride = ph, columns = true;
+		}
+		if (frame)
+		{
+			char dir[PATH_MAX];
+			snprintf (dir, sizeof (dir), "%s", arg);
+			*path = 0;
+			for (uint up = 0; up < 8 && !*path; up++)
+			{
+				char *slash = strrchr (dir, '/');
+				if (slash)
+					*slash = 0;
+				else if (up)
+					break;
+				else
+					snprintf (dir, sizeof (dir), ".");
+				static const char *const sub[2] = { "Palettes", "CMN/Palettes" };
+				for (uint k = 0; k < 2 && !*path; k++)
+				{
+					snprintf (path, sizeof (path), "%s/%s/%u_%u.pal", dir, sub[k], rd_le32 (raw + 12), bits);
+					if (stat (path, &st))
+						*path = 0;
+				}
+			}
+			if (*path && st.st_size >= 32 && st.st_size <= 512 && !LoadFileAlloc (path, 0, 0, &pal, &psz, 0, 0, 0, false) && pal)
+				{
+				u8 *tex = MALLOC ((size_t)w * h * n);
+				for (uint f = 0; f < n; f++)
+					for (uint y = 0; y < h; y++)
+						for (uint x = 0; x < w; x++)
+						{
+							const uint i = f * frame + (columns ? x * stride + y : y * stride + x);
+							tex[((size_t)f * h + y) * w + x] = bits == 8 ? raw[20 + i] : raw[20 + i / 2] >> (i & 1) * 4 & 15;
+						}
+				ok = dstex_png (arg, alpha == 3 ? 1 : alpha == 5 ? 6 : 4, tex, w, h * n, pal, psz / 2, true);
+				FREE (tex);
+			}
 		}
 	}
 	else if (!memcmp (raw, "BCGA", 4))
