@@ -931,4 +931,5 @@
 #include "extract/tengai.inc"
 #include "extract/arch.inc"
 #include "extract/texdata.inc"
+#include "extract/sheets.inc"
 #include "extract/bbftex.inc"

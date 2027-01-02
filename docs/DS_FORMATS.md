@@ -348,6 +348,12 @@ An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens wi
 
 `"TextureData"` padded to 16 bytes, `u32 n, u32 width, u32 height, u32`, `n × {u32 offset, u32 size}` (from the end of the table), `TextureObject` members.
 
+## Mamechishiki, Dragon Ball Z and Canvas Curse pictures
+
+- `.bpix`: `u8 bits, u8 log2(w/8) << 4 | log2(h/8), ..., u16 size at 6, u32` + linear pixels at 12. `.btex`: `u32 palette bytes`, palette, then a `.bpix` block. `.bchr` (`u32 size`, 8 bpp tiles) + `.bpal` (`u32 bytes`, colours).
+- `.chr` `"dCHR", u8 2, u8 palettes, u16 tiles`, palettes of 16 colours, 4 bpp tiles, cell data.
+- `.cga` `"BCGA", u32, u32 DS format, u32, u32 size`, tiles at 20; `.cla` `"BCLA", u32, u32 colours`, colours at 12.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
