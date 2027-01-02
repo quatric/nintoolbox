@@ -217,6 +217,17 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 			*dec = 0;
 		}
 	}
+	else if (!memcmp (raw, "1OZL", 4) && sz > 13 && rd_le32 (raw + 8) == sz - 12)
+	{
+		// Ouendan 2: {"1OZL" ("LZO1" stored backwards), u32 size, u32 packed size, LZO1X stream}
+		const u32 total = rd_le32 (raw + 4);
+		ok = total && total <= 0x4000000 && !DecodeLZO1XGrow (dec, dsz, raw + 12, sz - 12) && *dec && *dsz == total;
+		if (!ok)
+		{
+			FREE (*dec);
+			*dec = 0;
+		}
+	}
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);
@@ -295,6 +306,10 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 		idot[5] = 0;
 	if (idot && (!strcasecmp (idot, ".lz") || !strcasecmp (idot, ".lzma") || !strcasecmp (idot, ".nlz")))
 		*idot = 0, idot = strrchr (inner, '.');
+	// "name.ncgr_" is the packed form of "name.ncgr"
+	const uint il = strlen (inner);
+	if (il && inner[il - 1] == '_')
+		inner[il - 1] = 0, idot = strrchr (inner, '.');
 	// a packed archive must not keep a name that says "still compressed"
 	if (idot && !strcasecmp (idot, ".blz"))
 		snprintf (idot, sizeof (inner) - (idot - inner), "%s", dsz > 4 && !memcmp (dec, "NARC", 4) ? ".narc" : ".bin");
@@ -303,10 +318,15 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 
 	ccp dot = strrchr (base, '.');
 	static const char comp[][5] = { "ncgr", "nclr", "ncer", "nanr" };
-	bool is_screen_set = dot && (!strcasecmp (dot, ".nscr") || !strcasecmp (dot, ".ncgr") || !strcasecmp (dot, ".acgr") || !strcasecmp (dot, ".ncer") || !strcasecmp (dot, ".nanr"));
+	// companions of a "*_" file carry the underscore as well
+	const bool under = *base && base[strlen (base) - 1] == '_';
+	char plain_ext[16] = "";
+	if (dot)
+		snprintf (plain_ext, sizeof (plain_ext), "%.*s", (int)(strlen (dot) - under), dot);
+	bool is_screen_set = dot && (!strcasecmp (plain_ext, ".nscr") || !strcasecmp (plain_ext, ".ncgr") || !strcasecmp (plain_ext, ".acgr") || !strcasecmp (plain_ext, ".ncer") || !strcasecmp (plain_ext, ".nanr"));
 	for (uint i = 0; is_screen_set && used && used < MAXPART && i < sizeof (comp) / sizeof (*comp); i++)
 	{
-		if (!strcasecmp (dot + 1, comp[i]))
+		if (!strcasecmp (plain_ext + 1, comp[i]))
 			continue;
 		for (uint up = 0; up < 3; up++)
 		{
@@ -314,8 +334,10 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 			snprintf (ext, sizeof (ext), "%s", comp[i]);
 			for (char *p = ext; up == 1 && *p; p++)
 				*p = toupper ((u8)*p);
-			snprintf (path, sizeof (path), "%.*s.%s", (int)(dot - arg), arg, ext);
-			if (up == 2 && (i > 1 || !sdpc_nearest (path, sizeof (path), arg, ext)))
+			snprintf (path, sizeof (path), "%.*s.%s%s", (int)(strrchr (arg, '.') - arg), arg, ext, under ? "_" : "");
+			char like[8];
+			snprintf (like, sizeof (like), "%s%s", ext, under ? "_" : "");
+			if (up == 2 && (i > 1 || !sdpc_nearest (path, sizeof (path), arg, like)))
 				break;
 			u8 *c = 0;
 			uint csz = 0;
