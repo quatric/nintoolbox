@@ -367,6 +367,10 @@ An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens wi
 - `.ucg`/`.bcg` `"UNCG"|"UBCG", u32 w, u32 h (tiles), u32`, 4 bpp tiles. `.ucl` `"UNCL", u32, u32, u32`, BGR555. `.usc` `"UNSC", u32 w, u32 h, u32`, map.
 - `.sprite` `"SPRT", u32 bits, u32 w, u32 h`, `1 << bits` colours, linear pixels.
 
+## "PMOC" chunked compression (LEGO Battles) and `.blz`
+
+`"PMOC", u32 size, u32 chunks, u32 largest chunk, u32 packed size[chunks]`, then one LZ10/LZ11 stream per chunk. Bikkuriman's `.blz` is a plain LZ10/LZ11 stream (holding a NARC).
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

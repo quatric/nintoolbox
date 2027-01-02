@@ -110,6 +110,45 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 			}
 		}
 	}
+	else if (ext && !strcasecmp (ext, ".blz") && (raw[0] == 0x10 || raw[0] == 0x11) && sz > 16)
+	{
+		// Bikkuriman: an ordinary LZ10 / LZ11 stream under this name
+		ok = !DecodeLZ10LZ11 (dec, dsz, raw, sz) && *dec && *dsz == rd_le32 (raw) >> 8;
+		if (!ok)
+		{
+			FREE (*dec);
+			*dec = 0;
+		}
+	}
+	else if (!memcmp (raw, "PMOC", 4) && sz > 24)
+	{
+		// LEGO Battles: {"PMOC", u32 size, u32 chunks, u32 largest chunk, u32 packed size[chunks]}, then one LZ10 / LZ11 stream per chunk
+		const u32 total = rd_le32 (raw + 4), n = rd_le32 (raw + 8);
+		if (total && total <= 0x1000000 && n && n <= 0x4000 && 16 + 4ull * n <= sz)
+		{
+			*dec = MALLOC (total);
+			size_t i = 16 + 4 * (size_t)n, o = 0;
+			for (u32 c = 0; c < n; c++)
+			{
+				const u32 len = rd_le32 (raw + 16 + 4 * c);
+				u8 *part = 0;
+				uint plen = 0;
+				const bool good = len >= 4 && len <= sz - i && !DecodeLZ10LZ11 (&part, &plen, raw + i, len) && part && plen <= total - o;
+				if (good)
+					memcpy (*dec + o, part, plen), o += plen, i += len;
+				FREE (part);
+				if (!good)
+					break;
+			}
+			ok = o == total;
+			*dsz = o;
+			if (!ok)
+			{
+				FREE (*dec);
+				*dec = 0;
+			}
+		}
+	}
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);
@@ -186,6 +225,9 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 		idot[1] = 'n';
 	if (idot && !strcasecmp (idot, ".ntftp"))
 		idot[5] = 0;
+	// a packed archive must not keep a name that says "still compressed"
+	if (idot && !strcasecmp (idot, ".blz"))
+		snprintf (idot, sizeof (inner) - (idot - inner), "%s", dsz > 4 && !memcmp (dec, "NARC", 4) ? ".narc" : ".bin");
 	if (OwnedEntryAdd (e, used, inner, dec, dsz))
 		used++;
 
