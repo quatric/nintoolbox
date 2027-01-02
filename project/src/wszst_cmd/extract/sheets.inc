@@ -172,7 +172,7 @@ static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".nscr") && strcasecmp (ext, ".bgmap"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".nscr") && strcasecmp (ext, ".bgmap") && strcasecmp (ext, ".char") && strcasecmp (ext, ".IndexBitmap"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -718,6 +718,23 @@ static enumError extract_sheets_file (ccp arg)
 		const size_t pix = (size_t)pw * ph * bits / 8;
 		if (36 + pix + (2u << bits) == sz)
 			ok = dstex_png (arg, fmt, raw + 36, pw, ph, raw + 36 + pix, 1u << bits, true);
+	}
+	else if ((!strcasecmp (ext, ".IndexBitmap") && sz == 256 * 192) || (!strcasecmp (ext, ".char") && !(sz % 32) && sz <= 0x8000))
+	{
+		// The Tower DS: ".Char" 4 bit tiles and 256 x 192 ".IndexBitmap" pictures, each with a ".Palette" of the same name
+		const bool bitmap = ext[1] == 'I' || ext[1] == 'i';
+		snprintf (path, sizeof (path), "%.*s.Palette", (int)(ext - arg), arg);
+		if (!stat (path, &st) && st.st_size == (bitmap ? 512 : 32) && !LoadFileAlloc (path, 0, 0, &pal, &psz, 0, 0, 0, false) && pal)
+		{
+			if (bitmap)
+				ok = dstex_png (arg, 4, raw, 256, 192, pal, 256, false);
+			else
+			{
+				// no sizes are stored: square or twice as wide as high for sprite sized files, otherwise 32 tiles across
+				const uint n = sz / 32, across = n <= 2 ? n : n <= 4 ? 2 : n <= 16 ? 4 : n <= 64 ? 8 : 32;
+				ok = sheet_png (arg, raw, n, 4, across, pal, 16);
+			}
+		}
 	}
 	else if (!memcmp (raw, "BCGA", 4))
 	{
