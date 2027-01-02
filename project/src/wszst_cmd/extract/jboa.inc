@@ -1,3 +1,4 @@
+// Two header variants exist (with and without s16[4] screen bounds before the frame data path).
 // "JBOA" (".aap", Battle of Giants engine): the sprite animation manifest that goes with an ".atb" (SLBT tile data) and a "TTLP" palette. Little endian: {char "JBOA", 6 bytes flags, u32 len + atb path, u32 npal,
 // npal * {u32 len + palette path}, u32 nanims, nanims * {u16 3, u32 nframes, nframes * {u32 nobj, nobj * {u16 attr0, u16 attr1, u16 attr2}, 8 bytes}}}. The three u16 are Nintendo DS OAM attributes: attr0 low byte y,
 // attr0/attr1 top bits shape/size, attr1 low 9 bits x, attr2 low 10 bits the tile index in 32 byte units of the unpacked SLBT data (tiles of one object follow each other, row by row), attr2 top 4 bits the 16 color bank.
@@ -15,7 +16,8 @@ static enumError extract_jboa_file (ccp arg, ccp basedir, uint depth)
 		return ERR_NOTHING_TO_DO;
 	if (sz < 0x20 || memcmp (raw, "JBOA", 4))
 		goto done;
-	size_t p = 10;
+	// later titles insert s16[4] screen bounds before the u16: the path then starts at 22 instead of 14
+	size_t p = sz > 22 && rd_le32 (raw + 10) - 5 > 195 && rd_le32 (raw + 18) - 5 <= 195 ? 18 : 10;
 #define JB_NEED(n) do { if ((size_t)(n) > sz - p) goto done; } while (0)
 	JB_NEED (4);
 	u32 n = rd_le32 (raw + p);
@@ -72,11 +74,22 @@ static enumError extract_jboa_file (ccp arg, ccp basedir, uint depth)
 			p += 4;
 			if (no > 256)
 				goto done;
-			JB_NEED (6 * (size_t)no + 8);
+			JB_NEED (6 * (size_t)no);
 			for (u32 o = 0; o < no; o++)
 				if (rd_le16 (raw + p + 6 * o) & 0x100)
 					goto done;
-			p += 6 * no + 8;
+			p += 6 * no;
+			// two lists of 8 byte boxes, usually empty
+			for (uint t = 0; t < 2; t++)
+			{
+				JB_NEED (4);
+				const u32 nb = rd_le32 (raw + p);
+				p += 4;
+				if (nb > 256)
+					goto done;
+				JB_NEED (8 * (size_t)nb);
+				p += 8 * nb;
+			}
 		}
 	}
 	if (!nfr || sz - p > 1)
@@ -124,7 +137,9 @@ static enumError extract_jboa_file (ccp arg, ccp basedir, uint depth)
 		{
 			const u32 no = rd_le32 (raw + p);
 			const u8 *ob = raw + p + 4;
-			p += 4 + 6 * no + 8;
+			p += 4 + 6 * no;
+			for (uint t = 0; t < 2; t++)
+				p += 4 + 8 * rd_le32 (raw + p);
 			int x0 = 1 << 20, y0 = 1 << 20, x1 = -(1 << 20), y1 = -(1 << 20);
 			struct { int x, y, w, h; uint ti, bank; } objs[256];
 			uint k = 0;
