@@ -441,7 +441,7 @@ Headerless DS texture and palette: up to 16 colours = 4 bpp, up to 32 = A3I5, ot
 
 ## Sunrise Anime Zuke bitmaps, Naruto `.acg/.acl/.asc`
 
-`.tbmps` + `.tbmpp`: 384x384 8 bpp bitmap. `.tcbin` + `.tpbin`: 8 bpp tiles, 160x120 (19264 bytes) or 96x96 (9280), one tile spare. Naruto: Path of the Ninja stores the screen triple as `.acg/.acl/.asc`.
+`.tbmps` + `.tbmpp`: 384x384 8 bpp bitmap. `.tcbin` + `.tpbin`: 8 bpp tiles, 160x120 (19264 bytes) or 96x96 (9280), one tile spare. Naruto: Path of the Ninja stores the screen triple as `.acg/.acl/.asc`; Safecracker as `.raw/.pal/.map` (8 bpp).
 
 ## "ANCL" / "ATEX" / "ANCG" (Tsubasa Chronicle, Akko de Pon)
 

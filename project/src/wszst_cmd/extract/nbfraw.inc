@@ -28,10 +28,10 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 {
 	ccp dot = strrchr (arg, '.');
 	// the same headerless triple goes by several extension sets
-	static const char *const sets[9] = { ".nbfc", ".char", ".til", ".chr", ".cg", ".nbfcn", ".bgi", ".tile", ".acg" };
-	static const char *const pals[9] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col", ".nbfpn", ".bgp", ".acl" };
+	static const char *const sets[10] = { ".nbfc", ".char", ".til", ".chr", ".cg", ".nbfcn", ".bgi", ".tile", ".acg", ".raw" };
+	static const char *const pals[10] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col", ".nbfpn", ".bgp", ".acl", ".pal" };
 	int set = -1;
-	for (int i = 0; dot && i < 9; i++)
+	for (int i = 0; dot && i < 10; i++)
 		if (!strcasecmp (dot, sets[i]))
 			set = i;
 	if (set < 0)
@@ -47,12 +47,23 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		tsz -= 16;
 		memmove (tiles, tiles + 16, tsz);
 	}
+	// ".raw" is too common a name: only the full ".raw/.map/.pal" triple (Safecracker)
+	if (set == 9)
+	{
+		size_t n = 0, m = 0;
+		u8 *a = nbfraw_load (arg, ".map", &n), *b = nbfraw_load (arg, ".pal", &m);
+		const bool all = a && b && n == 1536 && m == 512 && !(tsz % 64);
+		FREE (a);
+		FREE (b);
+		if (!all)
+			goto done;
+	}
 	// headerless only: a printable 4 letter start is some other container, and the other extension sets must be whole tiles
 	if (set && ((tsz % 32 && memcmp (tiles, "AGBC", 4)) || !memcmp (tiles, "RGCN", 4) || !memcmp (tiles, "NCCG", 4)))
 		goto done;
-	for (int i = 0; !pal && i < 9; i++)
+	for (int i = 0; !pal && i < 10; i++)
 	{
-		pal = nbfraw_load (arg, pals[(i + (set == 8 ? 8 : set == 7 ? 1 : set >= 5 ? set + 1 : set ? 1 : 0)) % 9], &psz);
+		pal = nbfraw_load (arg, pals[(i + (set == 9 ? 1 : set == 8 ? 8 : set == 7 ? 1 : set >= 5 ? set + 1 : set ? 1 : 0)) % 10], &psz);
 		if (pal && (psz < 2 || psz > 0x204 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
 			pal = (FREE (pal), (u8 *)0);
 	}
@@ -89,7 +100,7 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		memmove (tiles, tiles + 4, tsz);
 		memmove (pal, pal + 4, psz);
 	}
-	map = nbfraw_load (arg, set == 8 ? ".asc" : set == 7 ? ".tmap" : set == 6 ? ".bgs" : set ? ".scr" : ".nbfs", &msz);
+	map = nbfraw_load (arg, set == 9 ? ".map" : set == 8 ? ".asc" : set == 7 ? ".tmap" : set == 6 ? ".bgs" : set ? ".scr" : ".nbfs", &msz);
 	if (map && msz >= 4 && !memcmp (map, "VSCR", 4))
 		map = (FREE (map), (u8 *)0), msz = 0;
 	// "AGBC" tiles (".chr" with a ".col" palette): {"AGBC", u32 8 bit flag, u32 width, u32 height (tiles), tiles}
