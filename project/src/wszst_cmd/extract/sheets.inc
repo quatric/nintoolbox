@@ -159,11 +159,20 @@ static bool ds_root_path (char *path, size_t size, ccp arg, ccp name, ccp suffix
 	return false;
 }
 
+// any of the BIOS compressions: LZ10/11, Huffman or run length
+static enumError ds_unbios (u8 **dest, uint *dsz, const u8 *src, uint size)
+{
+	if (size < 5)
+		return ERR_NOTHING_TO_DO;
+	return (*src & 0xf0) == 0x20 ? DecodeNintendoHuff (dest, dsz, src, size) : *src == 0x30 ? DecodeNintendoRL (dest, dsz, src, size)
+		: DecodeLZ10LZ11 (dest, dsz, src, size);
+}
+
 static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".nscr"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".nscr") && strcasecmp (ext, ".bgmap"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -660,6 +669,40 @@ static enumError extract_sheets_file (ccp arg)
 			}
 		}
 		FREE (chr);
+	}
+	else if (sz > 16 && !strcasecmp (ext, ".bgmap") && rd_le16 (raw + 12) && rd_le16 (raw + 14) && rd_le16 (raw + 12) <= 1024 && rd_le16 (raw + 14) <= 128)
+	{
+		// Clique: ".bgmap" {12 bytes, u16 width, u16 height, map}, ".bgtile" {8 bytes, 8 bpp tiles}; map and tiles may be BIOS compressed, ".bgpal" 256 colours
+		const uint mw = rd_le16 (raw + 12), mh = rd_le16 (raw + 14);
+		u8 *lz = 0, *tiles = 0;
+		size_t lzsz = 0;
+		uint tsz = 0;
+		snprintf (path, sizeof (path), "%.*s.bgtile", (int)(ext - arg), arg);
+		if (!stat (path, &st) && !LoadFileAlloc (path, 0, 0, &lz, &lzsz, 0, 0, 0, false) && lz && lzsz > 12
+			&& !ds_unbios (&tiles, &tsz, lz + 8, lzsz - 8) && tiles)
+		{
+			snprintf (path, sizeof (path), "%.*s.bgpal", (int)(ext - arg), arg);
+			if (!stat (path, &st) && st.st_size >= 32 && st.st_size <= 512 && !LoadFileAlloc (path, 0, 0, &pal, &psz, 0, 0, 0, false) && pal)
+			{
+				u8 *unpacked = 0;
+				uint msz = 0;
+				const u8 *map = raw + 16;
+				if (sz - 16 != 2ull * mw * mh)
+					map = !ds_unbios (&unpacked, &msz, raw + 16, sz - 16) && msz >= 2 * mw * mh ? unpacked : 0;
+				u8 *rgba = map ? CALLOC ((size_t)64 * mw * mh, 4) : 0;
+				for (uint i = 0; map && i < mw * mh; i++)
+				{
+					const uint e = rd_le16 (map + 2 * i), t = e & 1023;
+					if (64 * (t + 1) <= tsz)
+						ntbgx_tile (rgba, 8 * mw, 8 * (i % mw), 8 * (i / mw), tiles + 64 * t, 8, e & 1024, e & 2048, 0, pal, psz / 2);
+				}
+				if (rgba)
+					ok = level5_png (arg, ".png", rgba, 8 * mw, 8 * mh);
+				FREE (unpacked);
+			}
+		}
+		FREE (lz);
+		FREE (tiles);
 	}
 	else if (!memcmp (raw, "BCGA", 4))
 	{
