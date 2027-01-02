@@ -299,6 +299,10 @@ Texels use the DS texture formats above.
 
 `"SDPC"`, u32le unpacked size, then one plain LZO1X stream (ending `11 00 00`) from offset 8. Wraps NCGR, NCLR, NFTR, NMCR, NSBMD, NTFPACK, EMT, DSCOL and other files in many titles (e.g. Riding Academy 2, Shrek - Smash n' Crash Racing). Output goes to `<name>.d/` together with the same-named graphics companions.
 
+## zlib wrapper
+
+`"zlib"`, u32le unpacked size, then a zlib stream from offset 8 (NCGR, NCER, NANR, NSCR, NFTR, BMP in e.g. Johnny Bravo). Unpacked like SDPC.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

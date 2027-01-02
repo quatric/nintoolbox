@@ -1,4 +1,4 @@
-// "SDPC": u32 magic, u32le unpacked size, then one plain LZO1X stream. Found around NCGR, NCLR, NFTR, NMCR, NSBMD and game-private files of many DS titles.
+// "SDPC" and "zlib": u32 magic, u32le unpacked size, then one plain LZO1X or zlib stream. Found around NCGR, NCLR, NFTR, NMCR, NSBMD and game-private files of many DS titles.
 // The unpacked file goes to "<name>.d/" together with the same-named tile, palette, cell and screen files, so that they still pair up.
 static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 {
@@ -10,10 +10,19 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 	if (stat (path, &st) || st.st_size < 12 || st.st_size > 0x4000000 || LoadFileAlloc (path, 0, 0, &raw, &sz, 0, 0, 0, false) || !raw)
 		return false;
 	bool ok = false;
-	if (!memcmp (raw, "SDPC", 4))
+	const bool is_zlib = !memcmp (raw, "zlib", 4) && raw[8] == 0x78;
+	if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);
-		ok = total && total <= 0x4000000 && !DecodeLZO1XGrow (dec, dsz, raw + 8, sz - 8) && *dec && *dsz == total;
+		if (is_zlib && total && total <= 0x4000000)
+		{
+			uLongf got = total;
+			*dec = MALLOC (total);
+			ok = uncompress (*dec, &got, raw + 8, sz - 8) == Z_OK && got == total;
+			*dsz = got;
+		}
+		else
+			ok = total && total <= 0x4000000 && !DecodeLZO1XGrow (dec, dsz, raw + 8, sz - 8) && *dec && *dsz == total;
 		if (!ok)
 		{
 			FREE (*dec);
@@ -22,6 +31,40 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 	}
 	FREE (raw);
 	return ok;
+}
+
+// Palettes are often shared under another name: "<dir>/<stem>.<ext>" with the longest common name prefix (2 characters or more).
+static bool sdpc_nearest (char *out, size_t osize, ccp arg, ccp ext)
+{
+	ccp base = strrchr (arg, '/');
+	char dir[PATH_MAX];
+	snprintf (dir, sizeof (dir), "%.*s", base ? (int)(base - arg) : 1, base ? arg : ".");
+	base = base ? base + 1 : arg;
+	DIR *d = opendir (dir);
+	if (!d)
+		return false;
+	char best[NAME_MAX + 1] = "";
+	uint best_len = 1;
+	struct dirent *de;
+	while ((de = readdir (d)))
+	{
+		ccp dot = strrchr (de->d_name, '.');
+		if (!dot || strcasecmp (dot + 1, ext))
+			continue;
+		uint n = 0;
+		while (base[n] && de->d_name + n < dot && tolower ((u8)base[n]) == tolower ((u8)de->d_name[n]))
+			n++;
+		if (n > best_len || (n == best_len && *best && strcmp (de->d_name, best) < 0))
+		{
+			best_len = n;
+			snprintf (best, sizeof (best), "%s", de->d_name);
+		}
+	}
+	closedir (d);
+	if (!*best)
+		return false;
+	snprintf (out, osize, "%s/%s", dir, best);
+	return true;
 }
 
 static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
@@ -47,13 +90,15 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 	{
 		if (!strcasecmp (dot + 1, comp[i]))
 			continue;
-		for (uint up = 0; up < 2; up++)
+		for (uint up = 0; up < 3; up++)
 		{
 			char path[PATH_MAX], ext[5];
 			snprintf (ext, sizeof (ext), "%s", comp[i]);
-			for (char *p = ext; up && *p; p++)
+			for (char *p = ext; up == 1 && *p; p++)
 				*p = toupper ((u8)*p);
 			snprintf (path, sizeof (path), "%.*s.%s", (int)(dot - arg), arg, ext);
+			if (up == 2 && (i > 1 || !sdpc_nearest (path, sizeof (path), arg, ext)))
+				break;
 			u8 *c = 0;
 			uint csz = 0;
 			size_t plain = 0;
@@ -64,8 +109,10 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 					continue;
 				csz = plain;
 			}
-			ccp cname = strrchr (path, '/');
-			if (OwnedEntryAdd (e, used, cname ? cname + 1 : path, c, csz))
+			// a borrowed companion takes the file's own name so that it pairs up
+			char cname[NAME_MAX + 1];
+			snprintf (cname, sizeof (cname), "%.*s.%s", (int)(dot - base), base, ext);
+			if (OwnedEntryAdd (e, used, cname, c, csz))
 				used++;
 			FREE (c);
 			break;
