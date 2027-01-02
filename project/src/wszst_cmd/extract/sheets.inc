@@ -31,11 +31,76 @@ static bool sheet_bpix (ccp arg, const u8 *d, size_t sz, const u8 *pal, uint nc)
 	return dstex_png (arg, bpp == 4 ? 3 : 4, d + 12, w, h, pal ? pal : ramp, pal ? nc : 256, false);
 }
 
+// ".ucg" / ".bcg": {"UNCG" or "UBCG", u32 width, u32 height (tiles), u32, 4 or 8 bit tiles}; ".ucl": {"UNCL", u32 colours per row, u32 rows, u32, BGR555}; ".usc": {"UNSC", u32 width, u32 height, u32, map}.
+// A screen uses the tiles of the same name; tiles and screens take the palette of the same name or the closest one.
+static bool sheet_unc (ccp arg, ccp ext, const u8 *raw, size_t sz)
+{
+	const bool screen = !memcmp (raw, "UNSC", 4);
+	const u32 mw = rd_le32 (raw + 4), mh = rd_le32 (raw + 8);
+	if (!mw || !mh || mw > 128 || mh > 512 || (screen && 16 + 2ull * mw * mh > sz))
+		return false;
+	char path[PATH_MAX];
+	u8 *cg = 0, *pal = 0;
+	size_t csz = 0, psz = 0;
+	struct stat st;
+	const u8 *tiles = raw + 16;
+	size_t tsz = sz - 16;
+	if (screen)
+	{
+		for (uint i = 0; !cg && i < 2; i++)
+		{
+			snprintf (path, sizeof (path), "%.*s.%s", (int)(ext - arg), arg, i ? "bcg" : "ucg");
+			if (!stat (path, &st) && st.st_size > 16 && st.st_size < 0x100000 && LoadFileAlloc (path, 0, 0, &cg, &csz, 0, 0, 0, false))
+				cg = 0;
+		}
+		if (!cg && sdpc_nearest (path, sizeof (path), arg, "ucg") && !stat (path, &st) && st.st_size > 16 && st.st_size < 0x100000 && LoadFileAlloc (path, 0, 0, &cg, &csz, 0, 0, 0, false))
+			cg = 0;
+		if (!cg)
+			return false;
+		tiles = cg + 16, tsz = csz - 16;
+	}
+	snprintf (path, sizeof (path), "%.*s.ucl", (int)(ext - arg), arg);
+	if (stat (path, &st) && !sdpc_nearest (path, sizeof (path), arg, "ucl"))
+		*path = 0;
+	if (!*path || stat (path, &st) || st.st_size < 48 || st.st_size > 0x1000 || LoadFileAlloc (path, 0, 0, &pal, &psz, 0, 0, 0, false) || !pal || memcmp (pal, "UNCL", 4))
+	{
+		// no palette in reach: shades of grey
+		FREE (pal);
+		psz = 16 + 512;
+		pal = CALLOC (psz, 1);
+		for (uint i = 0; i < 256; i++)
+		{
+			const uint g = (i & 15) * 2 * 0x421;
+			pal[16 + 2 * i] = g, pal[17 + 2 * i] = g >> 8;
+		}
+	}
+	const uint nc = (psz - 16) / 2;
+	// 8 bit when the tile data is twice what the screen's highest tile needs with 32 byte tiles and no bank is named
+	uint bpp = 4, n = tsz / 32;
+	bool ok = false;
+	if (!screen)
+		ok = sheet_png (arg, tiles, n, 4, mw, pal + 16, nc);
+	else
+	{
+		u8 *rgba = CALLOC ((size_t)mw * mh * 64, 4);
+		for (uint i = 0; i < mw * mh; i++)
+		{
+			const uint e = rd_le16 (raw + 16 + 2 * i), t = e & 0x3ff;
+			if (8 * bpp * (t + 1) <= tsz)
+				ntbgx_tile (rgba, 8 * mw, 8 * (i % mw), 8 * (i / mw), tiles + 8 * bpp * t, bpp, e >> 10 & 1, e >> 11 & 1, e >> 12, pal + 16, nc);
+		}
+		ok = level5_png (arg, ".png", rgba, 8 * mw, 8 * mh);
+	}
+	FREE (cg);
+	FREE (pal);
+	return ok;
+}
+
 static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -57,6 +122,15 @@ static enumError extract_sheets_file (ccp arg)
 		const uint np = raw[5], n = rd_le16 (raw + 6);
 		if (np && np <= 16 && 8ull + 32 * np + 32ull * n <= sz)
 			ok = sheet_png (arg, raw + 8 + 32 * np, n, 4, 8, raw + 8, 16);
+	}
+	else if (sz > 16 && (!memcmp (raw, "UNCG", 4) || !memcmp (raw, "UBCG", 4) || !memcmp (raw, "UNSC", 4)))
+		ok = sheet_unc (arg, ext, raw, sz);
+	else if (sz > 16 && !memcmp (raw, "SPRT", 4))
+	{
+		// Cosmos X2 ".sprite": {"SPRT", u32 bits, u32 width, u32 height, 1 << bits colours, linear pixels}
+		const u32 bits = rd_le32 (raw + 4), w = rd_le32 (raw + 8), h = rd_le32 (raw + 12);
+		if ((bits == 4 || bits == 8) && w && h && w <= 512 && h <= 512 && 16 + (2ull << bits) + (u64)w * h * bits / 8 == sz)
+			ok = dstex_png (arg, bits == 4 ? 3 : 4, raw + 16 + (2u << bits), w, h, raw + 16, 1u << bits, true);
 	}
 	else if (!memcmp (raw, "BCGA", 4))
 	{
