@@ -317,6 +317,23 @@ static u8 *sprite_load_nearest (ccp dir, ccp base, ccp ext, uint *size)
 	return sprite_load_companion (dir, best, ext, size);
 }
 
+// an NCLR of 256 greys: one ramp for 8 bit tiles, one per 16 colour bank for 4 bit tiles
+static u8 *sprite_grey_nclr (bool bpp8, uint *size)
+{
+	static const u8 head[0x28] = { 'R', 'L', 'C', 'N', 0xff, 0xfe, 0, 1, 0x28, 2, 0, 0, 0x10, 0, 1, 0, 'T', 'T', 'L', 'P', 0x18, 2, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0x10, 0, 0, 0 };
+	u8 *d = MALLOC (sizeof (head) + 512);
+	memcpy (d, head, sizeof (head));
+	d[0x18] = bpp8 ? 4 : 3;
+	for (uint i = 0; i < 256; i++)
+	{
+		const uint g = bpp8 ? i >> 3 : (i & 15) * 31 / 15, c = g | g << 5 | g << 10;
+		d[sizeof (head) + 2 * i] = c;
+		d[sizeof (head) + 2 * i + 1] = c >> 8;
+	}
+	*size = sizeof (head) + 512;
+	return d;
+}
+
 static enumError nscr_from_base (ccp dir, ccp base)
 {
 	uint nscr_size = 0, ncgr_size = 0, nclr_size = 0;
@@ -330,6 +347,10 @@ static enumError nscr_from_base (ccp dir, ccp base)
 		ncgr_data = sprite_load_nearest (dir, base, "ncgr", &ncgr_size);
 	if (!nclr_data)
 		nclr_data = sprite_load_nearest (dir, base, "nclr", &nclr_size);
+
+	// screens whose palette lives in code or another folder are still shown, in shades of grey
+	if (ncgr_data && !nclr_data && ncgr_size > 0x30)
+		nclr_data = sprite_grey_nclr (rd_le32 (ncgr_data + 0x1c) == 4, &nclr_size);
 
 	if (!ncgr_data || !nclr_data)
 	{

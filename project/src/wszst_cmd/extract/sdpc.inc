@@ -11,7 +11,23 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 		return false;
 	bool ok = false;
 	const bool is_zlib = !memcmp (raw, "zlib", 4) && raw[8] == 0x78;
-	if (is_zlib || !memcmp (raw, "SDPC", 4))
+	ccp ext = strrchr (path, '.');
+	if (ext && !strcasecmp (ext, ".acgr") && sz > 16 && (raw[0] == 0x10 || !memcmp (raw, "RGCA", 4)))
+	{
+		// Happy Cooking: an NCGR whose magic says "RGCA", plain or LZ10 packed
+		if (raw[0] == 'R')
+			*dec = MEMDUP (raw, sz), *dsz = sz, ok = *dsz > 0x30;
+		else
+			ok = !DecodeLZ10LZ11 (dec, dsz, raw, sz) && *dec && *dsz > 0x30 && !memcmp (*dec, "RGCA", 4);
+		if (ok)
+			(*dec)[3] = 'N';
+		else
+		{
+			FREE (*dec);
+			*dec = 0;
+		}
+	}
+	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);
 		if (is_zlib && total && total <= 0x4000000)
@@ -80,12 +96,17 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 	nintendo_sarc_entry_t *e = CALLOC (MAXPART, sizeof (*e));
 	uint used = 0;
 	enumError err = ERR_NOTHING_TO_DO;
-	if (OwnedEntryAdd (e, used, base, dec, dsz))
+	char inner[NAME_MAX + 1];
+	snprintf (inner, sizeof (inner), "%s", base);
+	char *idot = strrchr (inner, '.');
+	if (idot && !strcasecmp (idot, ".acgr"))
+		idot[1] = 'n';
+	if (OwnedEntryAdd (e, used, inner, dec, dsz))
 		used++;
 
 	ccp dot = strrchr (base, '.');
 	static const char comp[][5] = { "ncgr", "nclr", "ncer", "nanr" };
-	bool is_screen_set = dot && (!strcasecmp (dot, ".nscr") || !strcasecmp (dot, ".ncgr") || !strcasecmp (dot, ".ncer") || !strcasecmp (dot, ".nanr"));
+	bool is_screen_set = dot && (!strcasecmp (dot, ".nscr") || !strcasecmp (dot, ".ncgr") || !strcasecmp (dot, ".acgr") || !strcasecmp (dot, ".ncer") || !strcasecmp (dot, ".nanr"));
 	for (uint i = 0; is_screen_set && used && used < MAXPART && i < sizeof (comp) / sizeof (*comp); i++)
 	{
 		if (!strcasecmp (dot + 1, comp[i]))
