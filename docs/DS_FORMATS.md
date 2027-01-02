@@ -316,6 +316,10 @@ Texels use the DS texture formats above.
 
 `"TEX.", u32 DS texture format, u32 log2(width/8), u32 log2(height/8), u32, u32 width, u32 height, u32 palette offset, u32 palette size, u32, u32, u32 texel offset, u32 texel size`. Palette and texel blocks are LZ10 streams or `u8 0, u24 size` + plain data.
 
+## ATV Wild Ride `.tex`
+
+One DS `TEXIMAGE_PARAM` word (size bits 20-25, format 26-28, colour 0 transparency 29), texels, BGR555 palette.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
