@@ -151,6 +151,50 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 	}
 	else if (!memcmp (raw, "RNC", 3) && (raw[3] == 1 || raw[3] == 2) && sz > 20)
 		ok = !DecodeRNC (dec, dsz, raw, sz) && *dec && *dsz;
+	else if (ext && !strcasecmp (ext, ".lz") && sz > 8 && rd_le32 (raw) && rd_le32 (raw) <= 0x400000)
+	{
+		// Youda Legend: {u32 size, LZSS (4096 byte ring starting at 0xfee, flag bits LSB first, 1 = literal)}
+		const u32 total = rd_le32 (raw);
+		u8 ring[4096] = { 0 };
+		uint r = 0xfee, flags = 0;
+		size_t i = 4, o = 0;
+		*dec = MALLOC (total);
+		while (o < total && i < sz)
+		{
+			flags >>= 1;
+			if (!(flags & 0x100))
+			{
+				flags = raw[i++] | 0xff00;
+				if (i >= sz)
+					break;
+			}
+			if (flags & 1)
+			{
+				ring[r] = (*dec)[o++] = raw[i++];
+				r = (r + 1) & 4095;
+			}
+			else
+			{
+				if (i + 2 > sz)
+					break;
+				const uint from = raw[i] | (raw[i + 1] & 0xf0) << 4, n = (raw[i + 1] & 15) + 3;
+				i += 2;
+				for (uint k = 0; k < n && o < total; k++, o++)
+				{
+					ring[r] = (*dec)[o] = ring[(from + k) & 4095];
+					r = (r + 1) & 4095;
+				}
+			}
+		}
+		// both ends have to come out exactly, so that other ".lz" kinds are left alone
+		ok = o == total && i == sz;
+		*dsz = o;
+		if (!ok)
+		{
+			FREE (*dec);
+			*dec = 0;
+		}
+	}
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);
@@ -227,6 +271,8 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 		idot[1] = 'n';
 	if (idot && !strcasecmp (idot, ".ntftp"))
 		idot[5] = 0;
+	if (idot && !strcasecmp (idot, ".lz"))
+		*idot = 0, idot = strrchr (inner, '.');
 	// a packed archive must not keep a name that says "still compressed"
 	if (idot && !strcasecmp (idot, ".blz"))
 		snprintf (idot, sizeof (inner) - (idot - inner), "%s", dsz > 4 && !memcmp (dec, "NARC", 4) ? ".narc" : ".bin");
