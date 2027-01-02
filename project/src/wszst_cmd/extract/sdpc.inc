@@ -149,6 +149,8 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 			}
 		}
 	}
+	else if (!memcmp (raw, "RNC", 3) && (raw[3] == 1 || raw[3] == 2) && sz > 20)
+		ok = !DecodeRNC (dec, dsz, raw, sz) && *dec && *dsz;
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);

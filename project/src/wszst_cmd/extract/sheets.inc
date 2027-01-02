@@ -96,11 +96,52 @@ static bool sheet_unc (ccp arg, ccp ext, const u8 *raw, size_t sz)
 	return ok;
 }
 
+// ".pimg" (Bibi Blocksberg): {u32 1, u16 width, u16 height, u8 8 bit flag, u8 bank, u16 1, 8x8 tiles}. The ".ppal" (u32, BGR555) lives in the
+// matching "pal/" folder; the closest name wins.
+static bool sheet_pimg (ccp arg, const u8 *raw, size_t sz)
+{
+	const uint w = rd_le16 (raw + 4), h = rd_le16 (raw + 6), bpp = raw[8] ? 8 : 4;
+	if (rd_le32 (raw) != 1 || !w || !h || w > 512 || h > 512 || w % 8 || h % 8 || 12 + (size_t)w * h * bpp / 8 != sz)
+		return false;
+	char like[PATH_MAX], path[PATH_MAX];
+	snprintf (like, sizeof (like), "%s", arg);
+	char *dir = strstr (like, "/image/");
+	if (dir && strlen (like) + 1 < sizeof (like) - 2)
+	{
+		memmove (dir + 5, dir + 7, strlen (dir + 7) + 1);
+		memcpy (dir, "/pal/", 5);
+	}
+	u8 *pal = 0;
+	size_t psz = 0;
+	struct stat st;
+	if (!sdpc_nearest (path, sizeof (path), like, "ppal") || stat (path, &st) || st.st_size < 36 || st.st_size > 516
+		|| LoadFileAlloc (path, 0, 0, &pal, &psz, 0, 0, 0, false))
+		FREE (pal), pal = 0, psz = 0;
+	if (!pal)
+	{
+		psz = 4 + 512;
+		pal = CALLOC (psz, 1);
+		for (uint i = 0; i < 256; i++)
+		{
+			const uint g = (bpp == 4 ? (i & 15) * 2 : i >> 3) * 0x421;
+			pal[4 + 2 * i] = g, pal[5 + 2 * i] = g >> 8;
+		}
+	}
+	const uint nc = (psz - 4) / 2;
+	const uint bank = bpp == 4 && 16u * (raw[9] + 1) <= nc ? raw[9] : 0;
+	u8 *rgba = CALLOC ((size_t)w * h, 4);
+	for (uint i = 0; i < w / 8 * (h / 8); i++)
+		ntbgx_tile (rgba, w, 8 * (i % (w / 8)), 8 * (i / (w / 8)), raw + 12 + 8 * bpp * i, bpp, 0, 0, bank, pal + 4, nc);
+	const bool ok = level5_png (arg, ".png", rgba, w, h);
+	FREE (pal);
+	return ok;
+}
+
 static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -132,6 +173,8 @@ static enumError extract_sheets_file (ccp arg)
 		if ((bits == 4 || bits == 8) && w && h && w <= 512 && h <= 512 && 16 + (2ull << bits) + (u64)w * h * bits / 8 == sz)
 			ok = dstex_png (arg, bits == 4 ? 3 : 4, raw + 16 + (2u << bits), w, h, raw + 16, 1u << bits, true);
 	}
+	else if (sz > 12 && !strcasecmp (ext, ".pimg"))
+		ok = sheet_pimg (arg, raw, sz);
 	else if (!memcmp (raw, "BCGA", 4))
 	{
 		const u32 size = sz > 20 ? rd_le32 (raw + 16) : 0;

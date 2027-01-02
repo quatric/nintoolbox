@@ -373,6 +373,10 @@ An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens wi
 
 Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), and `.nbfc`/`.nbfp` with a `u32` size.
 
+## ".pimg" (Bibi Blocksberg)
+
+`u32 1, u16 w, u16 h, u8 is8bpp, u8 palette bank, u16 1`, then 8x8 tiles. Palettes (`.ppal`: `u32`, BGR555) sit in the matching `pal/` folder. Large pictures are split into several cells.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
