@@ -141,7 +141,7 @@ static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -173,9 +173,9 @@ static enumError extract_sheets_file (ccp arg)
 		if ((bits == 4 || bits == 8) && w && h && w <= 512 && h <= 512 && 16 + (2ull << bits) + (u64)w * h * bits / 8 == sz)
 			ok = dstex_png (arg, bits == 4 ? 3 : 4, raw + 16 + (2u << bits), w, h, raw + 16, 1u << bits, true);
 	}
-	else if (sz > 12 && !strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp"))
+	else if (sz > 12 && !strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std"))
 		ok = sheet_pimg (arg, raw, sz);
-	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp")))
+	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std")))
 	{
 		// Youda Legend: {u16 width, u16 height, u16 format, BGR555 pixels[, alpha bytes]}; format 6 has the alpha plane
 		const uint w = rd_le16 (raw), h = rd_le16 (raw + 2), f = rd_le16 (raw + 4), bytes = f == 6 ? 3 : 2;
@@ -191,7 +191,7 @@ static enumError extract_sheets_file (ccp arg)
 			ok = level5_png (arg, ".png", rgba, w, h);
 		}
 	}
-	else if (sz > 16 && !strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp"))
+	else if (sz > 16 && !strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std"))
 	{
 		// Captain Morgane ".img.ds": {u32 width, u32 height, u32 DS texture format, u32 size, pixels (rows padded to a power of two), palette}
 		const u32 w = rd_le32 (raw), h = rd_le32 (raw + 4), f = rd_le32 (raw + 8), len = rd_le32 (raw + 12);
@@ -333,6 +333,58 @@ static enumError extract_sheets_file (ccp arg)
 		const uint w = rd_le16 (raw + 4), h = rd_le16 (raw + 6);
 		if (w && h && w <= 1024 && h <= 1024 && 8 + (size_t)w * h < sz && sz - 8 - (size_t)w * h <= 514)
 			ok = dstex_png (arg, 4, raw + 8, w, h, raw + 8 + (size_t)w * h, (sz - 8 - (size_t)w * h) / 2, false);
+	}
+	else if (sz > 64 && !strcasecmp (ext, ".std") && !memcmp (raw, "STD ", 4) && rd_le32 (raw + 4) + 16ull <= sz && sz - rd_le32 (raw + 4) < 20)
+	{
+		// Pokemon Card Game DS: header of 16 bytes, {u16 colours used, u16 colours stored, palette, u16 block width, u16 block height (tiles),
+		// u16 columns, u16 rows, u32, {u16 first tile, u16 attributes (flips, palette bank)}[columns * rows], tiles}
+		const uint cap = rd_le16 (raw + 18);
+		const size_t grid = 20 + 2 * (size_t)cap;
+		if (cap && cap <= 1024 && grid + 12 < sz)
+		{
+			const uint bw = rd_le16 (raw + grid), bh = rd_le16 (raw + grid + 2), cols = rd_le16 (raw + grid + 4), rows = rd_le16 (raw + grid + 6);
+			const size_t n = (size_t)cols * rows, tiles = grid + 12 + 4 * n;
+			if (bw && bh && bw <= 8 && bh <= 8 && cols && rows && cols * bw <= 128 && rows * bh <= 128 && tiles < sz)
+			{
+				uint need = 0;
+				for (size_t i = 0; i < n; i++)
+				{
+					const uint t = rd_le16 (raw + grid + 12 + 4 * i) + bw * bh;
+					if (t > need)
+						need = t;
+				}
+				const uint per = need ? (sz - tiles) / need : 0, bpp = per >= 64 ? 8 : per >= 32 ? 4 : 0;
+				if (bpp)
+				{
+					const uint W = 8 * bw * cols, H = 8 * bh * rows;
+					u8 *rgba = CALLOC ((size_t)W * H, 4);
+					for (size_t i = 0; i < n; i++)
+					{
+						const uint first = rd_le16 (raw + grid + 12 + 4 * i), attr = rd_le16 (raw + grid + 14 + 4 * i);
+						const bool hf = attr >> 10 & 1, vf = attr >> 11 & 1;
+						// a block is one linear bitmap of (8 * bw) x (8 * bh) pixels
+						const uint pw = 8 * bw, ph = 8 * bh;
+						const size_t from = tiles + (size_t)first * 8 * bpp;
+						if (from + pw * ph * bpp / 8 > sz)
+							continue;
+						for (uint y = 0; y < ph; y++)
+							for (uint x = 0; x < pw; x++)
+							{
+								const uint at = y * pw + x;
+								uint v = bpp == 8 ? raw[from + at] : raw[from + at / 2] >> 4 * (at & 1) & 15;
+								if (!v)
+									continue;
+								if (bpp == 4)
+									v += 16 * (attr >> 12);
+								if (v < cap)
+									level5_colour (rgba + 4 * ((size_t)W * (ph * (i / cols) + (vf ? ph - 1 - y : y)) + pw * (i % cols) + (hf ? pw - 1 - x : x)),
+										rd_le16 (raw + 20 + 2 * v), false);
+							}
+					}
+					ok = level5_png (arg, ".png", rgba, W, H);
+				}
+			}
+		}
 	}
 	else if (!memcmp (raw, "BCGA", 4))
 	{

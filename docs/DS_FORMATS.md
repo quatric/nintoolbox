@@ -423,6 +423,10 @@ Headerless DS texture and palette: up to 16 colours = 4 bpp, up to 32 = A3I5, ot
 
 `.nlz`: `u32 size, u32 0`, then an LZ10/LZ11 stream. DS `GFAC` archives may have no `GFCP` block: the members sit at their offsets as they are.
 
+## "STD " images (Pokemon Card Game DS)
+
+`"STD ", u32 size - 16, u16, u16, u32 0x10`, then `u16 colours used, u16 colours stored`, palette, `u16 block w, u16 block h` (tiles), `u16 columns, u16 rows, u32`, one `{u16 first tile, u16 attributes}` per block, and the 4 or 8 bit pixels, each block a linear bitmap.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
