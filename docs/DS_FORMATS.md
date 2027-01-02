@@ -371,6 +371,8 @@ An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens wi
 
 `"PMOC", u32 size, u32 chunks, u32 largest chunk, u32 packed size[chunks]`, then one LZ10/LZ11 stream per chunk. Bikkuriman's `.blz` is a plain LZ10/LZ11 stream (holding a NARC).
 
+Animal Planet names the triple `.tile/.tmap/.pal`, the map starting with `u8 width, u8 height`.
+
 Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), and `.nbfc`/`.nbfp` with a `u32` size.
 
 ## ".pimg" (Bibi Blocksberg)

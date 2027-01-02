@@ -28,10 +28,10 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 {
 	ccp dot = strrchr (arg, '.');
 	// the same headerless triple goes by several extension sets
-	static const char *const sets[7] = { ".nbfc", ".char", ".til", ".chr", ".cg", ".nbfcn", ".bgi" };
+	static const char *const sets[8] = { ".nbfc", ".char", ".til", ".chr", ".cg", ".nbfcn", ".bgi", ".tile" };
 	static const char *const pals[8] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col", ".nbfpn", ".bgp" };
 	int set = -1;
-	for (int i = 0; dot && i < 7; i++)
+	for (int i = 0; dot && i < 8; i++)
 		if (!strcasecmp (dot, sets[i]))
 			set = i;
 	if (set < 0)
@@ -46,7 +46,7 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		goto done;
 	for (int i = 0; !pal && i < 8; i++)
 	{
-		pal = nbfraw_load (arg, pals[(i + (set >= 5 ? set + 1 : set ? 1 : 0)) % 8], &psz);
+		pal = nbfraw_load (arg, pals[(i + (set == 7 ? 1 : set >= 5 ? set + 1 : set ? 1 : 0)) % 8], &psz);
 		if (pal && (psz < 2 || psz > 0x204 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
 			pal = (FREE (pal), (u8 *)0);
 	}
@@ -59,7 +59,7 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		memmove (tiles, tiles + 4, tsz);
 		memmove (pal, pal + 4, psz);
 	}
-	map = nbfraw_load (arg, set == 6 ? ".bgs" : set ? ".scr" : ".nbfs", &msz);
+	map = nbfraw_load (arg, set == 7 ? ".tmap" : set == 6 ? ".bgs" : set ? ".scr" : ".nbfs", &msz);
 	if (map && msz >= 4 && !memcmp (map, "VSCR", 4))
 		map = (FREE (map), (u8 *)0), msz = 0;
 	// "AGBC" tiles (".chr" with a ".col" palette): {"AGBC", u32 8 bit flag, u32 width, u32 height (tiles), tiles}
@@ -78,6 +78,13 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		map_w = rd_le16 (map);
 		msz -= 4;
 		memmove (map, map + 4, msz);
+	}
+	// Animal Planet: the ".tmap" starts with {u8 width, u8 height}
+	if (set == 7 && msz > 2 && map[0] && map[1] && 2 + 2ull * map[0] * map[1] == msz)
+	{
+		map_w = map[0];
+		msz -= 2;
+		memmove (map, map + 2, msz);
 	}
 	const uint ncol = (uint)psz / 2, nent = (uint)msz / 2;
 	if (set == 6 && msz == 800) // Daisenryaku unit cards are 20 x 20 tiles
