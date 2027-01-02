@@ -44,6 +44,35 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 			}
 		}
 	}
+	else if (!memcmp (raw, "ZL", 2) && sz > 12)
+	{
+		// Pop Town: {"ZL", u32 size, raw deflate stream}
+		const u32 total = rd_le32 (raw + 2);
+		z_stream zs;
+		memset (&zs, 0, sizeof (zs));
+		if (total && total <= 0x1000000 && inflateInit2 (&zs, -15) == Z_OK)
+		{
+			*dec = MALLOC (total);
+			zs.next_in = raw + 6, zs.avail_in = sz - 6, zs.next_out = *dec, zs.avail_out = total;
+			ok = inflate (&zs, Z_FINISH) == Z_STREAM_END && zs.total_out == total;
+			*dsz = zs.total_out;
+			inflateEnd (&zs);
+			if (!ok)
+			{
+				FREE (*dec);
+				*dec = 0;
+			}
+		}
+	}
+	else if (ext && !strcasecmp (ext, ".ncgr_") && raw[0] == 0x10 && sz > 16)
+	{
+		ok = !DecodeLZ10LZ11 (dec, dsz, raw, sz) && *dec && *dsz > 0x30 && !memcmp (*dec, "RGCN", 4);
+		if (!ok)
+		{
+			FREE (*dec);
+			*dec = 0;
+		}
+	}
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);

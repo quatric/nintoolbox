@@ -334,6 +334,8 @@ static u8 *sprite_grey_nclr (bool bpp8, uint *size)
 	return d;
 }
 
+static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz);
+
 static enumError nscr_from_base (ccp dir, ccp base)
 {
 	uint nscr_size = 0, ncgr_size = 0, nclr_size = 0;
@@ -347,6 +349,18 @@ static enumError nscr_from_base (ccp dir, ccp base)
 		ncgr_data = sprite_load_nearest (dir, base, "ncgr", &ncgr_size);
 	if (!nclr_data)
 		nclr_data = sprite_load_nearest (dir, base, "nclr", &nclr_size);
+
+	// tiles stored under another extension, some of them packed
+	for (uint i = 0; !ncgr_data && i < 2; i++)
+	{
+		static const char *const other[2] = { "acgr", "ncgr_" };
+		char path[PATH_MAX];
+		snprintf (path, sizeof (path), "%s%s%s.%s", dir, *dir ? "/" : "", base, other[i]);
+		u8 *dec = 0;
+		uint dsz = 0;
+		if (sdpc_unpack (path, &dec, &dsz))
+			ncgr_data = dec, ncgr_size = dsz;
+	}
 
 	// screens whose palette lives in code or another folder are still shown, in shades of grey
 	if (ncgr_data && !nclr_data && ncgr_size > 0x30)
