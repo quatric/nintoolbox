@@ -924,3 +924,4 @@
 #include "extract/vgfx.inc"
 #include "extract/mapraw.inc"
 #include "extract/thqtex.inc"
+#include "extract/raw16.inc"
