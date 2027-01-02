@@ -47,11 +47,18 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 	for (int i = 0; !pal && i < 7; i++)
 	{
 		pal = nbfraw_load (arg, pals[(i + (set == 5 ? 6 : set ? 1 : 0)) % 7], &psz);
-		if (pal && (psz < 2 || psz > 0x200 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
+		if (pal && (psz < 2 || psz > 0x204 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
 			pal = (FREE (pal), (u8 *)0);
 	}
 	if (!pal)
 		goto done;
+	// Bouken-ou Beet: tiles and palette each start with their own u32 size
+	if (tsz > 4 && psz > 4 && rd_le32 (tiles) == tsz - 4 && rd_le32 (pal) == psz - 4)
+	{
+		tsz -= 4, psz -= 4;
+		memmove (tiles, tiles + 4, tsz);
+		memmove (pal, pal + 4, psz);
+	}
 	map = nbfraw_load (arg, set ? ".scr" : ".nbfs", &msz);
 	if (map && msz >= 4 && !memcmp (map, "VSCR", 4))
 		map = (FREE (map), (u8 *)0), msz = 0;
@@ -64,6 +71,14 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		tsz -= 16;
 		memmove (tiles, tiles + 16, tsz);
 	}
+	// some games put {u16 width, u16 height (tiles)} in front of the map
+	uint map_w = 0;
+	if (msz > 4 && rd_le16 (map) && rd_le16 (map + 2) && rd_le16 (map) <= 64 && 4 + 2ull * rd_le16 (map) * rd_le16 (map + 2) == msz)
+	{
+		map_w = rd_le16 (map);
+		msz -= 4;
+		memmove (map, map + 4, msz);
+	}
 	const uint ncol = (uint)psz / 2, nent = (uint)msz / 2;
 	bool banks = false;
 	for (uint i = 0; i < nent; i++)
@@ -71,9 +86,9 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 			banks = true;
 	const uint bpp = hdr_bpp ? hdr_bpp : ncol <= 16 || banks ? 4 : 8, tb = bpp * 8;
 	uint wt, ht;
-	if (nent >= 16 && nent <= 4096)
+	if (map_w || (nent >= 16 && nent <= 4096))
 	{
-		wt = nent % 32 == 0 ? 32 : (nent % 16 == 0 ? 16 : 0);
+		wt = map_w ? map_w : nent % 32 == 0 ? 32 : (nent % 16 == 0 ? 16 : 0);
 		if (!wt)
 			goto done;
 		ht = nent / wt;
