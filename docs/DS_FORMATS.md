@@ -344,6 +344,10 @@ An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens wi
 
 `u32 1|2, u32 colour 0 transparent, u32, u32 DS texture format, u32 log2(width/8), u32 log2(height/8)`, texels (linear for 1, 8x8 tiles for 2). Palette in `<name>_pl.raw`: `u32 colours`, BGR555.
 
+## "TextureData" (Dragon Quest VI `.pack`)
+
+`"TextureData"` padded to 16 bytes, `u32 n, u32 width, u32 height, u32`, `n × {u32 offset, u32 size}` (from the end of the table), `TextureObject` members.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

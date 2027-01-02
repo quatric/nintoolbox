@@ -930,4 +930,5 @@
 #include "extract/chrp.inc"
 #include "extract/tengai.inc"
 #include "extract/arch.inc"
+#include "extract/texdata.inc"
 #include "extract/bbftex.inc"
