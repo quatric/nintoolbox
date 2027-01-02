@@ -64,6 +64,20 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 	for (int i = 0; !pal && i < 10; i++)
 	{
 		pal = nbfraw_load (arg, pals[(i + (set == 9 ? 1 : set == 8 ? 8 : set == 7 ? 1 : set >= 5 ? set + 1 : set ? 1 : 0)) % 10], &psz);
+		// Drawn to Life keeps some palettes LZ10 packed
+		if (pal && psz > 8 && pal[0] == 0x10 && !pal[3] && rd_le32 (pal) >> 8 >= 32 && rd_le32 (pal) >> 8 <= 512 && !(rd_le32 (pal) >> 8 & 31))
+		{
+			u8 *dec = 0;
+			uint dsz = 0;
+			if (!DecodeLZ10LZ11 (&dec, &dsz, pal, psz) && dec && dsz == rd_le32 (pal) >> 8)
+			{
+				FREE (pal);
+				pal = dec;
+				psz = dsz;
+			}
+			else
+				FREE (dec);
+		}
 		if (pal && (psz < 2 || psz > 0x204 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
 			pal = (FREE (pal), (u8 *)0);
 	}
