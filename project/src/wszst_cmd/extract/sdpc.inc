@@ -27,6 +27,23 @@ static bool sdpc_unpack (ccp path, u8 **dec, uint *dsz)
 			*dec = 0;
 		}
 	}
+	else if (ext && !strcasecmp (ext, ".ntftp") && sz > 8 && raw[4] == 0x78)
+	{
+		// {u32 size, zlib stream}: a packed ".ntft"
+		const u32 total = rd_le32 (raw);
+		if (total && total <= 0x400000)
+		{
+			uLongf got = total;
+			*dec = MALLOC (total);
+			ok = uncompress (*dec, &got, raw + 4, sz - 4) == Z_OK && got == total;
+			*dsz = got;
+			if (!ok)
+			{
+				FREE (*dec);
+				*dec = 0;
+			}
+		}
+	}
 	else if (is_zlib || !memcmp (raw, "SDPC", 4))
 	{
 		const u32 total = rd_le32 (raw + 4);
@@ -101,6 +118,8 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 	char *idot = strrchr (inner, '.');
 	if (idot && !strcasecmp (idot, ".acgr"))
 		idot[1] = 'n';
+	if (idot && !strcasecmp (idot, ".ntftp"))
+		idot[5] = 0;
 	if (OwnedEntryAdd (e, used, inner, dec, dsz))
 		used++;
 
@@ -138,6 +157,18 @@ static enumError extract_sdpc_file (ccp arg, ccp basedir, uint depth)
 			FREE (c);
 			break;
 		}
+	}
+	if (used && dot && !strcasecmp (dot, ".ntftp"))
+	{
+		char path[PATH_MAX], cname[NAME_MAX + 1];
+		snprintf (path, sizeof (path), "%.*s.ntfp", (int)(dot - arg), arg);
+		snprintf (cname, sizeof (cname), "%.*s.ntfp", (int)(dot - base), base);
+		u8 *c = 0;
+		size_t csz = 0;
+		struct stat st;
+		if (!stat (path, &st) && st.st_size < 0x10000 && !LoadFileAlloc (path, 0, 0, &c, &csz, 0, 0, 0, false) && c && OwnedEntryAdd (e, used, cname, c, csz))
+			used++;
+		FREE (c);
 	}
 	FREE (dec);
 	if (used)

@@ -66,7 +66,7 @@ static u8 *nds_strm_make_wav (const s16 *pcm, uint frames, uint ch, uint rate, s
 static enumError extract_nds_strm_file (ccp arg, ccp basedir, uint depth)
 {
 	(void)depth;
-	if ((!is_ext (arg, ".strm") && !is_ext (arg, ".swav")) || (export_count == 0 && !opt_decode))
+	if ((!is_ext (arg, ".strm") && !is_ext (arg, ".swav") && !is_ext (arg, ".sfx") && !is_ext (arg, ".snd") && !is_ext (arg, ".adpcm") && !is_ext (arg, ".adp")) || (export_count == 0 && !opt_decode))
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0;
 	size_t sz = 0;
