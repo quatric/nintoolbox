@@ -116,3 +116,66 @@ static enumError extract_marc_file (ccp arg, ccp basedir, uint depth)
 	ResetOwnedEntries (e, n);
 	return ERR_NOTHING_TO_DO;
 }
+
+// "PSRT" / "POBJ" sets (Cooking Mama World, Craft Mama): {magic, u32 count, {u24 packed size, u8 kind}[count], chunks}; every chunk is a
+// Nintendo RLE (0x30) stream. Written out as "<index>_<kind>.<ext>".
+static enumError extract_psrt_file (ccp arg, ccp basedir, uint depth)
+{
+	ccp ext = strrchr (arg, '.');
+	struct stat st;
+	if (!ext || (strcasecmp (ext, ".psrt") && strcasecmp (ext, ".pobj")) || stat (arg, &st) || st.st_size < 16 || st.st_size > 0x1000000)
+		return ERR_NOTHING_TO_DO;
+	u8 *raw = 0;
+	size_t sz = 0;
+	if (LoadFileAlloc (arg, 0, 0, &raw, &sz, 0, 0, 0, false) || !raw)
+		return ERR_NOTHING_TO_DO;
+	const u32 n = rd_le32 (raw + 4);
+	if ((memcmp (raw, "PSRT", 4) && memcmp (raw, "POBJ", 4)) || !n || n > 64 || 8 + 4ull * n > sz)
+	{
+		FREE (raw);
+		return ERR_NOTHING_TO_DO;
+	}
+	nintendo_sarc_entry_t *e = CALLOC (n, sizeof (*e));
+	uint used = 0;
+	size_t off = 8 + 4 * (size_t)n;
+	for (u32 i = 0; i < n; i++)
+	{
+		const u32 desc = rd_le32 (raw + 8 + 4 * i), len = desc & 0xffffff;
+		if (len < 5 || len > sz - off)
+			break;
+		u8 *dec = 0;
+		uint dsz = 0;
+		if (raw[off] == 0x30 && !DecodeNintendoRL (&dec, &dsz, raw + off, len) && dec && dsz > 4)
+		{
+			ccp type = !memcmp (dec, "RGCN", 4) ? "ncgr" : !memcmp (dec, "RLCN", 4) ? "nclr" : !memcmp (dec, "RECN", 4) ? "ncer"
+				: !memcmp (dec, "RNAN", 4)                                       ? "nanr"
+				: !memcmp (dec, "RCSN", 4)                                       ? "nscr"
+																				 : "bin";
+			// the first of each type takes the set's name, so that cells, tiles and palette pair up
+			ccp slash = strrchr (arg, '/');
+			ccp base = slash ? slash + 1 : arg;
+			uint seen = 0;
+			const uint tl = strlen (type);
+			for (uint k = 0; k < used; k++)
+			{
+				const size_t l = strlen (e[k].name);
+				if (l > tl && !strcmp (e[k].name + l - tl, type))
+					seen++;
+			}
+			char name[NAME_MAX + 1];
+			if (seen)
+				snprintf (name, sizeof (name), "%.*s_%u.%s", (int)(ext - base), base, seen, type);
+			else
+				snprintf (name, sizeof (name), "%.*s.%s", (int)(ext - base), base, type);
+			if (OwnedEntryAdd (e, used, name, dec, dsz))
+				used++;
+		}
+		FREE (dec);
+		off += len;
+	}
+	FREE (raw);
+	if (used)
+		return write_owned_entries (arg, basedir, depth, "PSRT", e, used);
+	ResetOwnedEntries (e, n);
+	return ERR_NOTHING_TO_DO;
+}

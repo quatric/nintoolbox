@@ -415,6 +415,10 @@ Headerless DS texture and palette: up to 16 colours = 4 bpp, up to 32 = A3I5, ot
 
 `.ntft`: `u32 0x7ab7, u32, u32 w, u32 h, u32 DS texture format`, texels; `.ntfp`: 12 byte header, palette. `.xbmp`: `u16 0x100, u16 type, u16 w, u16 h`, 8 bit indices, then the palette.
 
+## "PSRT" / "POBJ" sets (Cooking Mama World, Craft Mama)
+
+`magic, u32 count, {u24 packed size, u8 kind}[count]`, then the chunks, each a Nintendo RLE (0x30) stream holding NCER, NCGR, NCLR and the like.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
