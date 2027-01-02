@@ -141,7 +141,7 @@ static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -173,9 +173,9 @@ static enumError extract_sheets_file (ccp arg)
 		if ((bits == 4 || bits == 8) && w && h && w <= 512 && h <= 512 && 16 + (2ull << bits) + (u64)w * h * bits / 8 == sz)
 			ok = dstex_png (arg, bits == 4 ? 3 : 4, raw + 16 + (2u << bits), w, h, raw + 16, 1u << bits, true);
 	}
-	else if (sz > 12 && !strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds"))
+	else if (sz > 12 && !strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf"))
 		ok = sheet_pimg (arg, raw, sz);
-	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds")))
+	else if (sz > 6 && (!strcasecmp (ext, ".dsb") || !strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf")))
 	{
 		// Youda Legend: {u16 width, u16 height, u16 format, BGR555 pixels[, alpha bytes]}; format 6 has the alpha plane
 		const uint w = rd_le16 (raw), h = rd_le16 (raw + 2), f = rd_le16 (raw + 4), bytes = f == 6 ? 3 : 2;
@@ -191,7 +191,7 @@ static enumError extract_sheets_file (ccp arg)
 			ok = level5_png (arg, ".png", rgba, w, h);
 		}
 	}
-	else if (sz > 16 && !strcasecmp (ext, ".ds"))
+	else if (sz > 16 && !strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf"))
 	{
 		// Captain Morgane ".img.ds": {u32 width, u32 height, u32 DS texture format, u32 size, pixels (rows padded to a power of two), palette}
 		const u32 w = rd_le32 (raw), h = rd_le32 (raw + 4), f = rd_le32 (raw + 8), len = rd_le32 (raw + 12);
@@ -201,6 +201,50 @@ static enumError extract_sheets_file (ccp arg)
 			pw *= 2;
 		if (w && w <= 1024 && h && h <= 1024 && f < 8 && bits[f] && len == pw * h * bits[f] / 8 && 16ull + len <= sz)
 			ok = dstex_png (arg, f, raw + sz - len, pw, h, raw + 16, (sz - 16 - len) / 2, false);
+	}
+	else if (sz > 40 && !memcmp (raw, "NIMG", 4) && !memcmp (raw + 8, "IHDR", 4) && rd_le32 (raw + 12) == 12 && !memcmp (raw + 28, "IPXL", 4))
+	{
+		// "NIMG" chunks: IHDR {u32 format, u32 width, u32 height}, IPXL pixels; format 0 = BGR555, 1 = RGBA8888
+		const u32 f = rd_le32 (raw + 16), w = rd_le32 (raw + 20), h = rd_le32 (raw + 24), len = rd_le32 (raw + 32);
+		if (f <= 1 && w && h && w <= 1024 && h <= 1024 && len == w * h * (f ? 4 : 2) && 36ull + len <= sz)
+		{
+			u8 *rgba = MALLOC ((size_t)w * h * 4);
+			if (f)
+				memcpy (rgba, raw + 36, len);
+			else
+				for (uint i = 0; i < w * h; i++)
+					level5_colour (rgba + 4 * i, rd_le16 (raw + 36 + 2 * i), false);
+			ok = level5_png (arg, ".png", rgba, w, h);
+		}
+	}
+	else if (sz > 18 && !memcmp (raw, "N2d_file", 8))
+	{
+		// 101 Shark Pets: {"N2d_file", u16 width, u16 height, u16 alpha flag, u16, u16, BGR555 pixels[, alpha bytes]}
+		const uint w = rd_le16 (raw + 8), h = rd_le16 (raw + 10), alpha = rd_le16 (raw + 12) == 1;
+		if (w && h && w <= 1024 && h <= 1024 && 18 + (size_t)w * h * (2 + alpha) == sz)
+		{
+			u8 *rgba = MALLOC ((size_t)w * h * 4);
+			for (uint i = 0; i < w * h; i++)
+			{
+				level5_colour (rgba + 4 * i, rd_le16 (raw + 18 + 2 * i), false);
+				if (alpha)
+					rgba[4 * i + 3] = raw[18 + 2 * (size_t)w * h + i];
+			}
+			// the input itself is named ".png"
+			ok = level5_png (arg, "_n2d.png", rgba, w, h);
+		}
+	}
+	else if (sz > 32 && !memcmp (raw, "DSF0", 4))
+	{
+		// Puzzle Chronicles: {"DSF0", u16, u16, u32 hash, u16, u16 texture format, u32 pixel offset, u16 width, u16 height, u32 palette offset, u32 colours}; frames are stacked
+		const u32 f = rd_le16 (raw + 14), off = rd_le32 (raw + 16), w = 4 * rd_le16 (raw + 20), h = rd_le16 (raw + 22), pof = rd_le32 (raw + 24), nc = rd_le32 (raw + 28);
+		const uint bits = f == 2 ? 2 : f == 3 ? 4 : f == 4 ? 8 : 0;
+		if (bits && w && h && w <= 1024 && off >= 32 && pof > off && pof + 2ull * nc <= sz && nc && nc <= 256)
+		{
+			const uint total = (pof - off) * 8 / bits / w;
+			if (total >= h && total <= 16384)
+				ok = dstex_png (arg, f, raw + off, w, total - total % h, raw + pof, nc, true);
+		}
 	}
 	else if (!memcmp (raw, "BCGA", 4))
 	{

@@ -385,6 +385,12 @@ Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), 
 
 `.bgi` tiles, `.bgs` map, `.bgp` palette: the headerless screen triple. `.lzma` is a plain LZMA stream. `.img.ds`: `u32 w, h, DS texture format, size`, the palette, then pixels with rows padded to a power of two.
 
+## "NIMG", "N2d_file" and "DSF0" images
+
+- `.img` `"NIMG"` chunks (tag, u32 size): `IHDR` = `u32 format, w, h`; `IPXL` pixels; format 0 = BGR555, 1 = RGBA8888.
+- `"N2d_file", u16 w, u16 h, u16 alpha, u16, u16`, BGR555 pixels, then an alpha plane if flagged (101 Shark Pets, named `.png`).
+- `.dsf` `"DSF0", u16, u16, u32 hash, u16, u16 DS texture format, u32 pixel offset, u16 w, u16 h, u32 palette offset, u32 colours`; the stored width is a quarter of the real one, and frames follow each other.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
