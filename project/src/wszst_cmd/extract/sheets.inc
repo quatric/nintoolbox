@@ -163,7 +163,7 @@ static enumError extract_sheets_file (ccp arg)
 {
 	ccp ext = strrchr (arg, '.');
 	struct stat st;
-	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr"))
+	if (!ext || (strcasecmp (ext, ".bpix") && strcasecmp (ext, ".btex") && strcasecmp (ext, ".bchr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".cga") && strcasecmp (ext, ".ucg") && strcasecmp (ext, ".bcg") && strcasecmp (ext, ".usc") && strcasecmp (ext, ".sprite") && strcasecmp (ext, ".pimg") && strcasecmp (ext, ".dsb") && strcasecmp (ext, ".dsb3") && strcasecmp (ext, ".ds") && strcasecmp (ext, ".img") && strcasecmp (ext, ".png") && strcasecmp (ext, ".dsf") && strcasecmp (ext, ".rle") && strcasecmp (ext, ".nbm") && strcasecmp (ext, ".tex") && strcasecmp (ext, ".t") && strcasecmp (ext, ".ntft") && strcasecmp (ext, ".xbmp") && strcasecmp (ext, ".std") && strcasecmp (ext, ".tbmps") && strcasecmp (ext, ".tcbin") && strcasecmp (ext, ".atex") && strcasecmp (ext, ".ancg") && strcasecmp (ext, ".bmp") && strcasecmp (ext, ".scr") && strcasecmp (ext, ".chr") && strcasecmp (ext, ".nscr"))
 		|| stat (arg, &st) || st.st_size < 12 || st.st_size > 0x400000)
 		return ERR_NOTHING_TO_DO;
 	u8 *raw = 0, *pal = 0;
@@ -585,6 +585,81 @@ static enumError extract_sheets_file (ccp arg)
 		FREE (map);
 		FREE (tiles);
 		FREE (lz);
+	}
+	else if (!strcasecmp (ext, ".nscr") && sz == 4 + 2ull * rd_le16 (raw) * rd_le16 (raw + 2) && rd_le16 (raw) && rd_le16 (raw + 2)
+			 && rd_le16 (raw) <= 128 && rd_le16 (raw + 2) <= 128)
+	{
+		// Dungeon Explorer: {u16 width, u16 height, map}, with "<prefix>_bg.NCGR"/".NCLR" or "<prefix>.NCGR" for a leading part of the name
+		const uint mw = rd_le16 (raw), mh = rd_le16 (raw + 2);
+		u8 *chr = 0;
+		size_t csz = 0;
+		char stem[PATH_MAX], found[PATH_MAX];
+		snprintf (stem, sizeof (stem), "%.*s", (int)(ext - arg), arg);
+		ccp base = strrchr (arg, '/');
+		const size_t keep = base ? base - arg + 2 : 1;
+		*found = 0;
+		while (!*found && strlen (stem) > keep)
+		{
+			for (uint k = 0; k < 2 && !*found; k++)
+			{
+				snprintf (path, sizeof (path), "%s%s.NCGR", stem, k ? "_bg" : "");
+				if (!stat (path, &st))
+					snprintf (found, sizeof (found), "%s%s", stem, k ? "_bg" : "");
+			}
+			char *cut = strrchr (stem, '_');
+			if (!cut || strchr (cut, '/'))
+				break;
+			*cut = 0;
+		}
+		// otherwise the "_bg" tiles whose name starts most alike, at least "xxx_yyy_"
+		if (!*found && base && (size_t)(base - arg) < sizeof (stem))
+		{
+			char folder[PATH_MAX];
+			snprintf (folder, sizeof (folder), "%.*s", (int)(base - arg), arg);
+			ccp name = base + 1, first = strchr (name, '_'), second = first ? strchr (first + 1, '_') : 0;
+			size_t best = second ? second - name : 0;
+			DIR *dir = best ? opendir (folder) : 0;
+			struct dirent *de;
+			while (dir && (de = readdir (dir)) != 0)
+			{
+				const size_t len = strlen (de->d_name);
+				if (len < 9 || strcasecmp (de->d_name + len - 8, "_bg.NCGR"))
+					continue;
+				size_t same = 0;
+				while (name[same] && name[same] == de->d_name[same])
+					same++;
+				if (same > best)
+				{
+					best = same;
+					snprintf (found, sizeof (found), "%s/%.*s", folder, (int)(len - 5), de->d_name);
+				}
+			}
+			if (dir)
+				closedir (dir);
+		}
+		if (*found)
+		{
+			snprintf (path, sizeof (path), "%s.NCGR", found);
+			if (!LoadFileAlloc (path, 0, 0, &chr, &csz, 0, 0, 0, false) && chr && csz > 0x30 && !memcmp (chr, "RGCN", 4))
+			{
+				snprintf (path, sizeof (path), "%s.NCLR", found);
+				if (!stat (path, &st) && !LoadFileAlloc (path, 0, 0, &pal, &psz, 0, 0, 0, false) && pal && psz > 0x28 + 32
+					&& !memcmp (pal, "RLCN", 4))
+				{
+					const uint bpp = rd_le32 (chr + 0x1c) == 4 ? 8 : 4, ntiles = (csz - 0x30) / (8 * bpp), nc = (psz - 0x28) / 2;
+					u8 *rgba = CALLOC ((size_t)64 * mw * mh, 4);
+					for (uint i = 0; i < mw * mh; i++)
+					{
+						const uint e = rd_le16 (raw + 4 + 2 * i), t = e & 1023;
+						if (t < ntiles)
+							ntbgx_tile (rgba, 8 * mw, 8 * (i % mw), 8 * (i / mw), chr + 0x30 + 8 * bpp * t, bpp, e & 1024, e & 2048,
+								bpp == 4 ? e >> 12 : 0, pal + 0x28, nc);
+					}
+					ok = level5_png (arg, ".png", rgba, 8 * mw, 8 * mh);
+				}
+			}
+		}
+		FREE (chr);
 	}
 	else if (!memcmp (raw, "BCGA", 4))
 	{
