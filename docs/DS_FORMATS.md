@@ -312,6 +312,10 @@ Texels use the DS texture formats above.
 
 `.bgmap` = `u16 ?, u16 compressed, u32, u32, u16 width, u16 height` (tiles) + map, `.bgtile` = `u16, u16, u32` + 8 bpp tiles, `.bgpal` = 256 BGR555 colours. Compressed streams are Nintendo LZ (0x10/0x11) or run length (0x30).
 
+## "TEX." textures (Miss Spider)
+
+`"TEX.", u32 DS texture format, u32 log2(width/8), u32 log2(height/8), u32, u32 width, u32 height, u32 palette offset, u32 palette size, u32, u32, u32 texel offset, u32 texel size`. Palette and texel blocks are LZ10 streams or `u8 0, u24 size` + plain data.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
