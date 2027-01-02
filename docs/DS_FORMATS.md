@@ -441,6 +441,10 @@ Headerless DS texture and palette: up to 16 colours = 4 bpp, up to 32 = A3I5, ot
 
 `.tbmps` + `.tbmpp`: 384x384 8 bpp bitmap. `.tcbin` + `.tpbin`: 8 bpp tiles, 160x120 (19264 bytes) or 96x96 (9280), one tile spare. Naruto: Path of the Ninja stores the screen triple as `.acg/.acl/.asc`.
 
+## "ANCL" / "ATEX" / "ANCG" (Tsubasa Chronicle, Akko de Pon)
+
+`.ancl`: `"ANCL", u16 colours, u16 bits`, BGR555. `.atex`: `"ATEX", u32 size, u16 w, u16 h, u16 bits, u16`, linear texels. `.ancg`: `"ANCG", u32 size`, tiles. Tsubasa's `.ancg` files are packed in an unknown way and are left alone.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.
