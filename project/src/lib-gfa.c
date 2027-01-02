@@ -341,14 +341,16 @@ enumError ScanGFA (gfa_t *gfa, const u8 *data, uint size)
 		return EINVAL;
 
 	const u8 *gfcp = data + data_off;
-	if (memcmp (gfcp, "GFCP", 4))
+	// DS titles store the members as they are, without a GFCP block
+	const bool stored = memcmp (gfcp, "GFCP", 4) != 0;
+	if (stored && rd_le32 (data + 8))
 		return EINVAL;
-	const u32 zip = rd_le32 (gfcp + 8);
-	const u32 out_len = rd_le32 (gfcp + 12);
-	const u32 zsize = rd_le32 (gfcp + 16);
+	const u32 zip = stored ? 0 : rd_le32 (gfcp + 8);
+	const u32 out_len = stored ? data_size : rd_le32 (gfcp + 12);
+	const u32 zsize = stored ? 0 : rd_le32 (gfcp + 16);
 	if (!out_len || out_len > NFMT_MAX_OUTPUT)
 		return EFBIG;
-	if ((u64)20 + zsize > data_size)
+	if (!stored && (u64)20 + zsize > data_size)
 		return EINVAL;
 
 	u8 *blob = MALLOC (out_len);
@@ -363,6 +365,15 @@ enumError ScanGFA (gfa_t *gfa, const u8 *data, uint size)
 		case 2:
 		case 3:
 			err = DecodeLZ10Raw (blob, out_len, gfcp + 20, zsize);
+			break;
+		case 0:
+			if (!stored)
+				err = EINVAL;
+			else
+			{
+				memcpy (blob, gfcp, out_len);
+				err = 0;
+			}
 			break;
 		default:
 			err = EINVAL;

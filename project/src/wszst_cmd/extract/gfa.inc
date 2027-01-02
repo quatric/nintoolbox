@@ -33,7 +33,7 @@ static enumError extract_gfa_file (ccp arg, ccp basedir, uint depth)
 	beside_source_dest (dest, sizeof (dest), arg);
 	if (verbose >= 0 || testmode)
 		fprintf (stdlog, "%s%sEXTRACT GFA:%s (%u entries, %s) -> %s/\n", verbose > 0 ? "\n" : "",
-			testmode ? "WOULD " : "", arg, gfa.n_entries, gfa.compression == 1 ? "BPE" : "LZ10",
+			testmode ? "WOULD " : "", arg, gfa.n_entries, gfa.compression == 1 ? "BPE" : gfa.compression ? "LZ10" : "stored",
 			dest);
 
 	ccp subdir = "";
