@@ -431,6 +431,10 @@ Headerless DS texture and palette: up to 16 colours = 4 bpp, up to 32 = A3I5, ot
 
 `"1OZL", u32 size, u32 packed size`, then an LZO1X stream. Files are named with a trailing underscore (`.ncgr_`, `.nscr_`, ...).
 
+## "XapA" (Mario & Sonic at the Olympic Games)
+
+`"XapA", u16 count, u16, u32, u32`, then `{tag[4], u32 packed, u32 size, u32 offset}`. A member is `u32 packed` (counting itself) plus an LZSS stream: flags LSB first, 1 = copy `{low, len<<4 | high}` with distance `high:low` and length `len + 2` (`len` 0: next byte + 18). Members nest.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

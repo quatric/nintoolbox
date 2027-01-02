@@ -179,3 +179,115 @@ static enumError extract_psrt_file (ccp arg, ccp basedir, uint depth)
 	ResetOwnedEntries (e, n);
 	return ERR_NOTHING_TO_DO;
 }
+
+// "XapA" (Mario & Sonic at the Olympic Games): {"XapA", u16 count, u16, u32, u32, {char tag[4], u32 packed, u32 size, u32 offset}[count]}.
+// A member is {u32 packed, LZ10 stream without its header}, or the plain bytes when both sizes agree. Members often hold another "XapA".
+static enumError extract_xap_file (ccp arg, ccp basedir, uint depth);
+
+// flag bits are read LSB first, 1 = copy {u8 low, u8 length << 4 | high}: distance = high:low, length + 2, or next byte + 18 if zero
+static uint xap_unpack (u8 *dest, uint size, const u8 *src, uint len)
+{
+	uint i = 0, o = 0;
+	while (o < size && i < len)
+	{
+		const uint flags = src[i++];
+		for (uint bit = 0; bit < 8 && o < size && i < len; bit++)
+		{
+			if (!(flags >> bit & 1))
+			{
+				dest[o++] = src[i++];
+				continue;
+			}
+			if (i + 2 > len)
+				return o;
+			const uint dist = src[i] | (src[i + 1] & 15) << 8;
+			uint n = src[i + 1] >> 4;
+			i += 2;
+			if (n)
+				n += 2;
+			else if (i < len)
+				n = src[i++] + 18;
+			if (!dist || dist > o)
+				return o;
+			for (; n && o < size; n--, o++)
+				dest[o] = dest[o - dist];
+		}
+	}
+	return o;
+}
+
+static enumError extract_xap_file (ccp arg, ccp basedir, uint depth)
+{
+	struct stat st;
+	u8 head[8] = { 0 };
+	FILE *f;
+	if (stat (arg, &st) || st.st_size < 36 || st.st_size > 0x4000000 || !(f = fopen (arg, "rb")))
+		return ERR_NOTHING_TO_DO;
+	const size_t got = fread (head, 1, sizeof (head), f);
+	fclose (f);
+	const uint n = rd_le16 (head + 4);
+	if (got != sizeof (head) || memcmp (head, "XapA", 4) || !n || n > 512 || 16 + 16ull * n > (u64)st.st_size)
+		return ERR_NOTHING_TO_DO;
+	u8 *raw = 0;
+	size_t sz = 0;
+	if (LoadFileAlloc (arg, 0, 0, &raw, &sz, 0, 0, 0, false) || !raw)
+		return ERR_NOTHING_TO_DO;
+
+	static const struct
+	{
+		char magic[5], ext[6];
+	} map[] = { { "RGCN", "ncgr" }, { "RLCN", "nclr" }, { "RCSN", "nscr" }, { "RECN", "ncer" }, { "RNAN", "nanr" }, { "BMD0", "nsbmd" }, { "BTX0", "nsbtx" },
+		{ "BCA0", "nsbca" }, { "SDAT", "sdat" }, { "XapA", "xap" } };
+
+	nintendo_sarc_entry_t *e = CALLOC (n, sizeof (*e));
+	uint used = 0;
+	for (uint i = 0; i < n; i++)
+	{
+		const u8 *r = raw + 16 + 16 * i;
+		const u32 csize = rd_le32 (r + 4), usize = rd_le32 (r + 8), off = rd_le32 (r + 12);
+		if (!usize || usize > 0x1000000 || off > sz || !csize || csize > sz - off)
+			continue;
+		u8 *data = 0;
+		uint dsize = 0;
+		if (csize > 4 && rd_le32 (raw + off) == csize)
+		{
+			data = MALLOC (usize);
+			dsize = xap_unpack (data, usize, raw + off + 4, csize - 4);
+			if (dsize != usize)
+				FREE (data), data = 0;
+		}
+		else if (csize == usize)
+			data = MEMDUP (raw + off, usize), dsize = usize;
+		if (!data)
+			continue;
+		ccp type = "bin";
+		for (uint k = 0; dsize > 4 && k < sizeof (map) / sizeof (*map); k++)
+			if (!memcmp (data, map[k].magic, 4))
+				type = map[k].ext;
+		ccp slash = strrchr (arg, '/');
+		ccp base = slash ? slash + 1 : arg;
+		ccp dot = strrchr (base, '.');
+		const int bl = dot ? (int)(dot - base) : (int)strlen (base);
+		uint seen = 0;
+		const uint tl = strlen (type);
+		for (uint k = 0; k < used; k++)
+		{
+			const size_t l = strlen (e[k].name);
+			if (l > tl && !strcmp (e[k].name + l - tl, type))
+				seen++;
+		}
+		char name[NAME_MAX + 1];
+		if (seen)
+			snprintf (name, sizeof (name), "%.*s_%u.%s", bl, base, seen, type);
+		else
+			snprintf (name, sizeof (name), "%.*s.%s", bl, base, type);
+		if (OwnedEntryAdd (e, used, name, data, dsize))
+			used++;
+		FREE (data);
+	}
+	FREE (raw);
+	if (used)
+		return write_owned_entries (arg, basedir, depth, "XAP", e, used);
+	ResetOwnedEntries (e, n);
+	return ERR_NOTHING_TO_DO;
+}
