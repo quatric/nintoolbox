@@ -28,10 +28,10 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 {
 	ccp dot = strrchr (arg, '.');
 	// the same headerless triple goes by several extension sets
-	static const char *const sets[5] = { ".nbfc", ".char", ".til", ".chr", ".cg" };
-	static const char *const pals[6] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col" };
+	static const char *const sets[6] = { ".nbfc", ".char", ".til", ".chr", ".cg", ".nbfcn" };
+	static const char *const pals[7] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col", ".nbfpn" };
 	int set = -1;
-	for (int i = 0; dot && i < 5; i++)
+	for (int i = 0; dot && i < 6; i++)
 		if (!strcasecmp (dot, sets[i]))
 			set = i;
 	if (set < 0)
@@ -44,9 +44,9 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 	// headerless only: a printable 4 letter start is some other container, and the other extension sets must be whole tiles
 	if (set && ((tsz % 32 && memcmp (tiles, "AGBC", 4)) || !memcmp (tiles, "RGCN", 4) || !memcmp (tiles, "NCCG", 4)))
 		goto done;
-	for (int i = 0; !pal && i < 6; i++)
+	for (int i = 0; !pal && i < 7; i++)
 	{
-		pal = nbfraw_load (arg, pals[(i + (set ? 1 : 0)) % 6], &psz);
+		pal = nbfraw_load (arg, pals[(i + (set == 5 ? 6 : set ? 1 : 0)) % 7], &psz);
 		if (pal && (psz < 2 || psz > 0x200 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
 			pal = (FREE (pal), (u8 *)0);
 	}

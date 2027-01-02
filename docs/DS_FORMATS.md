@@ -324,6 +324,12 @@ One DS `TEXIMAGE_PARAM` word (size bits 20-25, format 26-28, colour 0 transparen
 
 An NCGR whose magic is `RGCA`, plain or LZ10 packed; decoded as NCGR. Screens with no palette anywhere near them are rendered in grey.
 
+## Zorro - Quest for Justice, Tengai Makyou II, Squinkies
+
+- `.PCHR` `"RHCP", u16 w, u16 h (tiles), u32 DS texture format, u32, u32, u32 size, u32`, data at 28; palette `.PPAL` (`"LAPP"`, colours at 20). `.PSCR` `"RCSP", u16 w, u16 h`, direct colour pixels at 20.
+- Tengai: `.cobj`/`.lcobj` = LZ10 4 or 8 bpp tiles, `.cplt` palette, `.cscr` map. `name_0a.cscr` uses `name_a.cobj`.
+- `.nbfcn` + `.nbfpn` are the `.nbfc` + `.nbfp` pair.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

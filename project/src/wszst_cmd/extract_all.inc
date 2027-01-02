@@ -927,3 +927,5 @@
 #include "extract/raw16.inc"
 #include "extract/hmbg.inc"
 #include "extract/texdot.inc"
+#include "extract/chrp.inc"
+#include "extract/tengai.inc"

@@ -1401,6 +1401,12 @@ static enumError extract_one_file_inner (ccp arg, ccp basedir, uint depth)
 	err = extract_onetex_file (arg);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
+	err = extract_chrp_file (arg);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
+	err = extract_tengai_file (arg);
+	if (err != ERR_NOTHING_TO_DO)
+		return err;
 	err = extract_texdot_file (arg);
 	if (err != ERR_NOTHING_TO_DO)
 		return err;
