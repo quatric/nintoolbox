@@ -437,6 +437,10 @@ Headerless DS texture and palette: up to 16 colours = 4 bpp, up to 32 = A3I5, ot
 
 `"XapA", u16 count, u16, u32, u32`, then `{tag[4], u32 packed, u32 size, u32 offset}`. A member is `u32 packed` (counting itself) plus an LZSS stream: flags LSB first, 1 = copy `{low, len<<4 | high}` with distance `high:low` and length `len + 2` (`len` 0: next byte + 18). Members nest.
 
+## Sunrise Anime Zuke bitmaps, Naruto `.acg/.acl/.asc`
+
+`.tbmps` + `.tbmpp`: 384x384 8 bpp bitmap. `.tcbin` + `.tpbin`: 8 bpp tiles, 160x120 (19264 bytes) or 96x96 (9280), one tile spare. Naruto: Path of the Ninja stores the screen triple as `.acg/.acl/.asc`.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

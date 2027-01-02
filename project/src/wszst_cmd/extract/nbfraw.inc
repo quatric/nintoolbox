@@ -28,10 +28,10 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 {
 	ccp dot = strrchr (arg, '.');
 	// the same headerless triple goes by several extension sets
-	static const char *const sets[8] = { ".nbfc", ".char", ".til", ".chr", ".cg", ".nbfcn", ".bgi", ".tile" };
-	static const char *const pals[8] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col", ".nbfpn", ".bgp" };
+	static const char *const sets[9] = { ".nbfc", ".char", ".til", ".chr", ".cg", ".nbfcn", ".bgi", ".tile", ".acg" };
+	static const char *const pals[9] = { ".nbfp", ".pal", ".plt", ".pltt", ".ntfp", ".col", ".nbfpn", ".bgp", ".acl" };
 	int set = -1;
-	for (int i = 0; dot && i < 8; i++)
+	for (int i = 0; dot && i < 9; i++)
 		if (!strcasecmp (dot, sets[i]))
 			set = i;
 	if (set < 0)
@@ -44,9 +44,9 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 	// headerless only: a printable 4 letter start is some other container, and the other extension sets must be whole tiles
 	if (set && ((tsz % 32 && memcmp (tiles, "AGBC", 4)) || !memcmp (tiles, "RGCN", 4) || !memcmp (tiles, "NCCG", 4)))
 		goto done;
-	for (int i = 0; !pal && i < 8; i++)
+	for (int i = 0; !pal && i < 9; i++)
 	{
-		pal = nbfraw_load (arg, pals[(i + (set == 7 ? 1 : set >= 5 ? set + 1 : set ? 1 : 0)) % 8], &psz);
+		pal = nbfraw_load (arg, pals[(i + (set == 8 ? 8 : set == 7 ? 1 : set >= 5 ? set + 1 : set ? 1 : 0)) % 9], &psz);
 		if (pal && (psz < 2 || psz > 0x204 || (psz & 1) || (psz >= 4 && !memcmp (pal, "RIFF", 4))))
 			pal = (FREE (pal), (u8 *)0);
 	}
@@ -59,7 +59,7 @@ static enumError extract_nbfraw_file (ccp arg, ccp basedir, uint depth)
 		memmove (tiles, tiles + 4, tsz);
 		memmove (pal, pal + 4, psz);
 	}
-	map = nbfraw_load (arg, set == 7 ? ".tmap" : set == 6 ? ".bgs" : set ? ".scr" : ".nbfs", &msz);
+	map = nbfraw_load (arg, set == 8 ? ".asc" : set == 7 ? ".tmap" : set == 6 ? ".bgs" : set ? ".scr" : ".nbfs", &msz);
 	if (map && msz >= 4 && !memcmp (map, "VSCR", 4))
 		map = (FREE (map), (u8 *)0), msz = 0;
 	// "AGBC" tiles (".chr" with a ".col" palette): {"AGBC", u32 8 bit flag, u32 width, u32 height (tiles), tiles}
