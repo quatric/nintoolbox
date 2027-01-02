@@ -395,6 +395,10 @@ Some games (Bouken-ou Beet) start `.nbfs` with `u16 width, u16 height` (tiles), 
 
 `"RLE\x08", u32 size`; `a5, u16 count, u8 value` is a run, any other byte a literal. The result is a linear texture; the sibling `.ntfp` palette (32 or 512 bytes) gives the depth.
 
+## Short NITRO extensions (Takeout! DS)
+
+`.S`, `.G`, `.C` are ordinary NSCR, NCGR and NCLR files.
+
 ## Coverage
 
 Measured on samples of the 898 format keys (magic number or extension) found in 15 or more titles, 872 of which had a sample. The tool writes something for 166 of them. Many of the rest are plain text, standard media, or companion files consumed while decoding another file (screen maps, `TTLP` palettes, `_texel` data); about 530 keys are binary with no output of their own, including those companions. Formats in fewer than 15 titles were not sampled. This is not complete coverage.

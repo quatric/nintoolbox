@@ -340,8 +340,15 @@ static enumError nscr_from_base (ccp dir, ccp base)
 {
 	uint nscr_size = 0, ncgr_size = 0, nclr_size = 0;
 	u8 *nscr_data = sprite_load_companion (dir, base, "nscr", &nscr_size);
-	if (!nscr_data)
+	// some games keep only the first letter of the extension (Takeout! DS: ".S", ".G", ".C")
+	const bool short_names = !nscr_data;
+	if (short_names)
+		nscr_data = sprite_load_companion (dir, base, "s", &nscr_size);
+	if (!nscr_data || (short_names && (nscr_size < 4 || memcmp (nscr_data, "RCSN", 4))))
+	{
+		FREE (nscr_data);
 		return ERR_NOTHING_TO_DO;
+	}
 
 	u8 *ncgr_data = sprite_load_companion (dir, base, "ncgr", &ncgr_size);
 	u8 *nclr_data = sprite_load_companion (dir, base, "nclr", &nclr_size);
@@ -349,6 +356,22 @@ static enumError nscr_from_base (ccp dir, ccp base)
 		ncgr_data = sprite_load_nearest (dir, base, "ncgr", &ncgr_size);
 	if (!nclr_data)
 		nclr_data = sprite_load_nearest (dir, base, "nclr", &nclr_size);
+
+	if (short_names)
+	{
+		if (!ncgr_data)
+			ncgr_data = sprite_load_companion (dir, base, "g", &ncgr_size);
+		// one palette often serves screens whose name only extends its own ("BG8_1UT" with "BG8_1U")
+		char stem[PATH_MAX];
+		snprintf (stem, sizeof (stem), "%s", base);
+		while (!nclr_data && strlen (stem) > 1)
+		{
+			nclr_data = sprite_load_companion (dir, stem, "c", &nclr_size);
+			if (nclr_data && (nclr_size < 4 || memcmp (nclr_data, "RLCN", 4)))
+				nclr_data = (FREE (nclr_data), (u8 *)0);
+			stem[strlen (stem) - 1] = 0;
+		}
+	}
 
 	// tiles stored under another extension, some of them packed
 	for (uint i = 0; (!ncgr_data || (ncgr_size > 4 && memcmp (ncgr_data, "RGCN", 4))) && i < 4; i++)
